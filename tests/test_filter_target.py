@@ -1,0 +1,184 @@
+from dataclasses import asdict
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import numpy as np
+
+from optimization.filter_target import FilterTarget, target_from
+from optimization.genetic import BottleneckWatch
+from optimization.mom_search import SearchConfig
+from optimization.mom_search import search
+from optimization.pixel_topology import PixelTopology
+from optimization.random_seed import make_independent_seed
+from geometry.mom_layout import build_layout
+from geometry.pixel_design import load_geometry
+from optimization.objective import score
+from desktop.session import RunControl, extrema, parse_frequencies, read_finished_run, run_task
+from tests.test_desktop_session import tiny_setup
+from desktop.result_files import target_folder
+
+
+TARGETS = (
+    FilterTarget(),
+    FilterTarget('highpass', (10, 20), ((.5, 8),), -18, -2, -25),
+    FilterTarget('bandpass', (6, 10), ((.5, 4), (12, 20)), -16, -1, -30),
+)
+
+
+def measurements(target):
+    f = np.array(sorted(set((*target.endpoints, *(sum(t)/2 for t in target.transitions)))))
+    samples = []
+    for freq in f:
+        if target.passband[0] <= freq <= target.passband[1]:
+            samples.append((freq, target.pass_s11_max_db-2, target.pass_s21_min_db+.2))
+        elif any(a <= freq <= b for a, b in target.stopbands):
+            samples.append((freq, -1, target.stop_s21_max_db-3))
+        else:
+            samples.append((freq, 0, 0))  # ignored transition samples
+    return f, samples
+
+
+class FilterTargetTests(unittest.TestCase):
+    def test_only_bandpass_requires_disconnected_feed_networks(self):
+        from dataclasses import replace
+        topology = PixelTopology((5, 5), (10,), (14,))
+        mask = np.zeros((5, 5), bool)
+        mask[2] = True
+        self.assertTrue(topology.inspect(mask).valid)
+        bandpass = replace(topology, require_connected=False)
+        self.assertFalse(bandpass.inspect(mask).valid)
+        mask[2, 2] = False
+        self.assertTrue(bandpass.inspect(mask).valid)
+        self.assertFalse(topology.inspect(mask).valid)
+        mask[2, :2] = False
+        self.assertFalse(bandpass.inspect(mask).valid)  # Missing input contact.
+        mask[2, :2] = True
+        mask[0, 2] = True
+        self.assertFalse(bandpass.inspect(mask).valid)  # Floating singleton.
+        mask[0, 1] = True
+        self.assertTrue(bandpass.inspect(mask).valid)
+        self.assertEqual(bandpass.inspect(mask).floating_islands, 1)
+
+    def test_search_rejects_bandpass_dc_bridge_before_simulation(self):
+        topology = PixelTopology((5, 5), (10,), (14,))
+        target = TARGETS[2]
+        f, samples = measurements(target)
+        mask = np.zeros((5, 5), bool)
+        mask[2] = True
+        mask[2, 2] = False
+
+        class Oracle:
+            def __init__(self):
+                self.mask = mask.copy()
+
+            def current_result(self):
+                s = np.zeros((len(f), 2, 2), complex)
+                s[:, 0, 0] = 10**(np.array(samples)[:, 1]/20)
+                s[:, 1, 0] = 10**(np.array(samples)[:, 2]/20)
+                return s
+
+            def propose_flip(self, *cell):
+                raise AssertionError('DC bridge must not reach the solver')
+
+        cfg = SearchConfig(target=target, enhancement='none', evaluation_budget=2)
+        oracle = Oracle()
+        result = search(oracle, topology, f, cfg, cells=((2, 2),))
+        self.assertEqual(result['evaluations'], 0)
+        self.assertGreater(result['topology_rejections'], 0)
+        self.assertFalse(result['best']['connected'])
+        self.assertTrue(result['best']['valid'])
+        np.testing.assert_array_equal(oracle.mask, mask)
+        for other in TARGETS[:2]:
+            with self.assertRaisesRegex(ValueError, '必须共边连通'):
+                search(Oracle(), topology, f, SearchConfig(target=other))
+        oracle.mask[2, 2] = True
+        with self.assertRaisesRegex(ValueError, '带通目标禁止'):
+            search(oracle, topology, f, cfg)
+
+    def test_random_bandpass_start_is_reproducible_and_retains_floating_metal(self):
+        layout = build_layout(load_geometry())
+        for seed in (41, 43, 73):
+            mask, topology, attempt, count = make_independent_seed(
+                layout, seed, require_connected=False)
+            other = make_independent_seed(layout, seed, require_connected=False)
+            np.testing.assert_array_equal(mask, other[0])
+            self.assertTrue(topology.valid)
+            self.assertFalse(topology.connected)
+            self.assertTrue(topology.ports_attached)
+            self.assertGreater(topology.floating_islands, 0)
+            self.assertGreaterEqual(mask.sum(), count)
+
+    def test_storage_target_categories_are_distinct_and_parameter_independent(self):
+        names = [target_folder(t) for t in TARGETS]
+        self.assertEqual(len(set(names)), 3)
+        from dataclasses import replace
+        self.assertEqual(target_folder(TARGETS[0]), target_folder(replace(TARGETS[0], pass_s11_max_db=-22)))
+
+    def test_all_types_respect_thresholds_transitions_and_worst_stop(self):
+        for target in TARGETS:
+            with self.subTest(kind=target.kind):
+                f, samples = measurements(target)
+                m = score(samples, target)
+                self.assertTrue(m['feasible'])
+                self.assertAlmostEqual(m['score'], -3)
+                self.assertEqual(target_from(json.loads(json.dumps(asdict(target)))), target)
+                self.assertEqual(SearchConfig(target=asdict(target)).target, target)
+                parse_frequencies(','.join(map(str, f)), target)
+                fail = list(samples)
+                for i, (freq, s11, s21) in enumerate(fail):
+                    if any(a <= freq <= b for a, b in target.stopbands):
+                        fail[i] = freq, s11, target.stop_s21_max_db+1
+                        break
+                self.assertFalse(score(fail, target)['feasible'])
+                with self.assertRaisesRegex(ValueError, 'endpoints'):
+                    score(samples[1:], target)
+                s = np.zeros((len(f), 2, 2), complex)
+                s[:, 0, 0] = 10**(np.array(samples)[:, 1]/20)
+                s[:, 1, 0] = 10**(np.array(samples)[:, 2]/20)
+                worst = extrema(f, s, target)
+                self.assertAlmostEqual(worst[0][0], target.pass_s11_max_db-2)
+                self.assertAlmostEqual(worst[2][0], target.stop_s21_max_db-3)
+                watch = BottleneckWatch(f, s, target=target)
+                self.assertEqual(len(watch.best), len(target.probes[0]))
+
+    def test_invalid_specs_and_legacy_lowband_guard(self):
+        self.assertFalse(SearchConfig().genetic_external_seeds)
+        for kwargs in (dict(kind='bandpass'), dict(passband=(.5, 11)),
+                       dict(kind='highpass'), dict(stopbands=((10, 25),)),
+                       dict(pass_s11_max_db=float('nan'))):
+            with self.assertRaises(ValueError):
+                FilterTarget(**kwargs)
+        with self.assertRaises(ValueError):
+            SearchConfig(target=TARGETS[1], lowband_first=True)
+        self.assertEqual(SearchConfig().target, FilterTarget())
+
+    def test_bandpass_real_mom_search_persists_and_reloads_target(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            g, table, grid = tiny_setup(root)
+            target = TARGETS[2]
+            f, _ = measurements(target)
+            config = SearchConfig(target=target, enhancement='none', evaluation_budget=2)
+            mask = np.zeros((5, 5), int)
+            mask[2, :2] = mask[2, 3:] = 1
+            grid.write_text(json.dumps(dict(grid=mask.tolist(), row_direction='increasing y')), encoding='utf-8')
+            directory, summary = run_task(grid, tuple(f), config, RunControl(), lambda _: None,
+                                          output_root=root/'runs', table=table, geometry=g,
+                                          cells=((1, 1), (1, 3)))
+            self.assertEqual(directory.parent.name, target_folder(target))
+            target_file = json.loads((directory/'optimization_target.json').read_text(encoding='utf-8'))
+            self.assertEqual(target_from(target_file['target']), target)
+            self.assertFalse(target_file['inferred_default'])
+            self.assertEqual(target_file['dc_path_policy'], 'disconnected')
+            self.assertTrue((directory/'优化目标.md').is_file())
+            self.assertEqual(target_from(summary['target']), target)
+            manifest, _, loaded_f, state = read_finished_run(directory, (5, 5), g)
+            self.assertEqual(target_from(manifest['config']['target']), target)
+            self.assertEqual(tuple(f), loaded_f)
+            self.assertGreater(summary['evaluations'], 0)
+            self.assertTrue(summary['best']['valid'])
+            self.assertFalse(summary['best']['connected'])
+            expected = extrema(f, state.best.scattering, target)
+            self.assertAlmostEqual(expected[0][0], state.best.metrics['worst_s11_db'])

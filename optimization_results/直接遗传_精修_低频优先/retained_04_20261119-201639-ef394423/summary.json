@@ -1,0 +1,9 @@
+{
+  "stop_reason": "error",
+  "error": "Object of type int64 is not JSON serializable",
+  "evaluations": 7,
+  "accepted_moves": 0,
+  "best_updates": 0,
+  "topology_rejections": 0,
+  "best_checkpoint": "最优版图及S参数\\best.npz"
+}

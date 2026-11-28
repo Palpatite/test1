@@ -1,0 +1,4 @@
+# PySide6 QtCore/Gui/Widgets; the desktop does not need the Addons or WebEngine wheels.
+-r requirements.txt
+PySide6-Essentials>=6.8,<7
+pyqtgraph>=0.13.7,<0.15

@@ -1,0 +1,547 @@
+[
+  {
+    "seed": 2026111901,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1536,
+    "upper_third_pixels": 526,
+    "lower_third_pixels": 494,
+    "middle_pixels": 516,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 46,
+      "floating_pixels": 479,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 71,
+    "drawn_metal_pixels": 1491,
+    "added_to_fix_singletons": 45,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        63,
+        61,
+        53,
+        65,
+        58
+      ],
+      [
+        63,
+        66,
+        58,
+        62,
+        64
+      ],
+      [
+        62,
+        60,
+        59,
+        66,
+        57
+      ],
+      [
+        64,
+        59,
+        51,
+        59,
+        60
+      ],
+      [
+        68,
+        64,
+        70,
+        60,
+        64
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "pixel_size_um": 80.0,
+    "category": "连通",
+    "directory": "01_seed_2026111901"
+  },
+  {
+    "seed": 2026111902,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1528,
+    "upper_third_pixels": 513,
+    "lower_third_pixels": 503,
+    "middle_pixels": 512,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 37,
+      "floating_pixels": 327,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 57,
+    "drawn_metal_pixels": 1487,
+    "added_to_fix_singletons": 41,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        56,
+        60,
+        60,
+        67,
+        58
+      ],
+      [
+        65,
+        60,
+        60,
+        53,
+        60
+      ],
+      [
+        62,
+        63,
+        63,
+        66,
+        56
+      ],
+      [
+        61,
+        61,
+        59,
+        53,
+        65
+      ],
+      [
+        60,
+        61,
+        71,
+        65,
+        63
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "pixel_size_um": 80.0,
+    "category": "连通",
+    "directory": "02_seed_2026111902"
+  },
+  {
+    "seed": 2026111903,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1554,
+    "upper_third_pixels": 515,
+    "lower_third_pixels": 525,
+    "middle_pixels": 514,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 38,
+      "floating_pixels": 633,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 8,
+    "drawn_metal_pixels": 1508,
+    "added_to_fix_singletons": 46,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        62,
+        56,
+        60,
+        60,
+        58
+      ],
+      [
+        62,
+        69,
+        60,
+        65,
+        61
+      ],
+      [
+        57,
+        53,
+        64,
+        65,
+        62
+      ],
+      [
+        60,
+        64,
+        59,
+        61,
+        58
+      ],
+      [
+        72,
+        69,
+        74,
+        64,
+        59
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "pixel_size_um": 80.0,
+    "category": "连通",
+    "directory": "03_seed_2026111903"
+  },
+  {
+    "seed": 2026111904,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1498,
+    "upper_third_pixels": 508,
+    "lower_third_pixels": 484,
+    "middle_pixels": 506,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 49,
+      "floating_pixels": 633,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 72,
+    "drawn_metal_pixels": 1448,
+    "added_to_fix_singletons": 50,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        60,
+        60,
+        55,
+        63,
+        65
+      ],
+      [
+        57,
+        54,
+        60,
+        58,
+        61
+      ],
+      [
+        69,
+        59,
+        54,
+        52,
+        62
+      ],
+      [
+        59,
+        57,
+        59,
+        61,
+        52
+      ],
+      [
+        59,
+        72,
+        64,
+        62,
+        64
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "pixel_size_um": 80.0,
+    "category": "连通",
+    "directory": "04_seed_2026111904"
+  },
+  {
+    "seed": 2026111905,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1564,
+    "upper_third_pixels": 518,
+    "lower_third_pixels": 522,
+    "middle_pixels": 524,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 31,
+      "floating_pixels": 387,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 209,
+    "drawn_metal_pixels": 1522,
+    "added_to_fix_singletons": 42,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        61,
+        60,
+        67,
+        68,
+        65
+      ],
+      [
+        53,
+        57,
+        58,
+        59,
+        66
+      ],
+      [
+        66,
+        66,
+        61,
+        60,
+        62
+      ],
+      [
+        61,
+        57,
+        56,
+        60,
+        59
+      ],
+      [
+        66,
+        72,
+        60,
+        72,
+        72
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "pixel_size_um": 80.0,
+    "category": "连通",
+    "directory": "05_seed_2026111905"
+  },
+  {
+    "seed": 2026112101,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1532,
+    "pixel_size_um": 50.0,
+    "dc_path_policy": "connected",
+    "upper_third_pixels": 508,
+    "lower_third_pixels": 509,
+    "middle_pixels": 515,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 43,
+      "floating_pixels": 590,
+      "require_connected": true,
+      "ports_attached": true,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 16,
+    "drawn_metal_pixels": 1489,
+    "added_to_fix_singletons": 43,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        60,
+        60,
+        62,
+        59,
+        64
+      ],
+      [
+        60,
+        60,
+        54,
+        64,
+        57
+      ],
+      [
+        54,
+        60,
+        63,
+        64,
+        63
+      ],
+      [
+        63,
+        56,
+        57,
+        64,
+        63
+      ],
+      [
+        66,
+        59,
+        76,
+        63,
+        61
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "category": "连通",
+    "directory": "50um_seed_2026112101"
+  },
+  {
+    "seed": 2026112102,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1533,
+    "pixel_size_um": 50.0,
+    "dc_path_policy": "connected",
+    "upper_third_pixels": 522,
+    "lower_third_pixels": 496,
+    "middle_pixels": 515,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 36,
+      "floating_pixels": 327,
+      "require_connected": true,
+      "ports_attached": true,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 1,
+    "drawn_metal_pixels": 1499,
+    "added_to_fix_singletons": 34,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        53,
+        64,
+        53,
+        65,
+        58
+      ],
+      [
+        66,
+        57,
+        65,
+        65,
+        62
+      ],
+      [
+        63,
+        65,
+        58,
+        62,
+        63
+      ],
+      [
+        58,
+        56,
+        58,
+        58,
+        64
+      ],
+      [
+        61,
+        62,
+        66,
+        73,
+        58
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "category": "连通",
+    "directory": "50um_seed_2026112102"
+  },
+  {
+    "seed": 2026112103,
+    "grid_columns_rows": [
+      50,
+      51
+    ],
+    "metal_pixels": 1528,
+    "pixel_size_um": 50.0,
+    "dc_path_policy": "connected",
+    "upper_third_pixels": 498,
+    "lower_third_pixels": 509,
+    "middle_pixels": 521,
+    "topology": {
+      "connected": true,
+      "singletons": 0,
+      "floating_islands": 42,
+      "floating_pixels": 534,
+      "require_connected": true,
+      "ports_attached": true,
+      "valid": true
+    },
+    "profile": "independent random",
+    "draw_probability": 0.58,
+    "accepted_draw": 47,
+    "drawn_metal_pixels": 1482,
+    "added_to_fix_singletons": 46,
+    "removed_drawn_pixels": 0,
+    "region_counts_top_to_bottom": [
+      [
+        63,
+        55,
+        51,
+        63,
+        58
+      ],
+      [
+        55,
+        58,
+        60,
+        65,
+        63
+      ],
+      [
+        62,
+        57,
+        58,
+        60,
+        62
+      ],
+      [
+        63,
+        63,
+        57,
+        56,
+        67
+      ],
+      [
+        66,
+        61,
+        59,
+        73,
+        73
+      ]
+    ],
+    "regions_with_at_least_four": 25,
+    "simulated": false,
+    "optimized": false,
+    "category": "连通",
+    "directory": "50um_seed_2026112103"
+  }
+]

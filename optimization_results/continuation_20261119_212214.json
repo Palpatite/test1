@@ -1,0 +1,18 @@
+{
+  "source": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261119-212214-393a65a5",
+  "state": "finished",
+  "requested_changes": {
+    "enhancement": "genetic",
+    "evaluation_budget": 2000,
+    "regional_groups": true
+  },
+  "checkpoint": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261119-212214-393a65a5\\最优版图及S参数\\best.npz",
+  "source_stop_reason": "error",
+  "source_error": "Object of type int64 is not JSON serializable",
+  "new_run": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261119-230219-dc8ef77d",
+  "accepted_moves": 14,
+  "evaluation": 1991,
+  "score": 39.16761230589069,
+  "stop_reason": "evaluation_budget",
+  "evaluations": 2000
+}

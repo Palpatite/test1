@@ -1,0 +1,27 @@
+# Local runtimes, third-party checkouts, generated solver tables and diagnostics
+/tools/
+/output/
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Large per-candidate snapshots; retain initial/best layouts and run summaries
+/optimization_results/**/中间过程/
+
+# Machine-specific editor settings and credentials
+/.vscode/
+/.idea/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+Thumbs.db
+Desktop.ini
+*.log

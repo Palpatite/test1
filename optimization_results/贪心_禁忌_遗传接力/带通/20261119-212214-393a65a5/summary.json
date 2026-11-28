@@ -1,0 +1,8 @@
+{
+  "stop_reason": "error",
+  "error": "Object of type int64 is not JSON serializable",
+  "evaluations": 2000,
+  "accepted_moves": 366,
+  "best_updates": 366,
+  "topology_rejections": 677
+}

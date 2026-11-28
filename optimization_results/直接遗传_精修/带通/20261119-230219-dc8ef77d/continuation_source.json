@@ -1,0 +1,9 @@
+{
+  "source": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261119-212214-393a65a5",
+  "checkpoint": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261119-212214-393a65a5\\最优版图及S参数\\best.npz",
+  "requested_changes": {
+    "enhancement": "genetic",
+    "evaluation_budget": 2000,
+    "regional_groups": true
+  }
+}

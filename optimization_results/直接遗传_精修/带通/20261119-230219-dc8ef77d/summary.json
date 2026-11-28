@@ -1,0 +1,61 @@
+{
+  "stop_reason": "evaluation_budget",
+  "current": {
+    "score": 37.66761230589069,
+    "feasible": false,
+    "violation_cost": 37.66761230589069,
+    "worst_s11_db": -16.0610255354379,
+    "worst_pass_s21_db": -2.233747193033882,
+    "worst_stop_s21_db": -2.028591510167135,
+    "worst_stop_attenuation_db": 2.028591510167135,
+    "pass_points": 4,
+    "stop_points": 21,
+    "island_penalty": 1.5,
+    "floating_islands": 15,
+    "floating_pixels": 354,
+    "total": 39.16761230589069,
+    "rank": [
+      1,
+      39.16761230589069
+    ]
+  },
+  "best": {
+    "score": 37.66761230589069,
+    "feasible": false,
+    "violation_cost": 37.66761230589069,
+    "worst_s11_db": -16.0610255354379,
+    "worst_pass_s21_db": -2.233747193033882,
+    "worst_stop_s21_db": -2.028591510167135,
+    "worst_stop_attenuation_db": 2.028591510167135,
+    "pass_points": 4,
+    "stop_points": 21,
+    "island_penalty": 1.5,
+    "floating_islands": 15,
+    "floating_pixels": 354,
+    "total": 39.16761230589069,
+    "rank": [
+      1,
+      39.16761230589069
+    ]
+  },
+  "best_checkpoint": "最优版图及S参数\\best.npz",
+  "guard_limits": null,
+  "genetic_evaluations": 1764,
+  "genetic_trigger": "direct_genetic",
+  "genetic_probes_ghz": [
+    7.7,
+    7.0,
+    8.4,
+    3.15,
+    14.8
+  ],
+  "refinement_evaluations": 236,
+  "genetic_rounds": 30,
+  "duplicate_proposals": 84,
+  "population_min_pixel_distance": 663,
+  "evaluations": 2000,
+  "accepted_moves": 14,
+  "best_updates": 14,
+  "topology_rejections": 1304,
+  "elapsed_seconds": 13384.635065500042
+}

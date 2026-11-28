@@ -1,0 +1,92 @@
+{
+  "source": "PNGF 优化采样 · 准静态 MoM",
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    4.25,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "config": {
+    "seed": 42,
+    "enhancement": "tabu",
+    "evaluation_budget": 3000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": true,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6
+  },
+  "initial_grid": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261118-223546-46c49aa8\\best.npz",
+  "geometry": {
+    "units": "mm",
+    "pixel_size": 0.08,
+    "columns_x": 50,
+    "rows_y": 51,
+    "optimization_region": {
+      "x_min": 5.0,
+      "x_max": 9.0,
+      "y_min": -2.04,
+      "y_max": 2.04
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.08,
+      "width_nominal": 0.08,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Single M1 on SiC with ideal bottom ground and air above. The planar MoM prototype uses these loss parameters; legacy FDFD/openEMS results retain their original assumptions."
+  },
+  "resumable_search": false,
+  "model_identity": "0b1902c55073432995b1526f6d51895c30915791dc4404e5f90f921cb1f8ce25",
+  "genetic_seed_grids": [
+    "E:\\Project\\Vscode project\\test1\\output\\independent_keep_islands_seed_20261118\\grid.json",
+    "E:\\Project\\Vscode project\\test1\\output\\bent_distributed_seed_41\\grid.json",
+    "E:\\Project\\Vscode project\\test1\\output\\bent_distributed_seed_73\\grid.json"
+  ],
+  "storage_version": 2,
+  "algorithm_folder": "贪心_禁忌_遗传接力",
+  "archived_from": "output\\desktop_runs\\20261119-153635-82d26916"
+}

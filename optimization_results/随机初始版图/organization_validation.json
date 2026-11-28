@@ -1,0 +1,37 @@
+{
+  "moved_files_unchanged": [
+    {
+      "directory": "连通/01_seed_2026111901",
+      "files_verified": 4
+    },
+    {
+      "directory": "连通/02_seed_2026111902",
+      "files_verified": 4
+    },
+    {
+      "directory": "连通/03_seed_2026111903",
+      "files_verified": 4
+    },
+    {
+      "directory": "连通/04_seed_2026111904",
+      "files_verified": 4
+    },
+    {
+      "directory": "连通/05_seed_2026111905",
+      "files_verified": 4
+    },
+    {
+      "directory": "不连通/bandpass_seed43_20261120",
+      "files_verified": 4
+    }
+  ],
+  "connected": 5,
+  "disconnected": 6,
+  "distinct_masks": 11,
+  "shape": [
+    51,
+    50
+  ],
+  "simulated": false,
+  "optimized": false
+}

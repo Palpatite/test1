@@ -1,0 +1,28 @@
+{
+  "directory": "02_20261119-153635-82d26916",
+  "original_run": "output\\desktop_runs\\20261119-153635-82d26916",
+  "original_evaluation": 647,
+  "metal_pixels": 1448,
+  "common_frequency_total": 17.46329371444828,
+  "original_metrics": {
+    "score": 16.06329371444828,
+    "feasible": false,
+    "violation_cost": 16.06329371444828,
+    "worst_s11_db": -6.696115411318031,
+    "worst_pass_s21_db": -1.9340609317715438,
+    "worst_stop_s21_db": -24.003791994356654,
+    "worst_stop_attenuation_db": 24.003791994356654,
+    "pass_points": 10,
+    "stop_points": 11,
+    "island_penalty": 1.4000000000000001,
+    "floating_islands": 14,
+    "floating_pixels": 999,
+    "total": 17.46329371444828,
+    "rank": [
+      1,
+      17.46329371444828
+    ]
+  },
+  "mask_sha256": "cf88f7e402319497383198ea38fff4eb3dcad1ddcc60e797d27eade3ebd3b8d8",
+  "is_latest_reference": false
+}

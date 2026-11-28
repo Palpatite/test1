@@ -1,0 +1,81 @@
+{
+  "schema": "test1.optimization-preset/v1",
+  "config": {
+    "seed": 43,
+    "enhancement": "genetic",
+    "evaluation_budget": 2000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": false,
+    "genetic_patience": 300,
+    "genetic_trials": 60,
+    "genetic_population": 20,
+    "lowband_first": false,
+    "hybrid_refinement": true,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        7.125,
+        8.4
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.625
+        ],
+        [
+          8.9,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": true,
+    "restart_patience": 30,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2"
+  },
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    4.0,
+    5.0,
+    6.0,
+    6.625,
+    7.0,
+    7.125,
+    7.7625,
+    8.0,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ]
+}
