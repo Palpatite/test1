@@ -1,0 +1,74 @@
+{
+  "status": "ready",
+  "source_grid": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\分散BV_4个\\随机001\\随机001.json",
+  "table": "E:\\Project\\Vscode project\\test1\\output\\multi_bv_pngf_50um_41x40_4bv_fc97bfbd49dc",
+  "identity": "fc97bfbd49dc686be7ab451041a4ac9c7104abb2a649509114c3bed109db53d1",
+  "via_count": 4,
+  "model_settings": {
+    "kind": "positioned_stadium_bv",
+    "via_dimensions": {
+      "radius_um": 15.0,
+      "straight_um": 30.0,
+      "axis": "y",
+      "contact_x_um": 72.0,
+      "contact_y_um": 102.0
+    },
+    "centres_mm": [
+      [
+        6.375,
+        -0.6499999999999999
+      ],
+      [
+        7.275,
+        -0.7
+      ],
+      [
+        6.575,
+        0.10000000000000009
+      ],
+      [
+        7.375,
+        0.5000000000000002
+      ]
+    ],
+    "via_count": 4,
+    "features": [
+      "backside_via",
+      "non_grid_M1_contact",
+      "positioned_bv_layout"
+    ],
+    "conductivity_S_m": 41000000.0,
+    "pdk_source_files": {
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\HiWafer_NPA2530.subst": "0b6021f36009c37cdf90c629a84304b4e9f2572947a6e1e05ea91d1d437cfb07",
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\materials.matdb": "7c18ed2ff7f3341db14a1aa424456e6d8d94ab2b5edd62d071d2de1ee29122ca"
+    },
+    "formulation": "test1 position-specific multi-BV quasi-static PEEC v1",
+    "ground_policy": "allow_signal_ground",
+    "ads_validated": false,
+    "extrusion": "constant_cross_section_ADS_via_layer"
+  },
+  "table_bytes": 270386624,
+  "verification": {
+    "validated": true,
+    "model_identity": "fc97bfbd49dc686be7ab451041a4ac9c7104abb2a649509114c3bed109db53d1",
+    "sparse_mask_frequencies_ghz": [
+      0.5,
+      8.5,
+      20
+    ],
+    "actual_seed_frequency_ghz": 8.5,
+    "direct_max_complex_s_error": 3.347670020297137e-11,
+    "low_rank_direct_error": 3.537559878024877e-11,
+    "actual_seed_max_complex_s_error": 2.9284252039715824e-12,
+    "max_singular_value": 0.9755319037197625,
+    "reciprocity_error": 6.82142195966233e-15,
+    "sparse_mask_validation": "fresh integral assembly on the selected fixed pulse basis",
+    "actual_seed_validation": "independent dense solve of cached selected impedance; no reintegration",
+    "mesh_subdivision": 1,
+    "ads_validated": false,
+    "full_3d_validated": false,
+    "source_grid": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\分散BV_4个\\随机001\\随机001.json",
+    "source_grid_sha256": "08413b1d31451a188d1f9e4f0abec208a5ef2688eeb68a4dbac9eb6d13abb083"
+  },
+  "note": "Cache ready for PixelNetwork and unified desktop model selection; manual Start required"
+}

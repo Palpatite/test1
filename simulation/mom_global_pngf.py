@@ -11,9 +11,14 @@ from scipy.linalg import solve
 from geometry.mom_layout import build_layout, pad_port_points_mm
 from geometry.pixel_design import load_geometry, geometry_tag
 from simulation.mom_device import ROOT, assemble_terms
+from simulation.panel_integrals import conductor_impedance
 
-DEFAULT = ROOT / 'output' / f'mom_global_pngf_pad_center_{geometry_tag()}'
-VERSION = 'grounded slab branch PEEC / full-area Schur / v1'
+def table_directory(g=None):
+    return ROOT/'output'/f'mom_global_pngf_v2_pad_center_{geometry_tag(g)}'
+
+
+DEFAULT = table_directory()
+VERSION = 'grounded slab Galerkin branch PEEC / slab impedance / v2'
 TERMS = ('elastance', 'inductance', 'resistance')
 
 
@@ -56,7 +61,7 @@ def build(out, g, subdivision=1):
                     build_seconds=time.perf_counter()-start,
                     frequency_scope='positive configured-model frequencies; no DC',
                     storage='one shared double-precision set; Schur blocks evaluated at requested frequency',
-                    limitation='Quasi-static prototype. Single-panel isolated pixel has no branch polarization.')
+                    limitation='Quasi-static uniform pulse/strip prototype; one-sided slab impedance. Single-panel isolated pixel has no branch polarization; ADS port calibration not established.')
     tmp = out / 'manifest.tmp'
     tmp.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     tmp.replace(out / 'manifest.json')
@@ -66,11 +71,13 @@ def build(out, g, subdivision=1):
 class Store:
     def __init__(self, out, g):
         out = Path(out)
+        self.directory = out.resolve()
         self.geometry = g
         self.manifest = json.loads((out/'manifest.json').read_text(encoding='utf-8'))
         n = self.manifest['subdivision']
         self.layout = build_layout(g, n)
-        if self.manifest['identity'] != identity(g, self.layout, n):
+        if (self.manifest.get('formulation') != VERSION
+                or self.manifest['identity'] != identity(g, self.layout, n)):
             raise ValueError('PNGF table does not match model geometry, material, or implementation')
         self.e, self.l, self.r = (np.load(out/(name+'.npy'), mmap_mode='r', allow_pickle=False)
                                   for name in TERMS)
@@ -83,6 +90,10 @@ class Store:
         self.variable = np.ones(size+2, bool)
         self.variable[self.fixed] = False
         self.ref = g['feed']['reference_impedance_ohm']
+
+    def resistance_at(self, frequency):
+        metal = self.geometry['metal_layer']
+        return conductor_impedance(self.r, frequency, metal['conductivity'], metal['thickness']*1e-3)
 
     def ids(self, mask):
         return np.flatnonzero(np.r_[True, True, self.layout.branches(mask)] & self.variable)
@@ -97,6 +108,7 @@ class FrequencyTable:
         if not np.isfinite(frequency) or frequency <= 0:
             raise ValueError('Expected a positive finite frequency')
         self.store, self.frequency = store, frequency
+        self.resistance = store.resistance_at(frequency)
         f = store.fixed
         d = np.flatnonzero(store.variable)
         zff = self.raw(f, f)
@@ -119,7 +131,7 @@ class FrequencyTable:
         a, b = np.flatnonzero(rows >= 2), np.flatnonzero(cols >= 2)
         z[np.ix_(a, b)] += jw*s.l[np.ix_(rows[a]-2, cols[b]-2)]
         shared, i, j = np.intersect1d(rows, cols, assume_unique=True, return_indices=True)
-        z[i, j] += s.r[shared]
+        z[i, j] += self.resistance[shared]
         return z
 
     def block(self, rows, cols):
@@ -128,7 +140,9 @@ class FrequencyTable:
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=DEFAULT)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--geometry', type=Path)
     parser.add_argument('--subdivision', type=int, choices=[1], default=1)
     args = parser.parse_args()
-    print(json.dumps(build(args.output, load_geometry(), args.subdivision), indent=2))
+    geometry = load_geometry(args.geometry) if args.geometry else load_geometry()
+    print(json.dumps(build(args.output or table_directory(geometry), geometry, args.subdivision), indent=2))

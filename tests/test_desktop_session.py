@@ -13,6 +13,8 @@ from desktop.session import (RunControl, Session, best_checkpoint, extrema, load
                              load_touchstone, parse_frequencies, run_task)
 from desktop.batch import run_batch
 from desktop.result_files import BEST, INITIAL, PROCESS, snapshot_path, algorithm_folder, target_folder, discard_run
+from desktop.result_files import export_images
+from desktop.run_storage import resolve_path
 from geometry.pixel_design import load_geometry
 from optimization.mom_search import SearchConfig, _save_best, search
 from simulation.mom_global_pngf import build
@@ -34,7 +36,7 @@ def tiny_setup(root):
 
 
 class DesktopSessionTests(unittest.TestCase):
-    def test_stop_after_real_trial_removes_all_run_files_but_keeps_preset(self):
+    def test_stop_after_real_trial_keeps_best_and_marks_incomplete(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             g, table, grid = tiny_setup(root)
@@ -46,20 +48,35 @@ class DesktopSessionTests(unittest.TestCase):
                 if event['kind'] == 'progress' and event['evaluations']:
                     control.stop()
 
-            with patch('desktop.session.export_images'):
+            with patch('desktop.session.export_images', wraps=export_images):
                 directory, summary = run_task(grid, FREQS, SearchConfig(evaluation_budget=5),
                                               control, observe, output_root=root/'runs',
                                               geometry=g, table=table, cells=((1, 1), (1, 3)))
             self.assertEqual(summary['stop_reason'], 'user_stop')
-            self.assertTrue(summary['discarded'])
+            self.assertFalse(summary['discarded'])
+            self.assertTrue(summary['incomplete'])
+            self.assertFalse(summary['completed'])
             self.assertGreater(summary['evaluations'], 0)
-            self.assertFalse(directory.exists())
-            self.assertIsNone(summary['best_checkpoint'])
+            self.assertTrue(directory.exists())
+            original = next(e['directory'] for e in events if e['kind'] == 'created')
+            self.assertNotEqual(original, directory)
+            self.assertFalse(original.parent.exists())
+            self.assertIsNotNone(summary['best_checkpoint'])
             self.assertTrue(list((root/'runs'/'目标与算法参数').glob('*.json')))
-            self.assertFalse(list((root/'runs').rglob('*.npz')))
-            self.assertTrue(events[-1]['discarded'])
+            self.assertTrue((directory/'未完成.md').is_file())
+            self.assertTrue((directory/'运行状态.md').is_file())
+            self.assertTrue(best_checkpoint(directory).is_file())
+            self.assertTrue((directory/BEST/'s_parameters.csv').is_file())
+            self.assertTrue((directory/BEST/'s_parameters.png').is_file())
+            from desktop.session import read_finished_run
+            _, saved_summary, _, state = read_finished_run(directory, (5, 5))
+            with np.load(best_checkpoint(directory)) as archive:
+                np.testing.assert_array_equal(state.best.mask, archive['mask'])
+                np.testing.assert_allclose(state.best.scattering, archive['scattering'])
+            self.assertTrue(saved_summary['incomplete'])
+            self.assertFalse(events[-1]['discarded'])
 
-    def test_stop_during_final_image_export_also_discards_run(self):
+    def test_stop_during_final_image_export_keeps_best_and_incomplete_status(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             g, table, grid = tiny_setup(root)
@@ -76,8 +93,10 @@ class DesktopSessionTests(unittest.TestCase):
                                               control, lambda _: None, output_root=root/'runs',
                                               geometry=g, table=table, cells=((1, 1), (1, 3)))
             self.assertEqual(len(calls), 2)
-            self.assertTrue(summary['discarded'])
-            self.assertFalse(directory.exists())
+            self.assertFalse(summary['discarded'])
+            self.assertTrue(directory.exists())
+            self.assertTrue(summary['incomplete'])
+            self.assertTrue(best_checkpoint(directory).is_file())
 
     def test_discard_boundary_and_batch_skip_stopped_results(self):
         with TemporaryDirectory() as temp:
@@ -97,6 +116,38 @@ class DesktopSessionTests(unittest.TestCase):
             self.assertEqual(result['runs'], [])
             self.assertIsNone(result['winner'])
             self.assertFalse((output/'batch_summary.json').exists())
+
+            def retained(grid, ghz, config, control, emit, output_root):
+                return output_root/'interrupted', dict(stop_reason='user_stop', discarded=False,
+                                                       incomplete=True, best=dict(rank=[1, 5]))
+
+            result = run_batch(['a', 'b'], FREQS, SearchConfig(), RunControl(), output,
+                               emit=lambda _: None, task=retained)
+            self.assertEqual(len(result['runs']), 1)
+            self.assertTrue(result['runs'][0]['incomplete'])
+            self.assertEqual(result['winner'], 'interrupted')
+
+    def test_export_error_marks_incomplete_and_retains_best_checkpoint(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            g, table, grid = tiny_setup(root)
+            directories = []
+
+            def observe(event):
+                if event['kind'] == 'created':
+                    directories.append(event['directory'])
+
+            with patch('desktop.session.export_images', side_effect=RuntimeError('export failed')):
+                with self.assertRaisesRegex(RuntimeError, 'export failed'):
+                    run_task(grid, FREQS, SearchConfig(), RunControl(), observe,
+                             output_root=root/'runs', table=table, geometry=g)
+            run = resolve_path(directories[0])
+            summary = json.loads((run/'summary.json').read_text(encoding='utf-8'))
+            self.assertEqual(summary['completion_status'], 'error')
+            self.assertTrue(summary['incomplete'])
+            self.assertTrue(summary['best_available'])
+            self.assertTrue(best_checkpoint(run).is_file())
+            self.assertTrue((run/'error.log').is_file())
 
     def test_batch_compares_distinct_starts_under_same_frequency_plan(self):
         with TemporaryDirectory() as temp:
@@ -185,16 +236,33 @@ class DesktopSessionTests(unittest.TestCase):
             b, result = run_task(grid, FREQS, SearchConfig(evaluation_budget=2), ctrl, events.append, **kwargs)
             self.assertNotEqual(a, b)
             self.assertEqual(result['stop_reason'], 'user_stop')
-            self.assertTrue(result['discarded'])
-            self.assertFalse(b.exists())
-            self.assertEqual(a.parent.parent.name, algorithm_folder(SearchConfig(evaluation_budget=2)))
-            self.assertEqual(a.parent.name, target_folder(None))
+            self.assertFalse(result['discarded'])
+            self.assertTrue(result['incomplete'])
+            self.assertFalse(result['best_available'])
+            self.assertTrue(b.exists())
+            self.assertTrue((b/'未完成.md').is_file())
+            from desktop.session import read_finished_run
+            with self.assertRaisesRegex(ValueError, '尚未保存有效接受版图'):
+                read_finished_run(b, (5, 5))
+            self.assertTrue(json.loads((a/'summary.json').read_text(encoding='utf-8'))['completed'])
+            self.assertTrue(a.parents[3].name.startswith('0.5-8GHz低通_'))
+            self.assertEqual(a.parents[2].name, '5×5 · 50 μm')
+            self.assertEqual(a.parents[1].name, json.loads((a/'manifest.json').read_text(encoding='utf-8'))['run_layout']['date'])
+            self.assertIn(algorithm_folder(SearchConfig(evaluation_budget=2)), a.parent.name)
+            self.assertIn('_预算2', a.parent.name)
+            self.assertIn('_实算', a.parent.name)
+            saved_manifest = json.loads((a/'manifest.json').read_text(encoding='utf-8'))
+            self.assertEqual(saved_manifest['run_layout']['schema'], 'test1.run-layout/v3')
+            self.assertTrue((a/'归档信息.json').is_file())
             self.assertTrue((a/BEST/'best.npz').is_file())
             self.assertFalse((b/BEST/'best.npz').exists())
             self.assertTrue((a/PROCESS/'trials.json').is_file())
             for part in (INITIAL, BEST):
                 self.assertTrue((a/part/'layout.png').is_file())
                 self.assertTrue((a/part/'s_parameters.png').is_file())
+                self.assertTrue((a/part/'s_parameters.csv').is_file())
+                self.assertTrue((a/part/'s_parameters_summary.json').is_file())
+                self.assertTrue((a/part/'S参数说明.md').is_file())
                 self.assertTrue((a/part/'response.s2p').is_file())
             with np.load(snapshot_path(a, 0), allow_pickle=False) as data:
                 self.assertEqual(data['scattering'].shape, (4, 2, 2))
@@ -204,7 +272,7 @@ class DesktopSessionTests(unittest.TestCase):
             failures = []
             with self.assertRaises(FileNotFoundError):
                 run_task(root/'missing.json', FREQS, SearchConfig(), RunControl(), failures.append, **kwargs)
-            failed_run = failures[0]['directory']
+            failed_run = resolve_path(failures[0]['directory'])
             self.assertIn('FileNotFoundError', (failed_run/'error.log').read_text(encoding='utf-8'))
             self.assertEqual(json.loads((failed_run/'summary.json').read_text(encoding='utf-8'))['stop_reason'],
                              'error')

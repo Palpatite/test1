@@ -1,0 +1,156 @@
+{
+  "source": "PNGF v2 优化采样 · 准静态 PEEC · 未经ADS校准",
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.65,
+    4.0,
+    5.0,
+    6.0,
+    6.8,
+    7.0,
+    8.0,
+    8.5,
+    9.0,
+    10.0,
+    10.2,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    15.1,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "config": {
+    "seed": 42,
+    "enhancement": "genetic",
+    "evaluation_budget": 1000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": true,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6,
+    "lowband_first": false,
+    "scoring_mode": "pass_s21",
+    "protect_other_metrics": true,
+    "dc_path_policy": "disconnected",
+    "hybrid_refinement": true,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        8.0,
+        9.0
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.8
+        ],
+        [
+          10.2,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": true,
+    "restart_patience": 150,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2",
+    "map_bins": 6
+  },
+  "initial_grid": "E:\\Project\\Vscode project\\test1\\optimization_results\\8-9GHz带通_两侧过渡带各1.2GHz\\51×50 · 50 μm\\2026-11-29_16-02-29\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz",
+  "geometry": {
+    "units": "mm",
+    "pixel_size": 0.05,
+    "columns_x": 50,
+    "rows_y": 51,
+    "optimization_region": {
+      "x_min": 5.75,
+      "x_max": 8.25,
+      "y_min": -1.275,
+      "y_max": 1.275
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.05,
+      "width_nominal": 0.05,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Single M1 on SiC with ideal bottom ground and air above. The planar MoM prototype uses these loss parameters; legacy FDFD/openEMS results retain their original assumptions."
+  },
+  "resumable_search": false,
+  "storage_version": 2,
+  "dc_path_policy": "disconnected",
+  "island_policy": "allow_all_penalized",
+  "algorithm_folder": "直接遗传_精修_仅通带S21",
+  "target_folder": "带通",
+  "completion_status": "interrupted",
+  "completed": false,
+  "run_id": "20261130-203337-d93bffa0",
+  "started_at": "2026-11-30T20:33:37+08:00",
+  "run_layout": {
+    "schema": "test1.run-layout/v3",
+    "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+    "run_id": "20261130-203337-d93bffa0",
+    "date": "2026-11-30_20-33-37",
+    "target": "8-9GHz带通",
+    "method": "直接遗传_精修_仅通带S21",
+    "budget": 1000,
+    "initial_source": {
+      "kind": "previous_run",
+      "label": "2026-11-29_16-02-29_直接遗传_精修_best",
+      "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-29_16-02-29\\8-9GHz带通\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz",
+      "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\8-9GHz带通_两侧过渡带各1.2GHz\\51×50 · 50 μm\\2026-11-29_16-02-29\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz",
+      "fingerprint": "deb12a8dbc8b90b37431d525a8ac180f015bd58ae02715fe1b03f3bc701bb110",
+      "fingerprint_error": null
+    },
+    "tree_size": "51×50 · 50 μm",
+    "tree_target": "8-9GHz带通_两侧过渡带各1.2GHz"
+  },
+  "parameter_preset": "E:\\Project\\Vscode project\\test1\\optimization_results\\目标与算法参数\\带通_通8-9GHz_阻0.5-6.8及10.2-20GHz_S11-15_通S21-1.5_阻S21-20_b5f76c27edfa.json",
+  "model_identity": "fb5c58679dd54720b9d838b86aaaa8beb79239df6543a594d83e5b77b49e46cd",
+  "genetic_seed_grids": [],
+  "incomplete": true,
+  "stop_reason": "user_stop",
+  "best_available": true,
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-30_20-33-37\\8-9GHz带通\\直接遗传_精修_仅通带S21_实算150_预算1000_未完成\\2026-11-29_16-02-29_直接遗传_精修_best__d93bffa0",
+  "initial_grid_original": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-29_16-02-29\\8-9GHz带通\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz"
+}

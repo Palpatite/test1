@@ -1,0 +1,13 @@
+{
+  "shape": "stadium",
+  "semicircle_radius_um": 15.0,
+  "straight_length_um": 30.0,
+  "long_axis": "y",
+  "M1_contact_x_um": 72.0,
+  "M1_contact_y_um": 102.0,
+  "anchor_row": 36,
+  "anchor_column": 20,
+  "extrusion": "constant_cross_section_ADS_via_layer",
+  "dimensions_source": "User supplied 2026-12-01; y orientation confirmed",
+  "taper_verified": false
+}

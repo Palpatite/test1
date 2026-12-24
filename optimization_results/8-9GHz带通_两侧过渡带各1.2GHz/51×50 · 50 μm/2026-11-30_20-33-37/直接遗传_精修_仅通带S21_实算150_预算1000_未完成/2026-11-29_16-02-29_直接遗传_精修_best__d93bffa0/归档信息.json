@@ -1,0 +1,41 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261130-203337-d93bffa0",
+  "start": "2026-11-30_20-33-37",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      8.0,
+      9.0
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.8
+      ],
+      [
+        10.2,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "method": "直接遗传_精修_仅通带S21",
+  "candidate_budget": 1000,
+  "candidate_evaluations": 150,
+  "accepted_moves": 6,
+  "completion_status": "interrupted",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "user_stop",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-11-29_16-02-29_直接遗传_精修_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-29_16-02-29\\8-9GHz带通\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\8-9GHz带通_两侧过渡带各1.2GHz\\51×50 · 50 μm\\2026-11-29_16-02-29\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137\\最优版图及S参数\\best.npz",
+    "fingerprint": "deb12a8dbc8b90b37431d525a8ac180f015bd58ae02715fe1b03f3bc701bb110",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-30_20-33-37\\8-9GHz带通\\直接遗传_精修_仅通带S21_实算150_预算1000_未完成\\2026-11-29_16-02-29_直接遗传_精修_best__d93bffa0"
+}

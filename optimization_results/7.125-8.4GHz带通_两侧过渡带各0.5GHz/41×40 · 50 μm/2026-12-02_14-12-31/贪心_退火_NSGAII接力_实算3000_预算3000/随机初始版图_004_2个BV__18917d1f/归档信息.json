@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261202-141231-18917d1f",
+  "start": "2026-12-02_14-12-31",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "贪心_退火_NSGAII接力",
+  "candidate_budget": 3000,
+  "candidate_evaluations": 3000,
+  "accepted_moves": 290,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 4,
+    "label": "随机初始版图_004_2个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\分散BV_2个\\41x40_BV2_随机001_seed2026130311\\grid.json",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\分散BV_2个\\随机001\\随机001.json",
+    "fingerprint": "2554dd821cb7b5d2cead7f5d43b8865ce9574c3ba848cb49fa4248a91ab358f2",
+    "bv_count": 2
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-02_14-12-31\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算3000_预算3000\\随机初始版图_004_2个BV__18917d1f"
+}

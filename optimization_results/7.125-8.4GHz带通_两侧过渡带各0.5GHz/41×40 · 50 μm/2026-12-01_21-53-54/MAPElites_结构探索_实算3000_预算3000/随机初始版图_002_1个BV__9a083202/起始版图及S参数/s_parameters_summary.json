@@ -1,0 +1,123 @@
+{
+  "source": "BV PNGF优化采样 · 准静态非理想BV原型 · 未经ADS校准",
+  "sample_count": 30,
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    4.0,
+    5.0,
+    6.0,
+    6.625,
+    6.8,
+    7.0,
+    7.125,
+    7.7625,
+    8.0,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    10.2,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "dc_evaluated": false,
+  "lowest_sample_frequency_ghz": 0.5,
+  "metrics": [
+    {
+      "label": "Passband worst S11",
+      "parameter": "S11",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -15.0,
+      "requirement": "<=",
+      "sample_count": 4,
+      "value_db": -12.196880557395032,
+      "frequency_ghz": 8.4,
+      "margin_db": -2.8031194426049684,
+      "passed": false
+    },
+    {
+      "label": "Passband lowest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -1.5,
+      "requirement": ">=",
+      "sample_count": 4,
+      "value_db": -2.598013730104074,
+      "frequency_ghz": 8.4,
+      "margin_db": -1.098013730104074,
+      "passed": false
+    },
+    {
+      "label": "Stopband 1 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        0.5,
+        6.625
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 9,
+      "value_db": -2.7337029479947956,
+      "frequency_ghz": 6.625,
+      "margin_db": -17.266297052005203,
+      "passed": false
+    },
+    {
+      "label": "Stopband 2 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        8.9,
+        20.0
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 15,
+      "value_db": -4.41335732204001,
+      "frequency_ghz": 8.9,
+      "margin_db": -15.58664267795999,
+      "passed": false
+    }
+  ],
+  "sampled_requirements_passed": false,
+  "qualification": "Only actual samples are assessed; no dense sweep or ADS verification implied."
+}

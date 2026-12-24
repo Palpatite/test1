@@ -1,0 +1,10 @@
+{
+  "schema": "test1.run-layout/v3",
+  "paths": {
+    "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_10-23-43\\7.125-8.4GHz带通\\贪心_禁忌_预算48_运行中\\导入版图_initial_6个BV__9f6d753f": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_10-23-43\\7.125-8.4GHz带通\\贪心_禁忌_实算48_预算48\\导入版图_initial_6个BV__9f6d753f",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_10-32-37\\7.125-8.4GHz带通\\贪心_禁忌_预算18_运行中\\导入版图_initial_6个BV__dc24316e": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_10-32-37\\7.125-8.4GHz带通\\贪心_禁忌_实算18_预算18\\导入版图_initial_6个BV__dc24316e",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_14-39-23\\7.125-8.4GHz带通\\贪心_禁忌_预算2000_运行中\\导入版图_initial_6个BV__479cbb46": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_14-39-23\\7.125-8.4GHz带通\\贪心_禁忌_实算2000_预算2000\\导入版图_initial_6个BV__479cbb46",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_15-37-53\\7.125-8.4GHz带通\\贪心_禁忌_预算18_运行中\\2026-12-14_14-39-23_贪心_禁忌_best_6个BV__c5bba02a": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_15-37-53\\7.125-8.4GHz带通\\贪心_禁忌_实算18_预算18\\2026-12-14_14-39-23_贪心_禁忌_best_6个BV__c5bba02a",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_16-03-39\\7.125-8.4GHz带通\\贪心_退火_预算2500_运行中\\2026-12-14_14-39-23_贪心_禁忌_best_6个BV__01c7ba89": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_16-03-39\\7.125-8.4GHz带通\\贪心_退火_实算2500_预算2500\\2026-12-14_14-39-23_贪心_禁忌_best_6个BV__01c7ba89"
+  }
+}

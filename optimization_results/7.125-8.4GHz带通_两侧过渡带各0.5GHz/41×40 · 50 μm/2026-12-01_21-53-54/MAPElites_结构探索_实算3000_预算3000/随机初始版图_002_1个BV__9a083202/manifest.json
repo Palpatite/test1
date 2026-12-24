@@ -1,0 +1,207 @@
+{
+  "source": "BV PNGF优化采样 · 准静态非理想BV原型 · 未经ADS校准",
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    4.0,
+    5.0,
+    6.0,
+    6.625,
+    6.8,
+    7.0,
+    7.125,
+    7.7625,
+    8.0,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    10.2,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "config": {
+    "seed": 42,
+    "enhancement": "map_elites",
+    "evaluation_budget": 3000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": true,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6,
+    "lowband_first": false,
+    "scoring_mode": "all",
+    "protect_other_metrics": false,
+    "dc_path_policy": "unrestricted",
+    "hybrid_refinement": true,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        7.125,
+        8.4
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.625
+        ],
+        [
+          8.9,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0,
+      "passbands": []
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": true,
+    "restart_patience": 100,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2",
+    "map_bins": 6,
+    "paper_population": 64,
+    "paper_generations": 15,
+    "paper_tournament": 4,
+    "paper_elites": 2,
+    "paper_mutation_start": 0.1,
+    "paper_mutation_end": 0.0,
+    "paper_initial_density": 0.6
+  },
+  "initial_grid": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-01_19-48-32\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__7e12d4e8\\最优版图及S参数\\best.npz",
+  "geometry": {
+    "experiment_id": "41x40",
+    "units": "mm",
+    "pixel_size": 0.05,
+    "columns_x": 40,
+    "rows_y": 41,
+    "optimization_region": {
+      "x_min": 6.0,
+      "x_max": 8.0,
+      "y_min": -1.025,
+      "y_max": 1.025
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.05,
+      "width_nominal": 0.05,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Independent 41-row by 40-column experiment replacing 31x30; 50um pixels, unchanged SiC/M1 physics. Original 51x50 default remains available."
+  },
+  "resumable_search": false,
+  "storage_version": 2,
+  "dc_path_policy": "unrestricted",
+  "island_policy": "allow_floating_penalized_grounded_not_penalized",
+  "algorithm_folder": "MAPElites_结构探索",
+  "target_folder": "带通",
+  "completion_status": "completed",
+  "completed": true,
+  "run_id": "20261201-215354-9a083202",
+  "started_at": "2026-12-01T21:53:54+08:00",
+  "run_layout": {
+    "schema": "test1.run-layout/v3",
+    "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+    "run_id": "20261201-215354-9a083202",
+    "date": "2026-12-01_21-53-54",
+    "target": "7.125-8.4GHz带通",
+    "method": "MAPElites_结构探索",
+    "budget": 3000,
+    "initial_source": {
+      "kind": "random",
+      "number": 2,
+      "label": "随机初始版图_002_1个BV",
+      "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_19-48-32\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__7e12d4e8\\最优版图及S参数\\best.npz",
+      "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-01_19-48-32\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__7e12d4e8\\最优版图及S参数\\best.npz",
+      "fingerprint": "390b51f5ceab276be0c753b8a5f2ea887e1d5fd9982f394270dabe3955ca232e",
+      "bv_count": 1
+    },
+    "tree_size": "41×40 · 50 μm",
+    "tree_target": "7.125-8.4GHz带通_两侧过渡带各0.5GHz"
+  },
+  "model_settings": {
+    "kind": "fixed_stadium_bv",
+    "via": {
+      "shape": "stadium",
+      "semicircle_radius_um": 15.0,
+      "straight_length_um": 30.0,
+      "long_axis": "y",
+      "M1_contact_x_um": 72.0,
+      "M1_contact_y_um": 102.0,
+      "anchor_row": 36,
+      "anchor_column": 20,
+      "extrusion": "constant_cross_section_ADS_via_layer",
+      "dimensions_source": "User supplied 2026-12-01; y orientation confirmed",
+      "taper_verified": false
+    },
+    "centre_mm": [
+      7.025,
+      0.8000000000000003
+    ],
+    "conductivity_S_m": 41000000.0,
+    "ground_policy": "allow_signal_ground",
+    "features": [
+      "backside_via",
+      "non_grid_M1_contact"
+    ],
+    "approximation": "stadium-BV nonideal branch + grounded-slab planar PEEC / prototype v1",
+    "ads_validated": false,
+    "pdk_source_files": {
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\HiWafer_NPA2530.subst": "0b6021f36009c37cdf90c629a84304b4e9f2572947a6e1e05ea91d1d437cfb07",
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\materials.matdb": "7c18ed2ff7f3341db14a1aa424456e6d8d94ab2b5edd62d071d2de1ee29122ca"
+    },
+    "require_ground_connection": true
+  },
+  "requires_model_features": [
+    "backside_via",
+    "non_grid_M1_contact"
+  ],
+  "parameter_preset": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\目标与算法参数\\带通_通7.125-8.4GHz_阻0.5-6.625及8.9-20GHz_S11-15_通S21-1.5_阻S21-20_80c10d8d9fac.json",
+  "model_identity": "531b303fcd778b8c663fc218765bada2a9fc912722ae52c216db1353605982f5",
+  "genetic_seed_grids": [],
+  "incomplete": false,
+  "stop_reason": "evaluation_budget",
+  "best_available": true,
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_21-53-54\\7.125-8.4GHz带通\\MAPElites_结构探索_实算3000_预算3000\\随机初始版图_002_1个BV__9a083202",
+  "initial_grid_original": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_19-48-32\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__7e12d4e8\\最优版图及S参数\\best.npz"
+}

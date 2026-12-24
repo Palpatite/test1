@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261203-151749-21da5170",
+  "start": "2026-12-03_15-17-49",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "MAPElites_结构探索_仅阻带S21",
+  "candidate_budget": 2000,
+  "candidate_evaluations": 2000,
+  "accepted_moves": 52,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 5,
+    "label": "随机初始版图_005_2个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-02_21-27-24\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算3000_预算3000\\随机初始版图_004_2个BV__89047b8a\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-02_21-27-24\\贪心_退火_NSGAII接力_实算3000_预算3000\\随机初始版图_004_2个BV__89047b8a\\最优版图及S参数\\best.npz",
+    "fingerprint": "8b61ba2040041061129c78a4b8c84c33f37239c7df401ec5ef3cf390e7bb7624",
+    "bv_count": 2
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-03_15-17-49\\7.125-8.4GHz带通\\MAPElites_结构探索_仅阻带S21_实算2000_预算2000\\随机初始版图_005_2个BV__21da5170"
+}

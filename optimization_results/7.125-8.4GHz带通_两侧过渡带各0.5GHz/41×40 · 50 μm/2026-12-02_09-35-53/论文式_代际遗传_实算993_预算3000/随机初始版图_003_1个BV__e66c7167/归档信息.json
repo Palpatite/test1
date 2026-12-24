@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261202-093553-e66c7167",
+  "start": "2026-12-02_09-35-53",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "论文式_代际遗传",
+  "candidate_budget": 3000,
+  "candidate_evaluations": 993,
+  "accepted_moves": 0,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "generation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 3,
+    "label": "随机初始版图_003_1个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_21-53-54\\7.125-8.4GHz带通\\MAPElites_结构探索_实算3000_预算3000\\随机初始版图_002_1个BV__9a083202\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-01_21-53-54\\MAPElites_结构探索_实算3000_预算3000\\随机初始版图_002_1个BV__9a083202\\最优版图及S参数\\best.npz",
+    "fingerprint": "e201105d9140ac9fdf0cce1a3ed5eaaab3851be897a34ad652f8f6c2b5e55c2c",
+    "bv_count": 1
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-02_09-35-53\\7.125-8.4GHz带通\\论文式_代际遗传_实算993_预算3000\\随机初始版图_003_1个BV__e66c7167"
+}

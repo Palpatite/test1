@@ -1,0 +1,334 @@
+{
+  "stop_reason": "generation_budget",
+  "current": {
+    "score": 42.007666720614644,
+    "feasible": false,
+    "violation_cost": 42.007666720614644,
+    "worst_s11_db": -13.219397509312786,
+    "worst_pass_s21_db": -3.4528534699847855,
+    "worst_stop_s21_db": -3.935063320959538,
+    "worst_stop_attenuation_db": 3.935063320959538,
+    "pass_points": 3,
+    "stop_points": 21,
+    "island_penalty": 0.4,
+    "floating_islands": 4,
+    "floating_pixels": 76,
+    "total": 42.40766672061464,
+    "valid": true,
+    "connected": true,
+    "require_connected": null,
+    "ports_attached": true,
+    "singletons": 2,
+    "rank": [
+      1,
+      42.40766672061464
+    ],
+    "signal_ground_connected": true,
+    "scoring_mode": "all"
+  },
+  "best": {
+    "score": 42.007666720614644,
+    "feasible": false,
+    "violation_cost": 42.007666720614644,
+    "worst_s11_db": -13.219397509312786,
+    "worst_pass_s21_db": -3.4528534699847855,
+    "worst_stop_s21_db": -3.935063320959538,
+    "worst_stop_attenuation_db": 3.935063320959538,
+    "pass_points": 3,
+    "stop_points": 21,
+    "island_penalty": 0.4,
+    "floating_islands": 4,
+    "floating_pixels": 76,
+    "total": 42.40766672061464,
+    "valid": true,
+    "connected": true,
+    "require_connected": null,
+    "ports_attached": true,
+    "singletons": 2,
+    "rank": [
+      1,
+      42.40766672061464
+    ],
+    "signal_ground_connected": true,
+    "scoring_mode": "all"
+  },
+  "best_checkpoint": "最优版图及S参数\\best.npz",
+  "guard_limits": null,
+  "genetic_evaluations": 993,
+  "genetic_trigger": "direct_paper_ga",
+  "genetic_probes_ghz": null,
+  "refinement_evaluations": 0,
+  "genetic_rounds": 15,
+  "duplicate_proposals": 0,
+  "restart_count": 0,
+  "restart_evaluations": 0,
+  "genetic_selection": "paper_ga",
+  "pareto_count": 0,
+  "archive_count": 0,
+  "archive_capacity": 0,
+  "effective_genetic_patience": 250,
+  "genetic_patience_changes": [],
+  "population_min_pixel_distance": null,
+  "paper_completed_generations": 15,
+  "paper_initial_population_size": 64,
+  "paper_cache_hits": 0,
+  "paper_guard_rejections": 0,
+  "paper_initialization_draws": 345,
+  "paper_generation_history": [
+    {
+      "generation": 0,
+      "completed": true,
+      "evaluations": 63,
+      "mutation_probability": null,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 345,
+      "elite_count": 0
+    },
+    {
+      "generation": 1,
+      "completed": true,
+      "evaluations": 125,
+      "mutation_probability": 0.1,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 186,
+      "elite_count": 2
+    },
+    {
+      "generation": 2,
+      "completed": true,
+      "evaluations": 187,
+      "mutation_probability": 0.09285714285714286,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 214,
+      "elite_count": 2
+    },
+    {
+      "generation": 3,
+      "completed": true,
+      "evaluations": 249,
+      "mutation_probability": 0.08571428571428572,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 159,
+      "elite_count": 2
+    },
+    {
+      "generation": 4,
+      "completed": true,
+      "evaluations": 311,
+      "mutation_probability": 0.07857142857142857,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 128,
+      "elite_count": 2
+    },
+    {
+      "generation": 5,
+      "completed": true,
+      "evaluations": 373,
+      "mutation_probability": 0.07142857142857142,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 133,
+      "elite_count": 2
+    },
+    {
+      "generation": 6,
+      "completed": true,
+      "evaluations": 435,
+      "mutation_probability": 0.0642857142857143,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 127,
+      "elite_count": 2
+    },
+    {
+      "generation": 7,
+      "completed": true,
+      "evaluations": 497,
+      "mutation_probability": 0.05714285714285714,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 102,
+      "elite_count": 2
+    },
+    {
+      "generation": 8,
+      "completed": true,
+      "evaluations": 559,
+      "mutation_probability": 0.05,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 75,
+      "elite_count": 2
+    },
+    {
+      "generation": 9,
+      "completed": true,
+      "evaluations": 621,
+      "mutation_probability": 0.04285714285714286,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 71,
+      "elite_count": 2
+    },
+    {
+      "generation": 10,
+      "completed": true,
+      "evaluations": 683,
+      "mutation_probability": 0.03571428571428571,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 82,
+      "elite_count": 2
+    },
+    {
+      "generation": 11,
+      "completed": true,
+      "evaluations": 745,
+      "mutation_probability": 0.02857142857142858,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 75,
+      "elite_count": 2
+    },
+    {
+      "generation": 12,
+      "completed": true,
+      "evaluations": 807,
+      "mutation_probability": 0.021428571428571422,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 75,
+      "elite_count": 2
+    },
+    {
+      "generation": 13,
+      "completed": true,
+      "evaluations": 869,
+      "mutation_probability": 0.014285714285714277,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 69,
+      "elite_count": 2
+    },
+    {
+      "generation": 14,
+      "completed": true,
+      "evaluations": 931,
+      "mutation_probability": 0.007142857142857145,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 64,
+      "elite_count": 2
+    },
+    {
+      "generation": 15,
+      "completed": true,
+      "evaluations": 993,
+      "mutation_probability": 0.0,
+      "population_size": 64,
+      "unique_masks": 64,
+      "best_rank": [
+        1,
+        42.40766672061464
+      ],
+      "offspring_attempts": 63,
+      "elite_count": 2
+    }
+  ],
+  "evaluations": 993,
+  "accepted_moves": 0,
+  "best_updates": 0,
+  "topology_rejections": 975,
+  "elapsed_seconds": 6871.124435400008,
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "completed": true,
+  "incomplete": false,
+  "discarded": false,
+  "completion_status": "completed",
+  "best_available": true
+}

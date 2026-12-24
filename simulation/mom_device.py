@@ -10,32 +10,44 @@ from scipy.linalg import solve
 
 from geometry.mom_layout import build_layout
 from geometry.pixel_design import load_geometry, initial_grid, geometry_tag, baseline_directory
+from simulation.panel_integrals import inverse_distance, ConductorResistance, conductor_impedance
 ROOT = Path(__file__).resolve().parent.parent
 EPS0 = 8.8541878128e-12
 MU0 = 4e-7 * np.pi
 
 
-def potential(rectangles, height, eps_r, loss, images=80):
-    """Interface electrostatic image series; centre mutual terms, pulse self terms."""
-    centres = (rectangles[:, ::2] + rectangles[:, 1::2]) / 2
-    a, b = (rectangles[:, 1::2] - rectangles[:, ::2]).T / 2
-    delta = centres[:, None] - centres
-    r2 = np.einsum('ijk,ijk->ij', delta, delta)
-    np.fill_diagonal(r2, np.inf)
-    direct = 1 / np.sqrt(r2)
-    np.fill_diagonal(direct, (a * np.arcsinh(b / a) + b * np.arcsinh(a / b)) / (a * b))
-    np.fill_diagonal(r2, 0)
+def potential(rectangles, height, eps_r, loss, images=80, *, sources=None, workers=1):
+    """Galerkin area averages of the grounded dielectric image series."""
+    if sources is None:
+        sources = rectangles
     er = eps_r * (1 - 1j * loss)
     refl = (er - 1) / (er + 1)
-    result = direct.astype(complex)
-    coeff = -(1 + refl)
-    for k in range(1, images + 1):
-        result += coeff / np.sqrt(r2 + (2 * k * height) ** 2)
-        coeff *= -refl
+    result = np.empty((len(rectangles), len(sources)), complex)
+    if workers > 1 and sources is rectangles:
+        from concurrent.futures import ThreadPoolExecutor
+        def fill(start):
+            stop = min(start+128, len(rectangles))
+            part = potential(rectangles[start:stop], height, eps_r, loss, images,
+                             sources=sources[start:])
+            result[start:stop,start:] = part
+            result[stop:,start:stop] = part[:,stop-start:].T
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(fill, range(0,len(rectangles),128)))
+        return result
+    for start in range(0, len(rectangles), 128):
+        sl = slice(start, start+128)
+        block = inverse_distance(rectangles[sl], sources).astype(complex)
+        coeff = -(1 + refl)
+        for k in range(1, images + 1):
+            block += coeff*inverse_distance(rectangles[sl], sources, 2*k*height)
+            coeff *= -refl
+            if abs(coeff) < 1e-12:
+                break
+        result[sl] = block
     return result / (2 * np.pi * EPS0 * (1 + er))
 
 
-def assemble_terms(layout, g, allowed_branches):
+def assemble_terms(layout, g, allowed_branches, *, return_panel_terms=False, workers=1):
     """Assemble frequency-independent terms for the quasi-static impedance."""
     allowed_branches = np.asarray(allowed_branches, dtype=bool)
     if allowed_branches.shape != (len(layout.ends),):
@@ -58,30 +70,45 @@ def assemble_terms(layout, g, allowed_branches):
     d = sparse.csc_matrix((values, (rows, cols)), shape=(len(nodes), size))
     sub, metal = g['substrate'], g['metal_layer']
     h = sub['thickness'] * 1e-3
-    p = potential(rect, h, sub['relative_permittivity'], sub['loss_tangent_reference'])
+    p = potential(rect, h, sub['relative_permittivity'], sub['loss_tangent_reference'], workers=workers)
     elastance = (d.T @ (d.T @ p).T).T
-    del p
+    if not return_panel_terms:
+        del p
 
-    # Midpoint approximation to horizontal partial inductance and its PEC image.
-    centres = (rect[:, ::2] + rect[:, 1::2]) / 2
-    a, b = centres[local_ends].transpose(1, 0, 2)
+    # Uniform finite-width current strips and their PEC images, without softening.
     axes = layout.axes[allowed_branches]
-    lengths = (b - a)[np.arange(len(ends)), axes]
     width = layout.widths_m[allowed_branches]
-    mid = (a + b) / 2
-    soft = (width + lengths) / 8
+    strips, lengths = current_strips(rect, local_ends, axes, width)
     inductance = np.empty((len(ends), len(ends)))
     for start in range(0, len(ends), 256):
         sl = slice(start, start+256)
-        delta = mid[sl, None] - mid
-        r2 = np.einsum('ijk,ijk->ij', delta, delta)
-        r2 += (soft[sl, None] ** 2 + soft ** 2) / 2
         inductance[sl] = (MU0 / (4 * np.pi) * lengths[sl, None] * lengths
                           * (axes[sl, None] == axes)
-                          * (1 / np.sqrt(r2) - 1 / np.sqrt(r2 + 4 * h * h)))
+                          * (inverse_distance(strips[sl], strips)
+                             - inverse_distance(strips[sl], strips, 2*h)))
     ref = g['feed']['reference_impedance_ohm']
-    resistance = np.r_[ref, ref, lengths / (metal['conductivity'] * metal['thickness'] * 1e-3 * width)]
-    return elastance, inductance, resistance
+    resistance = ConductorResistance(
+        np.r_[ref, ref, lengths / (metal['conductivity'] * metal['thickness'] * 1e-3 * width)],
+        metal['conductivity'], metal['thickness']*1e-3)
+    terms = (elastance, inductance, resistance)
+    return (terms, p, d, nodes) if return_panel_terms else terms
+
+
+def current_strips(rect, ends, axes, width):
+    """Current support and directed length for each adjacent panel pair."""
+    centres = (rect[:, ::2] + rect[:, 1::2]) / 2
+    a, b = centres[ends].transpose(1, 0, 2)
+    ids = np.arange(len(ends))
+    lengths = (b - a)[ids, axes]
+    mid = (a + b) / 2
+    strips = np.repeat(mid, 2, axis=1)
+    strips[ids, 2*axes] -= lengths/2
+    strips[ids, 2*axes+1] += lengths/2
+    transverse = 1-axes
+    lo = np.maximum(rect[ends[:, 0], 2*transverse], rect[ends[:, 1], 2*transverse])
+    strips[ids, 2*transverse] = lo
+    strips[ids, 2*transverse+1] = lo+width
+    return strips, lengths
 
 
 def impedance_at(terms, frequency):
@@ -91,6 +118,8 @@ def impedance_at(terms, frequency):
     jw = 2j * np.pi * frequency
     z = elastance / jw
     z[2:, 2:] += jw * inductance
+    if isinstance(resistance, ConductorResistance):
+        resistance = conductor_impedance(resistance, frequency, resistance.conductivity, resistance.thickness)
     z.flat[::len(z)+1] += resistance
     return z
 
@@ -168,7 +197,7 @@ def run(output, grid_path, subdivision=1, narrow=False):
     output.mkdir(parents=True, exist_ok=True)
     scope = dict(geometry=g, subdivision=subdivision, fixed_pixels=fixed.tolist(),
                  allowed_pixels=allowed.tolist(), port=g['feed'].get('port_location', 'pad_outer_edge'),
-                 formulation='test1 quasi-static planar branch PEEC v1')
+                 formulation='test1 Galerkin planar branch PEEC v2')
     results = []
     for freq in (0.5e9, 5.8e9, 8e9, 12e9, 20e9):
         z = assemble(layout, g, freq, keep)

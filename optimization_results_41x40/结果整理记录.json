@@ -1,0 +1,30 @@
+{
+  "schema": "test1.run-layout/v3",
+  "root": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40",
+  "entries": [
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\贪心_禁忌_NSGAII接力\\带通\\20261129-163458-28b85285",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-29_16-34-58\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40",
+        "run_id": "20261129-163458-28b85285",
+        "date": "2026-11-29_16-34-58",
+        "target": "7.125-8.4GHz带通",
+        "method": "贪心_禁忌_NSGAII接力",
+        "budget": 1000,
+        "initial_source": {
+          "kind": "random",
+          "number": 1,
+          "label": "随机初始版图_001",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112801\\grid.json",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112801\\grid.json",
+          "fingerprint": "9abd598e436cdc2e1bd1424c17e0ac8fc0a1dacd63ee3d6838d39f438a46367d"
+        }
+      },
+      "manifest_sha256": "827280a92e1b664043fa0811b172d06331d0d8dc24c4b160859a2b78f30ff332",
+      "summary_sha256": "b0067c81cb2e63fb2057c208dd5d7a9bd903ed4deb3b4f79d31bcb91ac16a6a2"
+    }
+  ],
+  "skipped": []
+}

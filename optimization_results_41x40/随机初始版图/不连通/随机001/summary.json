@@ -1,0 +1,74 @@
+{
+  "seed": 2026112801,
+  "grid_columns_rows": [
+    40,
+    41
+  ],
+  "metal_pixels": 997,
+  "pixel_size_um": 50.0,
+  "dc_path_policy": "disconnected",
+  "upper_third_pixels": 314,
+  "lower_third_pixels": 314,
+  "middle_pixels": 369,
+  "topology": {
+    "connected": false,
+    "singletons": 0,
+    "floating_islands": 37,
+    "floating_pixels": 894,
+    "require_connected": false,
+    "ports_attached": true,
+    "valid": true
+  },
+  "profile": "independent random",
+  "draw_probability": 0.58,
+  "accepted_draw": 1,
+  "drawn_metal_pixels": 966,
+  "added_to_fix_singletons": 31,
+  "removed_drawn_pixels": 0,
+  "region_counts_top_to_bottom": [
+    [
+      39,
+      39,
+      38,
+      37,
+      46
+    ],
+    [
+      39,
+      39,
+      37,
+      38,
+      35
+    ],
+    [
+      46,
+      32,
+      44,
+      41,
+      35
+    ],
+    [
+      41,
+      34,
+      36,
+      37,
+      39
+    ],
+    [
+      44,
+      46,
+      45,
+      44,
+      46
+    ]
+  ],
+  "regions_with_at_least_four": 25,
+  "simulated": true,
+  "optimized": false,
+  "simulation_scope": "three-frequency model validation only",
+  "validation_frequencies_ghz": [
+    0.5,
+    8.0,
+    20.0
+  ]
+}

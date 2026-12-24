@@ -93,7 +93,7 @@ class MapElitesTests(unittest.TestCase):
                 self.assertEqual(summary['archive_capacity'], 36)
                 self.assertIn('MAPElites', str(directory))
                 store = Store(table, g)
-                topology = PixelTopology.from_layout(store.layout, require_connected=not bandpass)
+                topology = PixelTopology.from_layout(store.layout, require_connected=None if bandpass else True)
                 network = PixelNetwork(store, np.array(target.endpoints)*1e9, np.zeros((5, 5), bool))
                 with np.load(directory/PROCESS/'diversity_archive.npz') as archive:
                     self.assertEqual(len(archive['masks']), summary['archive_count'])
@@ -101,13 +101,14 @@ class MapElitesTests(unittest.TestCase):
                     metrics = json.loads(str(archive['metrics']))
                     for mask, s, score in zip(archive['masks'], archive['scattering'], metrics):
                         self.assertTrue(topology.inspect(mask).valid)
-                        self.assertEqual(topology.inspect(mask).connected, not bandpass)
+                        if not bandpass:
+                            self.assertTrue(topology.inspect(mask).connected)
                         np.testing.assert_allclose(network.evaluate_mask(mask), s, atol=1e-10, rtol=0)
                         self.assertLessEqual(tuple(summary['best']['rank']), tuple(score['rank']))
                 self.assertEqual(sum(e['kind'] == 'snapshot' for e in snapshots), summary['accepted_moves']+1)
                 del network, store
 
-    def test_stop_discards_map_archive_and_run(self):
+    def test_stop_retains_map_archive_and_marks_incomplete(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             g, table, grid = tiny_setup(root)
@@ -120,8 +121,10 @@ class MapElitesTests(unittest.TestCase):
             with patch('desktop.session.export_images'):
                 directory, summary = run_task(grid, FREQS, SearchConfig(enhancement='map_elites'),
                                               control, observe, output_root=root/'runs', table=table, geometry=g)
-            self.assertTrue(summary['discarded'])
-            self.assertFalse(directory.exists())
+            self.assertFalse(summary['discarded'])
+            self.assertTrue(summary['incomplete'])
+            self.assertTrue(directory.exists())
+            self.assertTrue((directory/PROCESS/'diversity_archive.npz').is_file())
 
     def test_config_and_relay_directory(self):
         config = SearchConfig(genetic_on_stall=True, genetic_selection='map_elites')

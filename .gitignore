@@ -13,6 +13,9 @@ htmlcov/
 
 # Large per-candidate snapshots; retain initial/best layouts and run summaries
 /optimization_results/**/中间过程/
+/optimization_results_*/**/中间过程/
+/optimization_results*/.random-source.lock
+/.random-source.lock
 
 # Machine-specific editor settings and credentials
 /.vscode/

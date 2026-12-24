@@ -88,6 +88,10 @@ class NSGAIITests(unittest.TestCase):
                     np.testing.assert_allclose(network.evaluate_mask(mask), s, atol=1e-10, rtol=0)
             manifest = json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
             self.assertEqual(manifest['config']['genetic_patience'], 250)
+            settings_record = json.loads((directory/'optimization_target.json').read_text(encoding='utf-8'))
+            self.assertEqual(settings_record['effective_genetic_patience'], 1)
+            self.assertTrue(settings_record['runtime_parameter_changes'])
+            self.assertIn('改为1', (directory/'目标与参数说明.md').read_text(encoding='utf-8'))
             self.assertTrue(Path(manifest['final_parameter_preset']).is_file())
             del network, store
 
@@ -118,7 +122,7 @@ class NSGAIITests(unittest.TestCase):
         self.assertNotEqual(result['stop_reason'], 'restart_no_admissible')
         self.assertLessEqual(result['evaluations'], 35)
 
-    def test_real_bandpass_nsga_front_remains_disconnected(self):
+    def test_real_bandpass_nsga_front_keeps_ports_and_islands_valid(self):
         from optimization.pixel_topology import PixelTopology
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -134,10 +138,9 @@ class NSGAIITests(unittest.TestCase):
                                               cells=tuple((r, c) for r in range(5) for c in (0, 1, 3, 4)))
             self.assertGreater(summary['genetic_evaluations'], 0)
             store = Store(table, g)
-            topology = PixelTopology.from_layout(store.layout, require_connected=False)
+            topology = PixelTopology.from_layout(store.layout, require_connected=None)
             with np.load(directory/PROCESS/'pareto_front.npz') as archive:
                 self.assertTrue(len(archive['masks']))
                 for candidate in archive['masks']:
                     self.assertTrue(topology.inspect(candidate).valid)
-                    self.assertFalse(topology.inspect(candidate).connected)
             del store

@@ -1,0 +1,40 @@
+{
+  "schema": "test1.run-layout/v3",
+  "entries": [
+    {
+      "number": 1,
+      "fingerprint": "9abd598e436cdc2e1bd1424c17e0ac8fc0a1dacd63ee3d6838d39f438a46367d",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112801\\grid.json"
+    },
+    {
+      "number": 2,
+      "fingerprint": "e581615a7f90ca260104531a0f7927307184594a1f5a01823880ec772f3abac9",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-29_16-34-58\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 3,
+      "fingerprint": "dfaa44971716dc22b5eb09c4e9c76a4f6cf9098c8b5350b2d686345f3e6c7ffc",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-30_15-30-20\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算1281_预算2000_未完成\\随机初始版图_002__227e74f6\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 4,
+      "fingerprint": "61bf57959cdb9e83beb143e04b240b2db9aaaff25f97436c150a710ac57a595d",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-30_16-40-02\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1593_预算2000_未完成\\随机初始版图_003__ba5b556b\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 5,
+      "fingerprint": "ab9742f4f96e011378b8819468c7c7bb25227b64879b484b4e2f49a512141032",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\连通\\50um_41x40_seed_2026112801\\grid.json"
+    },
+    {
+      "number": 6,
+      "fingerprint": "b20b3bffa61fb8bdc02b6a5a5e13f8c480f6d4220739b53a2b8a7b7f399f7d7f",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112802\\grid.json"
+    },
+    {
+      "number": 7,
+      "fingerprint": "24d547e83aeb69219e6aa03c20d4605edd554c33a39cac3ef114c2433f04d170",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不限连通\\50um_41x40_seed_2026120101\\grid.json"
+    }
+  ]
+}

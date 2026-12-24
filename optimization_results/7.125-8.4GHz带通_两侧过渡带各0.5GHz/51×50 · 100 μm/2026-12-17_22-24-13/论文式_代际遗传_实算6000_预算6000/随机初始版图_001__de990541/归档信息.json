@@ -1,0 +1,42 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261217-222413-de990541",
+  "start": "2026-12-17_22-24-13",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "论文式_代际遗传",
+  "candidate_budget": 6000,
+  "candidate_evaluations": 6000,
+  "accepted_moves": 22,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 1,
+    "label": "随机初始版图_001",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\随机初始版图\\不连通\\随机002\\随机002.json",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\随机初始版图\\不连通\\随机002\\随机002.json",
+    "fingerprint": "97b9e4c222886c097b8603ab05e61d769d73ce20dce04a0cbafc21e5cdeb78a3"
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-17_22-24-13\\7.125-8.4GHz带通\\论文式_代际遗传_实算6000_预算6000\\随机初始版图_001__de990541"
+}

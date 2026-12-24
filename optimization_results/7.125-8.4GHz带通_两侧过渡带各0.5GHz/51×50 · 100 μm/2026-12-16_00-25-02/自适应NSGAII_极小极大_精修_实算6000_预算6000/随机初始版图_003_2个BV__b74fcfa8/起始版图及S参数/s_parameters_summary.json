@@ -1,0 +1,131 @@
+{
+  "source": "多BV PNGF优化采样 · 准静态PEEC · 未经ADS校准",
+  "sample_count": 38,
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.1,
+    2.5,
+    3.0,
+    3.5,
+    4.0,
+    4.6,
+    5.0,
+    5.5,
+    6.0,
+    6.625,
+    6.8125,
+    7.0,
+    7.125,
+    7.5,
+    7.75,
+    8.0,
+    8.4,
+    8.65,
+    8.9,
+    9.0,
+    9.5,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    18.5,
+    19.0,
+    19.5,
+    20.0
+  ],
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "dc_evaluated": false,
+  "lowest_sample_frequency_ghz": 0.5,
+  "metrics": [
+    {
+      "label": "Passband worst S11",
+      "parameter": "S11",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -15.0,
+      "requirement": "<=",
+      "sample_count": 5,
+      "value_db": -13.339005471474199,
+      "frequency_ghz": 7.125,
+      "margin_db": -1.6609945285258014,
+      "passed": false
+    },
+    {
+      "label": "Passband lowest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -1.5,
+      "requirement": ">=",
+      "sample_count": 5,
+      "value_db": -1.7999990536940815,
+      "frequency_ghz": 8.4,
+      "margin_db": -0.29999905369408153,
+      "passed": false
+    },
+    {
+      "label": "Stopband 1 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        0.5,
+        6.625
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 14,
+      "value_db": -3.404271623792442,
+      "frequency_ghz": 6.625,
+      "margin_db": -16.595728376207557,
+      "passed": false
+    },
+    {
+      "label": "Stopband 2 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        8.9,
+        20.0
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 16,
+      "value_db": -3.4041568250769827,
+      "frequency_ghz": 8.9,
+      "margin_db": -16.59584317492302,
+      "passed": false
+    }
+  ],
+  "sampled_requirements_passed": false,
+  "qualification": "Only actual samples are assessed; no dense sweep or ADS verification implied."
+}

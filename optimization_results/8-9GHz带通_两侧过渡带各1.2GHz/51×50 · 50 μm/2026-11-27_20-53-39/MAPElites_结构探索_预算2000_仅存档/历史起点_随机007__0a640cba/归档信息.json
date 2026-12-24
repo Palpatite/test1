@@ -1,0 +1,39 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261127-205339-0a640cba",
+  "start": "2026-11-27_20-53-39",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      8.0,
+      9.0
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.8
+      ],
+      [
+        10.2,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "method": "MAPElites_结构探索",
+  "candidate_budget": 2000,
+  "candidate_evaluations": null,
+  "accepted_moves": null,
+  "completion_status": "unknown",
+  "completion_status_basis": "recorded_stop_reason",
+  "stop_reason": null,
+  "initial_source": {
+    "kind": "legacy",
+    "label": "历史起点_随机007",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\随机初始版图\\不连通\\50um_seed_2026112112\\grid.json",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\随机初始版图\\不连通\\随机007\\随机007.json"
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261127-205339-0a640cba"
+}

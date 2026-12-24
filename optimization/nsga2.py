@@ -5,9 +5,18 @@ from optimization.genetic import Population
 
 
 def objectives(metrics, target):
+    if metrics.get('scoring_mode') == 'lower_stop_s21':
+        return (metrics['lower_stop_s21_db'], metrics['worst_s11_db'],
+                -metrics['worst_pass_s21_db'], metrics['upper_stop_s21_db'])
+    if metrics.get('scoring_mode', 'all') != 'all':
+        return (metrics['total'],)
+    stops = tuple(item['worst_s21_db']-target.stop_s21_max_db
+                  for item in metrics.get('stopband_metrics', ()))
+    if not stops:
+        stops = (metrics['worst_stop_s21_db']-target.stop_s21_max_db,)
     return (metrics['worst_s11_db']-target.pass_s11_max_db,
             target.pass_s21_min_db-metrics['worst_pass_s21_db'],
-            metrics['worst_stop_s21_db']-target.stop_s21_max_db)
+            *stops)
 
 
 def rank_and_crowding(vectors, feasibility):

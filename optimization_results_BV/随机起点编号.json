@@ -1,0 +1,15 @@
+{
+  "schema": "test1.run-layout/v3",
+  "entries": [
+    {
+      "number": 1,
+      "fingerprint": "ea02a72fefed6324cbec59999da7c3219e5792c04c3568620babfc0909bcfeea",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_BV\\随机初始版图\\不连通\\分散BV_1个\\51x50_BV1_不连通随机001_seed2026120200\\grid.json"
+    },
+    {
+      "number": 2,
+      "fingerprint": "9f520b59c80aac73ebac910672806c114f56ffaa538ea01ffd2808c228cd705d",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_BV\\随机初始版图\\连通\\分散BV_1个\\51x50_BV1_随机001_seed2026120211\\grid.json"
+    }
+  ]
+}

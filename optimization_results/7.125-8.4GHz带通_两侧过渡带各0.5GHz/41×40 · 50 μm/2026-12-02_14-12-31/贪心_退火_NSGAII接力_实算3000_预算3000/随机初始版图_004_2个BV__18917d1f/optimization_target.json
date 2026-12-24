@@ -1,0 +1,222 @@
+{
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    4.0,
+    5.0,
+    6.0,
+    6.625,
+    7.0,
+    7.125,
+    7.7625,
+    8.0,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "scoring_mode": "all",
+  "island_policy": "allow_floating_penalized_grounded_not_penalized",
+  "protect_other_metrics": false,
+  "guard_limits": null,
+  "dc_path_policy": "unrestricted",
+  "transition_bands_ghz": [
+    [
+      6.625,
+      7.125
+    ],
+    [
+      8.4,
+      8.9
+    ]
+  ],
+  "lowband_first": false,
+  "matching_focus": false,
+  "island_weight": 0.1,
+  "restart_enabled": true,
+  "restart_patience": 100,
+  "restart_candidates": 5,
+  "restart_batches": 4,
+  "genetic_selection": "nsga2",
+  "genetic_patience": 250,
+  "search_config": {
+    "seed": 42,
+    "enhancement": "anneal",
+    "evaluation_budget": 3000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": true,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6,
+    "lowband_first": false,
+    "scoring_mode": "all",
+    "protect_other_metrics": false,
+    "dc_path_policy": "unrestricted",
+    "hybrid_refinement": true,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        7.125,
+        8.4
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.625
+        ],
+        [
+          8.9,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0,
+      "passbands": []
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": true,
+    "restart_patience": 100,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2",
+    "map_bins": 6,
+    "paper_population": 64,
+    "paper_generations": 15,
+    "paper_tournament": 4,
+    "paper_elites": 2,
+    "paper_mutation_start": 0.1,
+    "paper_mutation_end": 0.0,
+    "paper_initial_density": 0.6
+  },
+  "geometry": {
+    "experiment_id": "41x40",
+    "units": "mm",
+    "pixel_size": 0.05,
+    "columns_x": 40,
+    "rows_y": 41,
+    "optimization_region": {
+      "x_min": 6.0,
+      "x_max": 8.0,
+      "y_min": -1.025,
+      "y_max": 1.025
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.05,
+      "width_nominal": 0.05,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Independent 41-row by 40-column experiment replacing 31x30; 50um pixels, unchanged SiC/M1 physics. Original 51x50 default remains available."
+  },
+  "model_identity": "0bb5f4c41b79fc6269bba931bf3719cc36249a90dac828dcb09eb42369aeb72e",
+  "effective_genetic_patience": 250,
+  "runtime_parameter_changes": [],
+  "completion": {
+    "completion_status": "completed",
+    "stop_reason": "evaluation_budget",
+    "evaluations": 3000,
+    "accepted_moves": 290,
+    "best_updates": 250,
+    "elapsed_seconds": 23733.417387299996
+  },
+  "paper_ga": {},
+  "model_settings": {
+    "kind": "positioned_stadium_bv",
+    "via_dimensions": {
+      "radius_um": 15.0,
+      "straight_um": 30.0,
+      "axis": "y",
+      "contact_x_um": 72.0,
+      "contact_y_um": 102.0
+    },
+    "centres_mm": [
+      [
+        6.825,
+        -0.44999999999999984
+      ],
+      [
+        7.475,
+        0.5000000000000002
+      ]
+    ],
+    "via_count": 2,
+    "features": [
+      "backside_via",
+      "non_grid_M1_contact",
+      "positioned_bv_layout"
+    ],
+    "conductivity_S_m": 41000000.0,
+    "pdk_source_files": {
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\HiWafer_NPA2530.subst": "0b6021f36009c37cdf90c629a84304b4e9f2572947a6e1e05ea91d1d437cfb07",
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\materials.matdb": "7c18ed2ff7f3341db14a1aa424456e6d8d94ab2b5edd62d071d2de1ee29122ca"
+    },
+    "formulation": "test1 position-specific multi-BV quasi-static PEEC v1",
+    "ground_policy": "allow_signal_ground",
+    "ads_validated": false,
+    "extrusion": "constant_cross_section_ADS_via_layer"
+  },
+  "source": "manifest.json",
+  "inferred_default": false
+}

@@ -1,0 +1,68 @@
+{
+  "seed": 2026112801,
+  "grid_columns_rows": [
+    40,
+    41
+  ],
+  "metal_pixels": 990,
+  "pixel_size_um": 50.0,
+  "dc_path_policy": "connected",
+  "upper_third_pixels": 301,
+  "lower_third_pixels": 323,
+  "middle_pixels": 366,
+  "topology": {
+    "connected": true,
+    "singletons": 0,
+    "floating_islands": 30,
+    "floating_pixels": 467,
+    "require_connected": true,
+    "ports_attached": true,
+    "valid": true
+  },
+  "profile": "independent random",
+  "draw_probability": 0.58,
+  "accepted_draw": 5,
+  "drawn_metal_pixels": 961,
+  "added_to_fix_singletons": 29,
+  "removed_drawn_pixels": 0,
+  "region_counts_top_to_bottom": [
+    [
+      41,
+      37,
+      39,
+      37,
+      35
+    ],
+    [
+      41,
+      35,
+      38,
+      38,
+      32
+    ],
+    [
+      38,
+      45,
+      35,
+      38,
+      44
+    ],
+    [
+      36,
+      38,
+      39,
+      40,
+      39
+    ],
+    [
+      46,
+      44,
+      41,
+      42,
+      52
+    ]
+  ],
+  "regions_with_at_least_four": 25,
+  "simulated": false,
+  "optimized": false
+}

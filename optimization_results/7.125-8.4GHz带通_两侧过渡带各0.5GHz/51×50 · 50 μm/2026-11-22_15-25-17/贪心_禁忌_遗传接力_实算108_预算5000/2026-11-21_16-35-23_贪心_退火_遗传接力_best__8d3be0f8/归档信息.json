@@ -1,0 +1,41 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261122-152517-8d3be0f8",
+  "start": "2026-11-22_15-25-17",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "method": "贪心_禁忌_遗传接力",
+  "candidate_budget": 5000,
+  "candidate_evaluations": 108,
+  "accepted_moves": 14,
+  "completion_status": "completed",
+  "completion_status_basis": "recorded_stop_reason",
+  "stop_reason": "restart_no_admissible",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-11-21_16-35-23_贪心_退火_遗传接力_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-21_16-35-23\\7.125-8.4GHz带通\\贪心_退火_遗传接力_实算1697_预算5000\\2026-11-21_15-41-33_贪心_禁忌_遗传接力_best__1d7d056f\\最优版图及S参数\\best.npz",
+    "fingerprint": "45076a5f2443b3bf2fc26439d06232f7a0b59c310aae0d446b1d4868e1e1718d",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261122-152517-8d3be0f8"
+}

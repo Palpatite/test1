@@ -1,0 +1,41 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261123-141944-c5f5944f",
+  "start": "2026-11-23_14-19-44",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "method": "直接遗传_精修",
+  "candidate_budget": 2000,
+  "candidate_evaluations": 268,
+  "accepted_moves": 20,
+  "completion_status": "completed",
+  "completion_status_basis": "recorded_stop_reason",
+  "stop_reason": "restart_no_admissible",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-11-22_17-03-42_贪心_退火_遗传接力_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261122-170342-58f76f73\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\51×50 · 50 μm\\2026-11-22_17-03-42\\贪心_退火_遗传接力_实算108_预算5000\\2026-11-21_16-35-23_贪心_退火_遗传接力_best__58f76f73\\最优版图及S参数\\best.npz",
+    "fingerprint": "d4c482803379e03c6a2ee0f7be52e1f831678fbab100750d4af868bc46e77bcb",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-141944-c5f5944f"
+}

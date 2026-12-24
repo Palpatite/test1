@@ -9,13 +9,15 @@ from scipy.sparse.csgraph import connected_components
 from geometry.mom_layout import build_layout, pad_port_points_mm
 from geometry.pixel_design import initial_grid, load_geometry
 from simulation.mom_device import EPS0, evaluate_saved, potential, run
+from simulation.panel_integrals import inverse_distance
 
 
 class PlanarModelTests(unittest.TestCase):
     def test_vacuum_grounded_kernel_reduces_to_one_image(self):
         rectangles = 1e-6 * np.array([[0., 80., 0., 80.], [160., 240., 0., 80.]])
-        h, r = 100e-6, 160e-6
-        expected = (1 / r - 1 / np.hypot(r, 2 * h)) / (4 * np.pi * EPS0)
+        h = 100e-6
+        expected = (inverse_distance(rectangles[:1], rectangles[1:])[0, 0]
+                    - inverse_distance(rectangles[:1], rectangles[1:], 2*h)[0, 0]) / (4 * np.pi * EPS0)
         self.assertAlmostEqual(potential(rectangles, h, 1, 0)[0, 1].real / expected, 1.)
 
     def test_pad_centres_are_symmetric_for_odd_and_even_meshes(self):

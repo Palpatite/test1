@@ -1,0 +1,643 @@
+{
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.125
+      ],
+      [
+        9.4,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    6.125,
+    7.0,
+    7.125,
+    8.0,
+    8.4,
+    9.0,
+    9.4,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "scoring_mode": "all",
+  "island_policy": "allow_all_penalized",
+  "protect_other_metrics": false,
+  "guard_limits": null,
+  "bounded_exploration": false,
+  "exploration_allowances_db": {
+    "explore_pass_s21_db": 0.3,
+    "explore_pass_s11_db": 2.0,
+    "explore_upper_stop_db": 1.0
+  },
+  "dc_path_policy": "disconnected",
+  "transition_bands_ghz": [
+    [
+      6.125,
+      7.125
+    ],
+    [
+      8.4,
+      9.4
+    ]
+  ],
+  "lowband_first": false,
+  "matching_focus": false,
+  "island_weight": 0.1,
+  "restart_enabled": false,
+  "restart_patience": 150,
+  "restart_candidates": 5,
+  "restart_batches": 4,
+  "genetic_selection": "paper_ga",
+  "genetic_patience": 250,
+  "search_config": {
+    "seed": 42,
+    "enhancement": "paper_ga",
+    "evaluation_budget": null,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": false,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": false,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6,
+    "lowband_first": false,
+    "scoring_mode": "all",
+    "protect_other_metrics": false,
+    "bounded_exploration": false,
+    "explore_pass_s21_db": 0.3,
+    "explore_pass_s11_db": 2.0,
+    "explore_upper_stop_db": 1.0,
+    "dc_path_policy": "disconnected",
+    "hybrid_refinement": false,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        7.125,
+        8.4
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.125
+        ],
+        [
+          9.4,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0,
+      "passbands": []
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": false,
+    "restart_patience": 150,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2",
+    "map_bins": 6,
+    "paper_workers": 1,
+    "paper_population": 128,
+    "paper_generations": 30,
+    "paper_tournament": 8,
+    "paper_elites": 2,
+    "paper_mutation_start": 0.1,
+    "paper_mutation_end": 0.0,
+    "paper_initial_density": 0.4,
+    "paper_density_max": 0.7,
+    "paper_random_start": true,
+    "lc_pass_priority": false,
+    "tune_lc": false,
+    "reference_high_db": []
+  },
+  "geometry": {
+    "columns_x": 50,
+    "experiment_id": "100um_51x50",
+    "feed": {
+      "length": 0.0,
+      "pad_size": 0.1,
+      "port_location": "pad_center",
+      "reference_impedance_ohm": 50.0,
+      "width_nominal": 0.1
+    },
+    "metal_layer": {
+      "conductivity": 41000000,
+      "name": "M1",
+      "thickness": 0.0004
+    },
+    "note": "51 rows by 50 columns, 100 um pitch. Pads directly share the two central edges, with ports at pad centres.",
+    "optimization_region": {
+      "x_max": 9.5,
+      "x_min": 4.5,
+      "y_max": 2.55,
+      "y_min": -2.55
+    },
+    "pixel_size": 0.1,
+    "rows_y": 51,
+    "substrate": {
+      "loss_tangent_reference": 0.001,
+      "material": "SiC",
+      "relative_permittivity": 9.7,
+      "thickness": 0.1,
+      "x_max": 14.0,
+      "x_min": 0.0,
+      "y_max": 5.0,
+      "y_min": -5.0
+    },
+    "units": "mm"
+  },
+  "model_identity": "db538178861d3f30dffe005e1568d7d9e2190070423e68c0b2c83670f42036bb",
+  "effective_genetic_patience": 250,
+  "runtime_parameter_changes": [],
+  "completion": {
+    "completion_status": "completed",
+    "stop_reason": "generation_budget",
+    "evaluations": 3906,
+    "accepted_moves": 14,
+    "best_updates": 14,
+    "elapsed_seconds": 45092.62964289996
+  },
+  "paper_ga": {
+    "paper_completed_generations": 30,
+    "paper_initial_population_size": 128,
+    "paper_cache_hits": 1,
+    "paper_guard_rejections": 0,
+    "paper_initialization_draws": 521,
+    "paper_generation_history": [
+      {
+        "generation": 0,
+        "completed": true,
+        "evaluations": 127,
+        "mutation_probability": null,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          1091.4687428589302
+        ],
+        "offspring_attempts": 521,
+        "elite_count": 0
+      },
+      {
+        "generation": 1,
+        "completed": true,
+        "evaluations": 253,
+        "mutation_probability": 0.1,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          1086.733352809535
+        ],
+        "offspring_attempts": 176,
+        "elite_count": 2
+      },
+      {
+        "generation": 2,
+        "completed": true,
+        "evaluations": 379,
+        "mutation_probability": 0.09655172413793103,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          1086.733352809535
+        ],
+        "offspring_attempts": 173,
+        "elite_count": 2
+      },
+      {
+        "generation": 3,
+        "completed": true,
+        "evaluations": 505,
+        "mutation_probability": 0.09310344827586207,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          1086.733352809535
+        ],
+        "offspring_attempts": 169,
+        "elite_count": 2
+      },
+      {
+        "generation": 4,
+        "completed": true,
+        "evaluations": 631,
+        "mutation_probability": 0.0896551724137931,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          1062.2267375197514
+        ],
+        "offspring_attempts": 156,
+        "elite_count": 2
+      },
+      {
+        "generation": 5,
+        "completed": true,
+        "evaluations": 757,
+        "mutation_probability": 0.08620689655172414,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 157,
+        "elite_count": 2
+      },
+      {
+        "generation": 6,
+        "completed": true,
+        "evaluations": 883,
+        "mutation_probability": 0.08275862068965517,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 155,
+        "elite_count": 2
+      },
+      {
+        "generation": 7,
+        "completed": true,
+        "evaluations": 1009,
+        "mutation_probability": 0.07931034482758621,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 156,
+        "elite_count": 2
+      },
+      {
+        "generation": 8,
+        "completed": true,
+        "evaluations": 1135,
+        "mutation_probability": 0.07586206896551724,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 156,
+        "elite_count": 2
+      },
+      {
+        "generation": 9,
+        "completed": true,
+        "evaluations": 1261,
+        "mutation_probability": 0.07241379310344828,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 150,
+        "elite_count": 2
+      },
+      {
+        "generation": 10,
+        "completed": true,
+        "evaluations": 1387,
+        "mutation_probability": 0.06896551724137931,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 148,
+        "elite_count": 2
+      },
+      {
+        "generation": 11,
+        "completed": true,
+        "evaluations": 1513,
+        "mutation_probability": 0.06551724137931035,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 150,
+        "elite_count": 2
+      },
+      {
+        "generation": 12,
+        "completed": true,
+        "evaluations": 1639,
+        "mutation_probability": 0.06206896551724138,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          704.2151692723434
+        ],
+        "offspring_attempts": 150,
+        "elite_count": 2
+      },
+      {
+        "generation": 13,
+        "completed": true,
+        "evaluations": 1765,
+        "mutation_probability": 0.05862068965517241,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 144,
+        "elite_count": 2
+      },
+      {
+        "generation": 14,
+        "completed": true,
+        "evaluations": 1891,
+        "mutation_probability": 0.055172413793103454,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 144,
+        "elite_count": 2
+      },
+      {
+        "generation": 15,
+        "completed": true,
+        "evaluations": 2017,
+        "mutation_probability": 0.05172413793103448,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 142,
+        "elite_count": 2
+      },
+      {
+        "generation": 16,
+        "completed": true,
+        "evaluations": 2143,
+        "mutation_probability": 0.048275862068965524,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 143,
+        "elite_count": 2
+      },
+      {
+        "generation": 17,
+        "completed": true,
+        "evaluations": 2269,
+        "mutation_probability": 0.04482758620689655,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 148,
+        "elite_count": 2
+      },
+      {
+        "generation": 18,
+        "completed": true,
+        "evaluations": 2395,
+        "mutation_probability": 0.041379310344827586,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 145,
+        "elite_count": 2
+      },
+      {
+        "generation": 19,
+        "completed": true,
+        "evaluations": 2521,
+        "mutation_probability": 0.03793103448275863,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 153,
+        "elite_count": 2
+      },
+      {
+        "generation": 20,
+        "completed": true,
+        "evaluations": 2647,
+        "mutation_probability": 0.034482758620689655,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 149,
+        "elite_count": 2
+      },
+      {
+        "generation": 21,
+        "completed": true,
+        "evaluations": 2773,
+        "mutation_probability": 0.031034482758620696,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 146,
+        "elite_count": 2
+      },
+      {
+        "generation": 22,
+        "completed": true,
+        "evaluations": 2899,
+        "mutation_probability": 0.027586206896551724,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 147,
+        "elite_count": 2
+      },
+      {
+        "generation": 23,
+        "completed": true,
+        "evaluations": 3025,
+        "mutation_probability": 0.02413793103448275,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 149,
+        "elite_count": 2
+      },
+      {
+        "generation": 24,
+        "completed": true,
+        "evaluations": 3151,
+        "mutation_probability": 0.020689655172413793,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          524.4871368643644
+        ],
+        "offspring_attempts": 139,
+        "elite_count": 2
+      },
+      {
+        "generation": 25,
+        "completed": true,
+        "evaluations": 3277,
+        "mutation_probability": 0.01724137931034482,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          377.9583752782496
+        ],
+        "offspring_attempts": 138,
+        "elite_count": 2
+      },
+      {
+        "generation": 26,
+        "completed": true,
+        "evaluations": 3403,
+        "mutation_probability": 0.013793103448275862,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          377.9583752782496
+        ],
+        "offspring_attempts": 144,
+        "elite_count": 2
+      },
+      {
+        "generation": 27,
+        "completed": true,
+        "evaluations": 3529,
+        "mutation_probability": 0.010344827586206903,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          377.9583752782496
+        ],
+        "offspring_attempts": 138,
+        "elite_count": 2
+      },
+      {
+        "generation": 28,
+        "completed": true,
+        "evaluations": 3655,
+        "mutation_probability": 0.006896551724137931,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          358.31469336541664
+        ],
+        "offspring_attempts": 139,
+        "elite_count": 2
+      },
+      {
+        "generation": 29,
+        "completed": true,
+        "evaluations": 3781,
+        "mutation_probability": 0.0034482758620689585,
+        "population_size": 128,
+        "unique_masks": 128,
+        "best_rank": [
+          1,
+          358.31469336541664
+        ],
+        "offspring_attempts": 137,
+        "elite_count": 2
+      },
+      {
+        "generation": 30,
+        "completed": true,
+        "evaluations": 3906,
+        "mutation_probability": 0.0,
+        "population_size": 128,
+        "unique_masks": 127,
+        "best_rank": [
+          1,
+          355.6245298923641
+        ],
+        "offspring_attempts": 127,
+        "elite_count": 2
+      }
+    ]
+  },
+  "model_settings": null,
+  "source": "manifest.json",
+  "inferred_default": false
+}

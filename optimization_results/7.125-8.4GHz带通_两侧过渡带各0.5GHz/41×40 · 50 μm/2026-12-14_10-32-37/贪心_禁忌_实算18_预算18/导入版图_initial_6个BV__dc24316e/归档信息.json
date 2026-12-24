@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261214-103237-dc24316e",
+  "start": "2026-12-14_10-32-37",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "贪心_禁忌",
+  "candidate_budget": 18,
+  "candidate_evaluations": 18,
+  "accepted_moves": 5,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "imported",
+    "label": "导入版图_initial_6个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\四角_6BV\\initial.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\四角_6BV\\initial.npz",
+    "fingerprint": "93e062c5e1c546424c46b1ecfcf8826331b9e04bdf2e047c24cae0c9cfb8c0e5",
+    "fingerprint_error": null,
+    "bv_count": 6
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC4\\2026-12-14_10-32-37\\7.125-8.4GHz带通\\贪心_禁忌_实算18_预算18\\导入版图_initial_6个BV__dc24316e"
+}

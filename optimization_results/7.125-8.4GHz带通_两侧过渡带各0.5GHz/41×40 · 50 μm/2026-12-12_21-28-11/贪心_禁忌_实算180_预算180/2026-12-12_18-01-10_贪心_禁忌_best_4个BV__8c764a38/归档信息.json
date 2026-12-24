@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261212-212811-8c764a38",
+  "start": "2026-12-12_21-28-11",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "贪心_禁忌",
+  "candidate_budget": 180,
+  "candidate_evaluations": 180,
+  "accepted_moves": 57,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-12-12_18-01-10_贪心_禁忌_best_4个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC\\2026-12-12_18-01-10\\7.125-8.4GHz带通\\贪心_禁忌_实算1000_预算1000\\导入版图_initial_4个BV__3a377d5a\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-12_18-01-10\\贪心_禁忌_实算1000_预算1000\\导入版图_initial_4个BV__3a377d5a\\最优版图及S参数\\best.npz",
+    "fingerprint": "614beb65875fee4130ac7bf2930bfbca83e3bea6c9f25e194a2183809e5456a1",
+    "fingerprint_error": null,
+    "bv_count": 4
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_LC\\2026-12-12_21-28-11\\7.125-8.4GHz带通\\贪心_禁忌_实算180_预算180\\2026-12-12_18-01-10_贪心_禁忌_best_4个BV__8c764a38"
+}

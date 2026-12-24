@@ -1,0 +1,157 @@
+{
+  "source": "PNGF v2 优化采样 · 准静态 PEEC · 未经ADS校准",
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    4.0,
+    5.0,
+    6.0,
+    6.625,
+    6.8,
+    7.0,
+    7.125,
+    7.7625,
+    8.0,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    10.2,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "config": {
+    "seed": 42,
+    "enhancement": "anneal",
+    "evaluation_budget": 2000,
+    "tabu_tenure": 5,
+    "escape_steps": 12,
+    "max_excursion": 2.0,
+    "island_weight": 0.1,
+    "temperature": 1.0,
+    "cooling": 0.9,
+    "regional_groups": true,
+    "matching_focus": false,
+    "pass_s21_guard_db": 0.25,
+    "stop_s21_guard_db": 0.5,
+    "genetic_on_stall": true,
+    "genetic_patience": 250,
+    "genetic_trials": 60,
+    "genetic_population": 6,
+    "lowband_first": false,
+    "hybrid_refinement": true,
+    "refinement_trials": 12,
+    "target": {
+      "kind": "bandpass",
+      "passband": [
+        7.125,
+        8.4
+      ],
+      "stopbands": [
+        [
+          0.5,
+          6.625
+        ],
+        [
+          8.9,
+          20.0
+        ]
+      ],
+      "pass_s11_max_db": -15.0,
+      "pass_s21_min_db": -1.5,
+      "stop_s21_max_db": -20.0
+    },
+    "genetic_external_seeds": false,
+    "restart_enabled": true,
+    "restart_patience": 150,
+    "restart_candidates": 5,
+    "restart_batches": 4,
+    "genetic_selection": "nsga2",
+    "map_bins": 6
+  },
+  "initial_grid": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-11-29_16-34-58\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285\\最优版图及S参数\\best.npz",
+  "geometry": {
+    "experiment_id": "41x40",
+    "units": "mm",
+    "pixel_size": 0.05,
+    "columns_x": 40,
+    "rows_y": 41,
+    "optimization_region": {
+      "x_min": 6.0,
+      "x_max": 8.0,
+      "y_min": -1.025,
+      "y_max": 1.025
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.05,
+      "width_nominal": 0.05,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Independent 41-row by 40-column experiment replacing 31x30; 50um pixels, unchanged SiC/M1 physics. Original 51x50 default remains available."
+  },
+  "resumable_search": false,
+  "storage_version": 2,
+  "dc_path_policy": "disconnected",
+  "algorithm_folder": "贪心_退火_NSGAII接力",
+  "target_folder": "带通",
+  "completion_status": "interrupted",
+  "completed": false,
+  "run_id": "20261130-153020-227e74f6",
+  "started_at": "2026-11-30T15:30:20+08:00",
+  "run_layout": {
+    "schema": "test1.run-layout/v3",
+    "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+    "run_id": "20261130-153020-227e74f6",
+    "date": "2026-11-30_15-30-20",
+    "target": "7.125-8.4GHz带通",
+    "method": "贪心_退火_NSGAII接力",
+    "budget": 2000,
+    "initial_source": {
+      "kind": "random",
+      "number": 2,
+      "label": "随机初始版图_002",
+      "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-29_16-34-58\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285\\最优版图及S参数\\best.npz",
+      "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-11-29_16-34-58\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285\\最优版图及S参数\\best.npz",
+      "fingerprint": "e581615a7f90ca260104531a0f7927307184594a1f5a01823880ec772f3abac9"
+    },
+    "tree_size": "41×40 · 50 μm",
+    "tree_target": "7.125-8.4GHz带通_两侧过渡带各0.5GHz"
+  },
+  "parameter_preset": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\目标与算法参数\\带通_通7.125-8.4GHz_阻0.5-6.625及8.9-20GHz_S11-15_通S21-1.5_阻S21-20_80c10d8d9fac.json",
+  "model_identity": "8f8548eb04064f84276ef6c5e2748b8c9c0a164fc437ef63b5d5c6265056eca9",
+  "genetic_seed_grids": [],
+  "incomplete": true,
+  "stop_reason": "user_stop",
+  "best_available": true,
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-30_15-30-20\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算1281_预算2000_未完成\\随机初始版图_002__227e74f6",
+  "initial_grid_original": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\2026-11-29_16-34-58\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__28b85285\\最优版图及S参数\\best.npz"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261215-205150-49a11906",
+  "start": "2026-12-15_20-51-50",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "自适应NSGAII_极小极大_精修",
+  "candidate_budget": 3000,
+  "candidate_evaluations": 3000,
+  "accepted_moves": 171,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 2,
+    "label": "随机初始版图_002_2个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_19-58-51\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算2000_预算2000\\随机初始版图_001_2个BV__6f8838d4\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\51×50 · 100 μm\\2026-12-15_19-58-51\\自适应NSGAII_极小极大_精修_实算2000_预算2000\\随机初始版图_001_2个BV__6f8838d4\\最优版图及S参数\\best.npz",
+    "fingerprint": "d46125afadf60e2f2d9b1e34381aa07559424cd4c2b97798ffc17f4679b2803c",
+    "bv_count": 2
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_20-51-50\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算3000_预算3000\\随机初始版图_002_2个BV__49a11906"
+}

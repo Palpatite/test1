@@ -1,0 +1,41 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261124-201739-73251c84",
+  "start": "2026-11-24_20-17-39",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "method": "直接遗传_精修",
+  "candidate_budget": 2000,
+  "candidate_evaluations": 2000,
+  "accepted_moves": 95,
+  "completion_status": "completed",
+  "completion_status_basis": "recorded_stop_reason",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-11-23_21-11-00_NSGAII_精修_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\NSGAII_精修\\带通\\20261123-211100-53bbd51d\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\51×50 · 50 μm\\2026-11-23_21-11-00\\NSGAII_精修_实算3000_预算3000\\2026-11-23_16-54-56_直接遗传_精修_best__53bbd51d\\最优版图及S参数\\best.npz",
+    "fingerprint": "5a3e6738a24d4dd5d72c7b5b9957009f6760833ae715a4c9c5d670509f57e9db",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261124-201739-73251c84"
+}

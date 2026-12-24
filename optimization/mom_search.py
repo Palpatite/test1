@@ -1,4 +1,6 @@
 """Budgeted pixel search driven by an S-parameter oracle; importing starts no work."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field, replace
 import json
 import math
@@ -7,10 +9,11 @@ from time import sleep
 
 import numpy as np
 
+from optimization.pngf_dbs_search import DBS_METHODS
 from optimization.mom_pixel_updates import PixelNetwork
 from optimization.genetic import BottleneckWatch, Population
-from optimization.objective import PASSBAND_GHZ, PASS_S11_MAX_DB, PASS_S21_MIN_DB, score as rf_score
-from optimization.pixel_topology import PixelTopology
+from optimization.objective import PASSBAND_GHZ, PASS_S11_MAX_DB, SCORING_MODES, score as rf_score
+from optimization.pixel_topology import PixelTopology, connection_requirement, path_policy
 from optimization.regional_moves import RegionalMoves
 from optimization.filter_target import FilterTarget, target_from
 from optimization.restart_moves import perturb, RANGES
@@ -18,11 +21,16 @@ from optimization.nsga2 import NSGAPopulation
 from optimization.map_elites import MapElites
 
 
+class _DefaultBudget(int):
+    # Distinguish an omitted budget from an explicit cap of 1000.
+    pass
+
+
 @dataclass(frozen=True)
 class SearchConfig:
     seed: int = 42
     enhancement: str = 'tabu'
-    evaluation_budget: int = 1000
+    evaluation_budget: int | None = _DefaultBudget(1000)
     tabu_tenure: int = 5
     escape_steps: int = 12
     max_excursion: float = 2.0
@@ -40,6 +48,13 @@ class SearchConfig:
     genetic_trials: int = 60
     genetic_population: int = 6
     lowband_first: bool = False
+    scoring_mode: str = 'all'
+    protect_other_metrics: bool = False
+    bounded_exploration: bool = False
+    explore_pass_s21_db: float = .3
+    explore_pass_s11_db: float = 2.
+    explore_upper_stop_db: float = 1.
+    dc_path_policy: str = 'auto'
     hybrid_refinement: bool = True
     refinement_trials: int = 12
     target: FilterTarget = field(default_factory=FilterTarget)
@@ -50,16 +65,97 @@ class SearchConfig:
     restart_batches: int = 4
     genetic_selection: str = 'nsga2'
     map_bins: int = 6
+    paper_workers: int = 1
+    paper_population: int = 64
+    paper_generations: int = 15
+    paper_tournament: int = 4
+    paper_elites: int = 2
+    paper_mutation_start: float = .1
+    paper_mutation_end: float = 0.
+    paper_initial_density: float = .6
+    paper_density_max: float | None = None
+    paper_random_start: bool = False
+    paper_inherit: bool = False
+    lc_pass_priority: bool = False
+    tune_lc: bool = False
+    reference_high_db: tuple = ()
+    dbs_symmetry: str = 'none'
+    dbs_workers: int = 1
+    dbs_random_start: bool = False
+    dbs_template: str = ''
+
+    @property
+    def network_mode(self):
+        if self.enhancement in DBS_METHODS and self.dbs_symmetry != 'none':
+            return 'dbs'
+        return self.enhancement == 'adaptive'
 
     def __post_init__(self):
         object.__setattr__(self, 'target', target_from(self.target))
-        if (self.lowband_first or self.matching_focus) and self.target != FilterTarget():
-            raise ValueError('低频优先和 S11 专项试验仅支持原默认低通指标，请关闭后使用新目标')
-        if self.lowband_first and self.matching_focus:
-            raise ValueError('Choose either lowband-first or matching-focus')
-        if self.enhancement not in ('none', 'tabu', 'anneal', 'genetic', 'nsga2', 'map_elites'):
+        connection_requirement(self.target, self.dc_path_policy)
+        if isinstance(self.evaluation_budget, _DefaultBudget):
+            object.__setattr__(self, 'evaluation_budget', None if self.enhancement in DBS_METHODS else 1000)
+        if self.enhancement in DBS_METHODS:
+            from optimization.pngf_dbs_search import SYMMETRIES, TEMPLATES
+            if self.dbs_template and (self.dbs_template not in TEMPLATES or self.dbs_random_start):
+                raise ValueError('DBS 起点配置冲突')
+            if self.dbs_symmetry not in SYMMETRIES or type(self.dbs_workers) is not int or not 1 <= self.dbs_workers <= 64:
+                raise ValueError('Invalid DBS symmetry or frequency worker count')
+            if self.evaluation_budget is not None and (type(self.evaluation_budget) is not int or self.evaluation_budget < 1):
+                raise ValueError('DBS 安全上限须为正整数或留空')
+            for key in ('genetic_on_stall', 'genetic_external_seeds', 'regional_groups', 'restart_enabled',
+                        'hybrid_refinement', 'bounded_exploration', 'tune_lc', 'paper_random_start', 'paper_inherit'):
+                object.__setattr__(self, key, False)
+        # Accept old saved configurations, but never reactivate the retired low-band stage.
+        object.__setattr__(self, 'lowband_first', False)
+        if self.scoring_mode not in SCORING_MODES:
+            raise ValueError('Unknown scoring mode')
+        if self.scoring_mode == 'lower_stop_s21' and self.target.kind != 'bandpass':
+            raise ValueError('低侧阻带探索仅适用于带通目标')
+        if self.bounded_exploration and self.scoring_mode != 'lower_stop_s21':
+            raise ValueError('有限退让仅适用于低侧阻带S21探索')
+        if any(not math.isfinite(v) or v < 0 for v in (
+                self.explore_pass_s21_db, self.explore_pass_s11_db, self.explore_upper_stop_db)):
+            raise ValueError('探索退让量必须为非负有限dB值')
+        if self.scoring_mode != 'all':
+            object.__setattr__(self, 'matching_focus', False)
+        if self.matching_focus and self.target != FilterTarget():
+            raise ValueError('旧S11专项试验仅支持原默认低通指标')
+        if self.enhancement not in ('none', 'tabu', 'anneal', 'genetic', 'nsga2', 'map_elites', 'paper_ga', 'adaptive', *DBS_METHODS):
             raise ValueError('Choose none, tabu, anneal or genetic')
-        if min(self.evaluation_budget, self.tabu_tenure) < 1 or self.escape_steps < 0:
+        if type(self.paper_workers) is not int or not 1 <= self.paper_workers <= 61:
+            raise ValueError('Invalid paper GA worker count')
+        if (type(self.paper_population) is not int or self.paper_population < 4
+                or type(self.paper_generations) is not int or self.paper_generations < 1
+                or type(self.paper_tournament) is not int or not 2 <= self.paper_tournament <= self.paper_population
+                or type(self.paper_elites) is not int or not 1 <= self.paper_elites <= self.paper_population-2):
+            raise ValueError('Invalid paper-GA population, generations, tournament or elites')
+        if (not all(math.isfinite(v) for v in (self.paper_mutation_start, self.paper_mutation_end, self.paper_initial_density))
+                or not 0 <= self.paper_mutation_end <= self.paper_mutation_start <= 1
+                or not 0 < self.paper_initial_density < 1):
+            raise ValueError('Invalid paper-GA mutation schedule or initialization density')
+        if self.paper_density_max is not None and not self.paper_initial_density <= self.paper_density_max < 1:
+            raise ValueError('初始金属概率须满足 0 < 下限 ≤ 上限 < 1')
+        if self.enhancement == 'adaptive':
+            if self.reference_high_db and (len(self.reference_high_db) != 2 or
+                                           not all(map(math.isfinite, self.reference_high_db))):
+                raise ValueError('需要两段高侧保护上限')
+            for key in ('genetic_on_stall', 'genetic_external_seeds', 'restart_enabled',
+                        'matching_focus', 'bounded_exploration'):
+                object.__setattr__(self, key, False)
+            object.__setattr__(self, 'scoring_mode', 'all')
+        if self.enhancement == 'paper_ga':
+            if self.paper_inherit:
+                if self.paper_random_start:
+                    raise ValueError('全随机和继承种群不能同时启用')
+                object.__setattr__(self, 'genetic_external_seeds', False)
+            # Ignore legacy numeric budgets, including those supplied by old scripts.
+            object.__setattr__(self, 'evaluation_budget', None)
+            for key in ('genetic_on_stall', 'regional_groups', 'restart_enabled', 'hybrid_refinement'):
+                object.__setattr__(self, key, False)
+        elif self.enhancement not in DBS_METHODS and (self.evaluation_budget is None or self.evaluation_budget < 1):
+            raise ValueError('Invalid evaluation budget')
+        if self.tabu_tenure < 1 or self.escape_steps < 0:
             raise ValueError('Invalid evaluation, escape or tabu budget')
         if min(self.genetic_patience, self.genetic_trials) < 1 or self.genetic_population < 2:
             raise ValueError('Invalid genetic-search patience, budget or population')
@@ -80,7 +176,8 @@ class SearchConfig:
 
 
 def assess(frequencies_ghz, scattering, topology, island_weight, matching_focus=False, lowband_first=False,
-           target=None):
+           target=None, scoring_mode='all', lc_pass_priority=False):
+    """Rank actual samples; lowband_first is an ignored legacy argument."""
     s = np.asarray(scattering)
     if s.shape != (len(frequencies_ghz), 2, 2) or not np.isfinite(s).all():
         raise ValueError('Expected a finite 2-port result at every search frequency')
@@ -93,7 +190,30 @@ def assess(frequencies_ghz, scattering, topology, island_weight, matching_focus=
                    floating_pixels=topology.floating_pixels, total=total,
                    valid=topology.valid, connected=topology.connected,
                    require_connected=topology.require_connected, ports_attached=topology.ports_attached,
-                   rank=(int(not electrical['feasible']), total))
+                   singletons=topology.singletons, rank=(int(not electrical['feasible']), total))
+    if hasattr(topology,'signal_ground_connected'):
+        metrics['signal_ground_connected'] = topology.signal_ground_connected
+    if scoring_mode not in SCORING_MODES:
+        raise ValueError('Unknown scoring mode')
+    metrics['scoring_mode'] = scoring_mode
+    four = np.flatnonzero(np.asarray(frequencies_ghz) == 4.)
+    if len(four):
+        metrics['s21_4ghz_db'] = float(db[four[0], 1])
+    if lc_pass_priority:
+        if len(four) != 1 or scoring_mode != 'all' or matching_focus:
+            raise ValueError('双支路通带优先需要综合评分和唯一的 4 GHz 采样')
+        if not electrical['feasible']:
+            reflection = max(0., electrical['worst_s11_db']-target.pass_s11_max_db)
+            loss = max(0., target.pass_s21_min_db-electrical['worst_pass_s21_db'])
+            cost = reflection**2 + 4*loss**2 + .1*electrical['violation_cost']
+            metrics.update(score=cost, total=cost+penalty, rank=(1, cost+penalty))
+        return metrics
+    if scoring_mode != 'all':
+        from optimization.objective import SINGLE_METRICS
+        key,direction=SINGLE_METRICS[scoring_mode]
+        value = direction*electrical[key]
+        metrics.update(score=value, total=value+penalty, rank=(0, value+penalty))
+        return metrics
     if matching_focus:
         f = np.asarray(frequencies_ghz)
         pb = (PASSBAND_GHZ[0] <= f) & (f <= PASSBAND_GHZ[1])
@@ -104,22 +224,44 @@ def assess(frequencies_ghz, scattering, topology, island_weight, matching_focus=
         if not electrical['feasible']:
             metrics['rank'] = (1, focus, total)
         metrics.update(matching_cost=focus, midband_worst_s11_db=float(db[mid, 0].max()) if mid.any() else None)
-    if lowband_first:
-        f = np.asarray(frequencies_ghz)
-        if not any(abs(f-4.) < 1e-8):
-            raise ValueError('Lowband-first requires a sample at 4 GHz')
-        low = (f >= PASSBAND_GHZ[0]) & (f <= 4.)
-        a = np.maximum(0., db[low, 0]-PASS_S11_MAX_DB)
-        b = np.maximum(0., PASS_S21_MIN_DB-db[low, 1])
-        cost = float(np.mean(a*a)+np.mean(b*b))
-        done = bool(not a.any() and not b.any())
-        metrics.update(lowband_feasible=done, lowband_cost=cost,
-                       lowband_worst_s11_db=float(db[low, 0].max()),
-                       lowband_min_s21_db=float(db[low, 1].min()),
-                       objective_stage='fullband' if done else 'lowband')
-        if not done:
-            metrics['rank'] = (2, cost, total)
     return metrics
+
+
+def protection_limits(initial, config, *, strict=False):
+    """Fixed-start guards shared by all search algorithms."""
+    if config.lc_pass_priority:
+        if initial['s21_4ghz_db'] > -20. + 1e-8:
+            raise ValueError('起点 4 GHz S21 未达到 −20 dB，不能启用保护')
+        return dict(max_4ghz_db=-20.)
+    if config.scoring_mode == 'lower_stop_s21' and (config.bounded_exploration or config.protect_other_metrics):
+        relaxed = config.bounded_exploration and not strict
+        return dict(max_pass_s11_db=initial['worst_s11_db']+(config.explore_pass_s11_db if relaxed else 0.),
+                    min_pass_s21_db=initial['worst_pass_s21_db']-(config.explore_pass_s21_db if relaxed else 0.),
+                    max_upper_stop_db=initial['upper_stop_s21_db']+(config.explore_upper_stop_db if relaxed else 0.))
+    if config.protect_other_metrics and config.scoring_mode != 'all':
+        mode=config.scoring_mode
+        limits={}
+        if mode!='stop_s21': limits['max_stop_s21_db']=initial['worst_stop_s21_db']
+        if mode!='pass_s11': limits['max_pass_s11_db']=initial['worst_s11_db']
+        if mode!='pass_s21': limits['min_pass_s21_db']=initial['worst_pass_s21_db']
+        if mode=='stop_s21': limits['min_stop_s11_db']=initial['lowest_stop_s11_db']
+        return limits
+    if config.matching_focus:
+        return dict(min_pass_s21_db=initial['worst_pass_s21_db']-config.pass_s21_guard_db,
+                    max_stop_s21_db=initial['worst_stop_s21_db']+config.stop_s21_guard_db)
+    return None
+
+
+def violates_protection(candidate, config, limits):
+    if limits is None:
+        return False
+    tol = 1e-9 if config.protect_other_metrics and config.scoring_mode != 'all' else 0.
+    return (('max_4ghz_db' in limits and candidate['s21_4ghz_db'] > limits['max_4ghz_db']+1e-8)
+            or ('max_upper_stop_db' in limits and candidate['upper_stop_s21_db'] > limits['max_upper_stop_db']+tol)
+            or ('max_stop_s21_db' in limits and candidate['worst_stop_s21_db'] > limits['max_stop_s21_db']+tol)
+            or ('min_stop_s11_db' in limits and candidate['lowest_stop_s11_db'] < limits['min_stop_s11_db']-tol)
+            or ('max_pass_s11_db' in limits and candidate['worst_s11_db'] > limits['max_pass_s11_db']+tol)
+            or ('min_pass_s21_db' in limits and candidate['worst_pass_s21_db'] < limits['min_pass_s21_db']-tol))
 
 
 def _save_best(path, mask, scattering, ghz, metrics, config, evaluation, geometry=None):
@@ -127,11 +269,15 @@ def _save_best(path, mask, scattering, ghz, metrics, config, evaluation, geometr
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f'{path.name}.{evaluation:08d}.tmp')
     summary = json.dumps(dict(best=metrics, config=asdict(config), evaluation=evaluation, geometry=geometry,
-                              dc_path_policy='disconnected' if config.target.kind == 'bandpass' else 'connected'))
+                              dc_path_policy=path_policy(config.target, config.dc_path_policy,
+                                                         has_bv=bool((geometry or {}).get('model_settings'))),
+                              island_policy='allow_all_penalized'))
 
     def write(target):
         with target.open('wb') as f:
-            np.savez_compressed(f, mask=mask, scattering=scattering, frequencies_ghz=ghz, summary=summary)
+            features = (geometry or {}).get('model_features',())
+            extra = dict(requires_model_features=np.array(features)) if features else {}
+            np.savez_compressed(f, mask=mask, scattering=scattering, frequencies_ghz=ghz, summary=summary, **extra)
 
     write(tmp)
     for delay in (.03, .08, .16, 0):
@@ -163,8 +309,10 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
     Optional callbacks observe safe states and stop cooperatively between operations.
     """
     frequencies_ghz = tuple(frequencies_ghz)
-    topology = replace(topology, require_connected=config.target.kind != 'bandpass')
-    model_geometry = getattr(getattr(oracle, 'store', None), 'geometry', None)
+    topology = replace(topology, require_connected=connection_requirement(
+        config.target, config.dc_path_policy, has_bv=topology.has_bv))
+    store = getattr(oracle,'store',None)
+    model_geometry = getattr(store,'checkpoint_geometry',getattr(store,'geometry',None))
     if cells is None:
         cells = tuple(np.ndindex(topology.shape))
     else:
@@ -173,10 +321,21 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
             not (0 <= r < topology.shape[0] and 0 <= c < topology.shape[1]) for r, c in cells):
         raise ValueError('Search cells must be distinct and inside the pixel grid')
     start_topology = topology.validate(oracle.mask)
+    if config.enhancement in DBS_METHODS:
+        from optimization.pngf_dbs_search import search_dbs
+        return search_dbs(oracle, topology, frequencies_ghz, config, cells, checkpoint, observe, can_continue)
+    if config.enhancement == 'adaptive':
+        from optimization.adaptive import search_adaptive
+        return search_adaptive(oracle, topology, frequencies_ghz, config, cells, checkpoint,
+                               observe, can_continue)
+    if config.enhancement == 'paper_ga':
+        from optimization.paper_ga import search_generations
+        return search_generations(oracle, topology, frequencies_ghz, config, cells, checkpoint,
+                                  observe=observe, can_continue=can_continue, genetic_seeds=genetic_seeds)
     rng = np.random.default_rng(config.seed)
     regional = RegionalMoves(topology.shape, cells) if config.regional_groups else None
     first = oracle.current_result()
-    watch = BottleneckWatch(frequencies_ghz, first, target=config.target) if (
+    watch = BottleneckWatch(frequencies_ghz, first, target=config.target, scoring_mode=config.scoring_mode) if (
         config.genetic_on_stall or config.enhancement in ('genetic', 'nsga2', 'map_elites')) else None
     ga_count, refine_count, trigger = 0, 0, (
         'direct_genetic' if config.enhancement in ('genetic', 'nsga2', 'map_elites') else None)
@@ -187,7 +346,17 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
     opponent = None
     duplicate_count = genetic_rounds = 0
     current = assess(frequencies_ghz, first, start_topology, config.island_weight,
-                     config.matching_focus, config.lowband_first, config.target)
+                     config.matching_focus, False, config.target, config.scoring_mode, config.lc_pass_priority)
+    resonators = None
+    focus = getattr(oracle, 'focus', None) if config.lc_pass_priority else None
+    if focus is not None:
+        focus(current,frequencies_ghz,first)
+        initial = current.copy()
+    if config.tune_lc:
+        from optimization.lc_moves import ResonatorMoves
+        resonators = getattr(oracle, 'move_factory', ResonatorMoves)(rng)
+        current['lc_elements'] = list(store.selected)
+    single_guard = protection_limits(current, config)
     best = current
     best_mask = np.array(oracle.mask, copy=True)
     best_s = first.copy()
@@ -199,12 +368,20 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
     topology_rejections = moves = escape_count = 0
     mode = 'greedy'
     stop_reason = 'evaluation_budget'
+    eligible_cells = set(cells)
     cancelled = False
     last_best = last_restart = restart_level = restart_count = restart_evaluations = 0
     restart_events = []
     perturbations_seen = {np.packbits(best_mask).tobytes()}
     guard = dict(min_pass_s21_db=current['worst_pass_s21_db']-config.pass_s21_guard_db,
                  max_stop_s21_db=current['worst_stop_s21_db']+config.stop_s21_guard_db)
+    protect_single = (config.protect_other_metrics or config.bounded_exploration) and config.scoring_mode != 'all'
+    shared_limits = single_guard
+    strict_limits = protection_limits(current, config, strict=True)
+
+    def improves_best(candidate):
+        return (candidate['rank'] < best['rank'] and not (
+            config.bounded_exploration and violates_protection(candidate, config, strict_limits)))
 
     def notify(kind, **fields):
         if observe is not None:
@@ -255,12 +432,9 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
                 or candidate['rank'][1] <= best['rank'][1] + config.max_excursion)
 
     def is_guarded(candidate):
-        if config.lowband_first and best['lowband_feasible'] and not candidate['lowband_feasible']:
-            return True
-
-        return config.matching_focus and (
-            candidate['worst_pass_s21_db'] < guard['min_pass_s21_db']
-            or candidate['worst_stop_s21_db'] > guard['max_stop_s21_db'])
+        if config.bounded_exploration:
+            candidate['exploration_only'] = violates_protection(candidate, config, strict_limits)
+        return violates_protection(candidate, config, shared_limits)
 
     def stalled():
         return config.restart_enabled and len(history)-max(last_best, last_restart) >= config.restart_patience
@@ -321,7 +495,7 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
             proposal = oracle.propose_flip(*move[0]) if len(move) == 1 else oracle.propose_group(move)
             s = oracle.result(proposal)
             candidate = assess(frequencies_ghz, s, topo, config.island_weight,
-                               config.matching_focus, config.lowband_first, config.target)
+                               config.matching_focus, False, config.target, config.scoring_mode, config.lc_pass_priority)
             guarded = is_guarded(candidate) or not within_escape(candidate)
             row = dict(evaluation=len(history)+1, move=moves, phase='restart', cell=None,
                        candidate=candidate, accepted=False, new_best=False, guard_rejection=guarded,
@@ -350,7 +524,7 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
         current = row['candidate']
         row['accepted'] = True
         event['selected_evaluation'] = row['evaluation']
-        if current['rank'] < best['rank']:
+        if improves_best(current):
             best, best_mask, best_s = current, np.array(oracle.mask, copy=True), s.copy()
             row['new_best'] = True
             last_best, restart_level = len(history), 0
@@ -387,6 +561,8 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
         offered = None
         restarted = False
         candidates = regional.sweep(rng) if regional is not None else ((cells[i],) for i in rng.permutation(len(cells)))
+        if resonators is not None:
+            candidates = resonators.interleave(candidates, store.selected)
         for move in candidates:
             if not allowed():
                 cancelled = True
@@ -403,30 +579,57 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
                     cancelled = False
                 break
             cell = move[0]
-            adding = not oracle.mask[cell]
-            if len(move) > 1 and any(oracle.mask[p] != oracle.mask[cell] for p in move[1:]):
-                continue
-            mask = np.array(oracle.mask, copy=True)
-            for p in move:
-                mask[p] = adding
-            topo = topology.inspect(mask)
-            if not topo.valid:
-                topology_rejections += 1
-                continue
-            proposal = oracle.propose_flip(*cell) if len(move) == 1 else oracle.propose_group(move)
+            lc_move = resonators is not None and cell[0] == -1
+            paired = lc_move and len(move)==2 and move[1][0]>=0
+            if paired:
+                pixel = move[1]
+                if pixel not in eligible_cells or not oracle.mask[pixel]:
+                    continue
+                mask = oracle.mask.copy()
+                mask[pixel] = False
+                topo = topology.inspect(mask)
+                if not topo.valid:
+                    topology_rejections += 1
+                    continue
+                proposal = oracle.propose_lc((cell[1],),mask)
+            elif lc_move:
+                topo = topology.inspect(oracle.mask)
+                proposal = oracle.propose_lc(tuple(p[1] for p in move))
+            else:
+                adding = not oracle.mask[cell]
+                if len(move) > 1 and any(oracle.mask[p] != oracle.mask[cell] for p in move[1:]):
+                    continue
+                mask = np.array(oracle.mask, copy=True)
+                for p in move:
+                    mask[p] = adding
+                topo = topology.inspect(mask)
+                if not topo.valid:
+                    topology_rejections += 1
+                    continue
+                proposal = oracle.propose_flip(*cell) if len(move) == 1 else oracle.propose_group(move)
             s = oracle.result(proposal)
             candidate = assess(frequencies_ghz, s, topo, config.island_weight,
-                               config.matching_focus, config.lowband_first, config.target)
+                               config.matching_focus, False, config.target, config.scoring_mode, config.lc_pass_priority)
+            if focus is not None:
+                focus(candidate,frequencies_ghz,s,initial)
             blocked = mode == 'tabu' and any(moves < tabu_until.get(p, 0) for p in move)
             aspiration = blocked and candidate['rank'] < best['rank']
             row = dict(evaluation=len(history)+1, move=moves, phase=mode, cell=list(cell),
                        candidate=candidate, tabu=blocked, aspiration=aspiration,
                        accepted=False, new_best=False)
-            if regional is not None:
+            if resonators is not None:
+                candidate['lc_elements'] = list(proposal[2] if lc_move else store.selected)
+            if paired:
+                row.update(cell=list(pixel),operator='resonator_pixel',lc_toggles=[int(cell[1])])
+            elif lc_move:
+                row.update(cell=None, operator='resonator', lc_toggles=[int(p[1]) for p in move])
+            elif regional is not None:
                 row.update(cells=[list(p) for p in move], size=len(move),
                            region=list(regional.region(cell)))
-            guarded = is_guarded(candidate)
-            if config.matching_focus or config.lowband_first:
+            if lc_move and focus is not None:
+                row.update(oracle.region_trial(cell[1],current,candidate))
+            guarded = is_guarded(candidate) or bool(candidate.get('corner_guard'))
+            if config.matching_focus or protect_single or config.lc_pass_priority:
                 row['guard_rejection'] = guarded
             history.append(row)
             notify('progress')
@@ -477,7 +680,7 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
         moves += 1
         current = row['candidate']
         row['accepted'] = True
-        if current['rank'] < best['rank']:
+        if improves_best(current):
             best, best_mask, best_s = current, np.array(oracle.mask, copy=True), s.copy()
             row['new_best'] = True
             if checkpoint is not None:
@@ -486,11 +689,15 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
                                               row['evaluation'], model_geometry)
         if config.enhancement == 'tabu':
             expiry = moves + config.tabu_tenure
-            for p in row.get('cells', (row['cell'],)):
+            keys = [(-1,i) for i in row['lc_toggles']] if 'lc_toggles' in row else row.get('cells', (row['cell'],))
+            if row.get('operator')=='resonator_pixel':
+                keys.append(row['cell'])
+            for p in keys:
                 tabu_until[tuple(p)] = expiry
             row['tabu_until_move'] = expiry
         notify('accepted', evaluation=row['evaluation'], best_update=row['new_best'],
                metrics=current.copy(), mask=np.array(oracle.mask, copy=True), scattering=s.copy(),
+               action='resonator' if 'lc_toggles' in row else 'search',
                checkpoint_path=saved_checkpoint if row['new_best'] else None)
         if mode != 'greedy':
             escape_count += 1
@@ -577,7 +784,7 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
                 ga_count += 1
                 batch_count += 1
             candidate = assess(frequencies_ghz, s, topo, config.island_weight,
-                               config.matching_focus, config.lowband_first, config.target)
+                               config.matching_focus, False, config.target, config.scoring_mode, config.lc_pass_priority)
             guarded = is_guarded(candidate)
             row = dict(evaluation=len(history)+1, move=moves, phase=mode, cell=None,
                        candidate=candidate, accepted=False, new_best=False,
@@ -591,7 +798,7 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
                 offer(mask, candidate, s)
                 if refining and candidate['rank'] < refine_rank:
                     refine_base, refine_rank = mask.copy(), candidate['rank']
-                if candidate['rank'] < best['rank']:
+                if improves_best(candidate):
                     moves += 1
                     current = best = candidate
                     best_mask, best_s, final_mask = mask.copy(), s.copy(), mask.copy()
@@ -622,12 +829,17 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
         else:
             stop_reason = 'genetic_no_candidates'
 
+    if focus is not None:
+        single_guard.update(max_pass_s11_db=max(-15.,initial['worst_s11_db']),
+                            min_pass_s21_db=min(-1.5,initial['worst_pass_s21_db']),
+                            max_12ghz_db=max(-20.,initial['s21_12_db']),
+                            max_12_5ghz_db=max(-20.,initial['s21_12_5_db']))
     return dict(best_mask=best_mask, best_scattering=best_s, best=best,
                 final_mask=final_mask, final=current,
                 history=history, evaluations=len(history), accepted_moves=moves,
                 topology_rejections=topology_rejections, escape_moves=escape_count,
                 seed=config.seed, stop_reason=stop_reason,
-                guard_limits=guard if config.matching_focus else None,
+                guard_limits=single_guard if protect_single or config.lc_pass_priority else guard if config.matching_focus else None,
                 genetic_evaluations=ga_count, genetic_trigger=trigger,
                 refinement_evaluations=refine_count, genetic_rounds=genetic_rounds,
                 duplicate_proposals=duplicate_count,
@@ -660,9 +872,21 @@ def search_mom(store, frequencies_ghz, initial_mask, config, cells=None, checkpo
                *, observe=None, can_continue=None, genetic_seeds=(), genetic_patience=None):
     """Explicit entry point for a future real run; there is intentionally no CLI."""
     frequencies_ghz = tuple(frequencies_ghz)
-    topology = PixelTopology.from_layout(store.layout, config.target.kind != 'bandpass')
+    topology = PixelTopology.from_layout(store.layout, connection_requirement(config.target, config.dc_path_policy))
     topology.validate(initial_mask)
-    oracle = PixelNetwork(store, np.asarray(frequencies_ghz)*1e9, initial_mask)
-    return search(oracle, topology, frequencies_ghz, config, cells, checkpoint,
-                  observe=observe, can_continue=can_continue, genetic_seeds=genetic_seeds,
-                  genetic_patience=genetic_patience)
+    if config.enhancement == 'paper_ga' and config.paper_workers > 1:
+        from optimization.paper_processes import population_network
+        with population_network(store, np.asarray(frequencies_ghz)*1e9, initial_mask,
+                                config.paper_workers) as oracle:
+            return search(oracle, topology, frequencies_ghz, config, cells, checkpoint,
+                          observe=observe, can_continue=can_continue, genetic_seeds=genetic_seeds,
+                          genetic_patience=genetic_patience)
+    oracle = PixelNetwork(store, np.asarray(frequencies_ghz)*1e9, initial_mask,
+                          mixed=config.network_mode)
+    # Reuse one worker per frequency across the generation loop, preserving sample order.
+    pool = (ThreadPoolExecutor(max_workers=len(frequencies_ghz), thread_name_prefix='pngf')
+            if config.enhancement == 'paper_ga' else nullcontext())
+    with pool as oracle.frequency_pool:
+        return search(oracle, topology, frequencies_ghz, config, cells, checkpoint,
+                      observe=observe, can_continue=can_continue, genetic_seeds=genetic_seeds,
+                      genetic_patience=genetic_patience)

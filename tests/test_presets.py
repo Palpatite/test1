@@ -24,7 +24,7 @@ class PresetTests(unittest.TestCase):
                 self.assertEqual(load_preset(path), target)
                 data = json.loads(path.read_text(encoding='utf-8'))
                 self.assertEqual(set(data), {'schema', 'target'})
-                self.assertEqual(set(data['target']), set(asdict(target)))
+                self.assertEqual(set(data['target']), set(asdict(target))-{'passbands'})
                 self.assertNotIn('预算', path.name)
                 self.assertNotIn('回退', path.name)
                 self.assertIn('S11-15', path.name)

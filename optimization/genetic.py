@@ -9,16 +9,29 @@ CROSS = [[0, 1, 0], [1, 1, 1], [0, 1, 0]]
 
 
 class BottleneckWatch:
-    def __init__(self, ghz, scattering, improvement=.10, target=None):
+    def __init__(self, ghz, scattering, improvement=.10, target=None, scoring_mode='all'):
         f = np.asarray(ghz, float)
-        probes, self.channels = target_from(target).probes
+        target = target_from(target)
+        self.scoring_mode = scoring_mode
+        self.pass_indices = np.flatnonzero([target.is_passband(x) for x in f])
+        self.stop_indices = np.flatnonzero([any(a-1e-8<=x<=b+1e-8 for a,b in target.stopbands) for x in f])
+        if scoring_mode == 'lower_stop_s21':
+            a, b = target.stopbands[0]
+            self.stop_indices = np.flatnonzero((f >= a-1e-8) & (f <= b+1e-8))
+        probes, self.channels = target.probes
         self.indices = np.abs(f[:, None]-probes).argmin(axis=0)
-        self.frequencies = f[self.indices].tolist()
+        self.frequencies = f[self.indices if scoring_mode == 'all' else self.stop_indices if 'stop_' in scoring_mode else self.pass_indices].tolist()
         self.improvement = improvement
         self.last = 0
         self.best = self.db(scattering)
 
     def db(self, scattering):
+        if self.scoring_mode != 'all':
+            mode=self.scoring_mode
+            channel = 0 if mode.endswith('s11') else 1
+            indices=self.stop_indices if 'stop_' in mode else self.pass_indices
+            values = 20*np.log10(np.maximum(np.abs(scattering[indices, channel, 0]), 1e-15))
+            return np.array([values.max() if mode in ('pass_s11','stop_s21','lower_stop_s21') else -values.min()])
         values = scattering[self.indices, self.channels, 0]
         return 20*np.log10(np.maximum(np.abs(values), 1e-15))
 

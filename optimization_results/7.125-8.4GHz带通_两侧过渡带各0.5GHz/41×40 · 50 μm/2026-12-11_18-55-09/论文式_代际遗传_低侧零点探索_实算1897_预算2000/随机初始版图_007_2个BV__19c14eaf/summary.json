@@ -1,0 +1,182 @@
+{
+  "stop_reason": "paper_initialization_exhausted",
+  "current": {
+    "score": -3.7266689923813283,
+    "feasible": false,
+    "violation_cost": 45.78778918210506,
+    "worst_s11_db": -12.8595209264515,
+    "worst_pass_s21_db": -3.5897802229128106,
+    "worst_stop_s21_db": -3.7266689923813283,
+    "worst_stop_attenuation_db": 3.7266689923813283,
+    "pass_points": 3,
+    "stop_points": 22,
+    "lowest_stop_s11_db": -7.08514912828776,
+    "lowest_stop_s11_frequency_ghz": 19.0,
+    "stopband_metrics": [
+      {
+        "start_ghz": 0.5,
+        "end_ghz": 6.625,
+        "points": 8,
+        "worst_s21_db": -3.7266689923813283,
+        "worst_frequency_ghz": 6.625,
+        "violation_cost": 63.49785620991481
+      },
+      {
+        "start_ghz": 8.9,
+        "end_ghz": 20.0,
+        "points": 14,
+        "worst_s21_db": -7.754467235741252,
+        "worst_frequency_ghz": 8.9,
+        "violation_cost": 19.437726637953944
+      }
+    ],
+    "stopband_evaluation": "equal_band_mean_square_v1",
+    "lower_stop_s21_db": -3.7266689923813283,
+    "lower_stop_frequency_ghz": 6.625,
+    "lower_stop_violation_cost": 63.49785620991481,
+    "upper_stop_s21_db": -7.754467235741252,
+    "upper_stop_frequency_ghz": 8.9,
+    "upper_stop_violation_cost": 19.437726637953944,
+    "island_penalty": 1.5,
+    "floating_islands": 15,
+    "floating_pixels": 80,
+    "total": -2.2266689923813283,
+    "valid": true,
+    "connected": true,
+    "require_connected": null,
+    "ports_attached": true,
+    "singletons": 7,
+    "rank": [
+      0,
+      -2.2266689923813283
+    ],
+    "signal_ground_connected": true,
+    "scoring_mode": "lower_stop_s21"
+  },
+  "best": {
+    "score": -3.7266689923813283,
+    "feasible": false,
+    "violation_cost": 45.78778918210506,
+    "worst_s11_db": -12.8595209264515,
+    "worst_pass_s21_db": -3.5897802229128106,
+    "worst_stop_s21_db": -3.7266689923813283,
+    "worst_stop_attenuation_db": 3.7266689923813283,
+    "pass_points": 3,
+    "stop_points": 22,
+    "lowest_stop_s11_db": -7.08514912828776,
+    "lowest_stop_s11_frequency_ghz": 19.0,
+    "stopband_metrics": [
+      {
+        "start_ghz": 0.5,
+        "end_ghz": 6.625,
+        "points": 8,
+        "worst_s21_db": -3.7266689923813283,
+        "worst_frequency_ghz": 6.625,
+        "violation_cost": 63.49785620991481
+      },
+      {
+        "start_ghz": 8.9,
+        "end_ghz": 20.0,
+        "points": 14,
+        "worst_s21_db": -7.754467235741252,
+        "worst_frequency_ghz": 8.9,
+        "violation_cost": 19.437726637953944
+      }
+    ],
+    "stopband_evaluation": "equal_band_mean_square_v1",
+    "lower_stop_s21_db": -3.7266689923813283,
+    "lower_stop_frequency_ghz": 6.625,
+    "lower_stop_violation_cost": 63.49785620991481,
+    "upper_stop_s21_db": -7.754467235741252,
+    "upper_stop_frequency_ghz": 8.9,
+    "upper_stop_violation_cost": 19.437726637953944,
+    "island_penalty": 1.5,
+    "floating_islands": 15,
+    "floating_pixels": 80,
+    "total": -2.2266689923813283,
+    "valid": true,
+    "connected": true,
+    "require_connected": null,
+    "ports_attached": true,
+    "singletons": 7,
+    "rank": [
+      0,
+      -2.2266689923813283
+    ],
+    "signal_ground_connected": true,
+    "scoring_mode": "lower_stop_s21"
+  },
+  "best_checkpoint": "最优版图及S参数\\best.npz",
+  "guard_limits": {
+    "max_pass_s11_db": -10.8595209264515,
+    "min_pass_s21_db": -3.8897802229128104,
+    "max_upper_stop_db": -6.754467235741252
+  },
+  "genetic_evaluations": 1897,
+  "genetic_trigger": "direct_paper_ga",
+  "genetic_probes_ghz": null,
+  "refinement_evaluations": 0,
+  "genetic_rounds": 0,
+  "duplicate_proposals": 0,
+  "restart_count": 0,
+  "restart_evaluations": 0,
+  "genetic_selection": "paper_ga",
+  "pareto_count": 0,
+  "archive_count": 0,
+  "archive_capacity": 0,
+  "effective_genetic_patience": 250,
+  "genetic_patience_changes": [],
+  "population_min_pixel_distance": null,
+  "paper_completed_generations": 0,
+  "paper_initial_population_size": 1,
+  "paper_cache_hits": 0,
+  "paper_guard_rejections": 1897,
+  "paper_initialization_draws": 12800,
+  "paper_generation_history": [
+    {
+      "generation": 0,
+      "completed": false,
+      "evaluations": 1897,
+      "mutation_probability": null,
+      "population_size": 1,
+      "unique_masks": 1,
+      "best_rank": [
+        0,
+        -2.2266689923813283
+      ],
+      "offspring_attempts": 12800,
+      "elite_count": 0
+    }
+  ],
+  "evaluations": 1897,
+  "accepted_moves": 0,
+  "best_updates": 0,
+  "topology_rejections": 10903,
+  "elapsed_seconds": 18263.4387478,
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "completed": true,
+  "incomplete": false,
+  "discarded": false,
+  "completion_status": "completed",
+  "best_available": true
+}

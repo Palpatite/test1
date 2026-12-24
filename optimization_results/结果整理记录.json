@@ -1,0 +1,475 @@
+{
+  "schema": "test1.run-layout/v3",
+  "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+  "entries": [
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\retained_03_20261118-223546-46c49aa8",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-18_22-35-46\\目标未记录\\贪心_禁忌_遗传接力_实算831_预算3000\\2026-11-18_21-30-13_贪心_禁忌_遗传接力_best__46c49aa8",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261118-223546-46c49aa8",
+        "date": "2026-11-18_22-35-46",
+        "target": "目标未记录",
+        "method": "贪心_禁忌_遗传接力",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-18_21-30-13_贪心_禁忌_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261118-213013-ff5ae870\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261118-213013-ff5ae870\\best.npz",
+          "fingerprint": "2ddaafbb88ff7bf18682b34adf6d02d4e9d5307b090ac0ed09e82ed2025de31b",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "8c929cecda9d6ce494fef8ac8d157e5ecee06be028cbd60c712996fe75e7f352",
+      "summary_sha256": "55213132941c3298b8cd1cc5f8c3b032d3e918a0892e216173a51d3907cc74d2"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\retained_02_20261119-153635-82d26916",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-19_15-36-35\\目标未记录\\贪心_禁忌_遗传接力_实算662_预算3000\\2026-11-18_22-35-46_贪心_禁忌_遗传接力_best__82d26916",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261119-153635-82d26916",
+        "date": "2026-11-19_15-36-35",
+        "target": "目标未记录",
+        "method": "贪心_禁忌_遗传接力",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-18_22-35-46_贪心_禁忌_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261118-223546-46c49aa8\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261118-223546-46c49aa8\\best.npz",
+          "fingerprint": "ff4bac4e34450806b50f0bed9c9637b2cdb60a928722485079193c08a337c1b2",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "dd2657c7dbfc5924880b5a40df894b59a53e12ea1d04047a2c839c0bbb3836a3",
+      "summary_sha256": "bab28b370445e40aa86ee6f3e4401cd8c8f21d513608fca8b7d96b7f0f9121d8"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\retained_01_20261119-160028-5ec83146",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-19_16-00-28\\目标未记录\\贪心_禁忌_遗传接力_实算384_预算3000\\2026-11-19_15-36-35_贪心_禁忌_遗传接力_best__5ec83146",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261119-160028-5ec83146",
+        "date": "2026-11-19_16-00-28",
+        "target": "目标未记录",
+        "method": "贪心_禁忌_遗传接力",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-19_15-36-35_贪心_禁忌_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261119-153635-82d26916\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\output\\desktop_runs\\20261119-153635-82d26916\\best.npz",
+          "fingerprint": "225f9701659217eab5618e1bb73960615939a4479a99c2a3bdd5d43383eeeae6",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "28b8fc6a6229bcc010dcfad8f158ec48e0515055613cebfc78e469cdaa9b5f85",
+      "summary_sha256": "9c6e6506d35fdaa45e4c7ff947f7ff14f6cd98f29f64363a718f414ef6cb3878"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-21_16-35-23\\7.125-8.4GHz带通\\贪心_退火_遗传接力_实算1697_预算5000\\2026-11-21_15-41-33_贪心_禁忌_遗传接力_best__1d7d056f",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261121-163523-1d7d056f",
+        "date": "2026-11-21_16-35-23",
+        "target": "7.125-8.4GHz带通",
+        "method": "贪心_退火_遗传接力",
+        "budget": 5000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-21_15-41-33_贪心_禁忌_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261121-154133-884cec94\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261121-154133-884cec94\\最优版图及S参数\\best.npz",
+          "fingerprint": "65da66b666c764a2953ff1b4ce4ca935b852803713ae43462483397cd5c729e9",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "a72cdd4ec8249eab97aa1d6a05f38f54266e47922a03a2dc6c658b35ddefe3f1",
+      "summary_sha256": "c8dbdca51dece30f486440cba9da9c951f64c86dd8361ee9bf4742b5d4bd48fb"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261122-152517-8d3be0f8",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-22_15-25-17\\7.125-8.4GHz带通\\贪心_禁忌_遗传接力_实算108_预算5000\\2026-11-21_16-35-23_贪心_退火_遗传接力_best__8d3be0f8",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261122-152517-8d3be0f8",
+        "date": "2026-11-22_15-25-17",
+        "target": "7.125-8.4GHz带通",
+        "method": "贪心_禁忌_遗传接力",
+        "budget": 5000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-21_16-35-23_贪心_退火_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f\\最优版图及S参数\\best.npz",
+          "fingerprint": "45076a5f2443b3bf2fc26439d06232f7a0b59c310aae0d446b1d4868e1e1718d",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "acef2636d74078c4bfd6c219820c95ed7e2b3322dcd41a75c27df5f65ae18634",
+      "summary_sha256": "c3e819bda9592abc076298546b864f42506cf453c07f228cd733858bdce968e3"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261122-170342-58f76f73",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-22_17-03-42\\7.125-8.4GHz带通\\贪心_退火_遗传接力_实算108_预算5000\\2026-11-21_16-35-23_贪心_退火_遗传接力_best__58f76f73",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261122-170342-58f76f73",
+        "date": "2026-11-22_17-03-42",
+        "target": "7.125-8.4GHz带通",
+        "method": "贪心_退火_遗传接力",
+        "budget": 5000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-21_16-35-23_贪心_退火_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261121-163523-1d7d056f\\最优版图及S参数\\best.npz",
+          "fingerprint": "45076a5f2443b3bf2fc26439d06232f7a0b59c310aae0d446b1d4868e1e1718d",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "e3d2d5a1b1bac13b86af3bcd8095f63c538653c1a870e61e41609c9824f717f6",
+      "summary_sha256": "075f33b95178218d2524c63bda981d1c5b38995749c2e04bae98e5cfeca0990e"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-141944-c5f5944f",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-23_14-19-44\\7.125-8.4GHz带通\\直接遗传_精修_实算268_预算2000\\2026-11-22_17-03-42_贪心_退火_遗传接力_best__c5f5944f",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261123-141944-c5f5944f",
+        "date": "2026-11-23_14-19-44",
+        "target": "7.125-8.4GHz带通",
+        "method": "直接遗传_精修",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-22_17-03-42_贪心_退火_遗传接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261122-170342-58f76f73\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261122-170342-58f76f73\\最优版图及S参数\\best.npz",
+          "fingerprint": "d4c482803379e03c6a2ee0f7be52e1f831678fbab100750d4af868bc46e77bcb",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "ba5bd5969b408e24656ce4f6f791ca9944704df3f77ae9cbefbc2ea361f66ef8",
+      "summary_sha256": "f4c74d474995633eccf2200e9151cb99a3308c76cd9630aa314999cfb155aa86"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-165456-469e0fa2",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-23_16-54-56\\7.125-8.4GHz带通\\直接遗传_精修_实算155_预算2000\\2026-11-23_14-19-44_直接遗传_精修_best__469e0fa2",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261123-165456-469e0fa2",
+        "date": "2026-11-23_16-54-56",
+        "target": "7.125-8.4GHz带通",
+        "method": "直接遗传_精修",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-23_14-19-44_直接遗传_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-141944-c5f5944f\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-141944-c5f5944f\\最优版图及S参数\\best.npz",
+          "fingerprint": "96ec92ad190146318420dc4632d370e7fa46b249b3812eb3f377b70c5e441672",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "05ba3e71ac50fbc326d6ccd6d6aa17c7cad23bd8d5c4fb380a77c2300392bfe4",
+      "summary_sha256": "66464013e16d27517fb54f6d58c698a5782789a87a58a598148f02293653d6fc"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_遗传接力\\带通\\20261123-201127-7b439226",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-23_20-11-27\\7.125-8.4GHz带通\\贪心_退火_遗传接力_实算20_预算2000\\2026-11-23_16-54-56_直接遗传_精修_best__7b439226",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261123-201127-7b439226",
+        "date": "2026-11-23_20-11-27",
+        "target": "7.125-8.4GHz带通",
+        "method": "贪心_退火_遗传接力",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-23_16-54-56_直接遗传_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-165456-469e0fa2\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-165456-469e0fa2\\最优版图及S参数\\best.npz",
+          "fingerprint": "8db6d01e3c6ab5ef1310bcee204e8b3dbfd0db16198ea559b4b745f4b288836d",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "f0d609557a8f81f8a1bd6b5aa5a8559c67bb4e8a44b0c643b39fe2cc9931b6d3",
+      "summary_sha256": "a36b52e6746290bace3cd3b1c6e07f783c58d9581111e82a06272c37010edcca"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\NSGAII_精修\\带通\\20261123-211100-53bbd51d",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-23_21-11-00\\7.125-8.4GHz带通\\NSGAII_精修_实算3000_预算3000\\2026-11-23_16-54-56_直接遗传_精修_best__53bbd51d",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261123-211100-53bbd51d",
+        "date": "2026-11-23_21-11-00",
+        "target": "7.125-8.4GHz带通",
+        "method": "NSGAII_精修",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-23_16-54-56_直接遗传_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-165456-469e0fa2\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261123-165456-469e0fa2\\最优版图及S参数\\best.npz",
+          "fingerprint": "8db6d01e3c6ab5ef1310bcee204e8b3dbfd0db16198ea559b4b745f4b288836d",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "78593045f795310d9989f995b67b817f51c6b7613785de3839d11cd8410be823",
+      "summary_sha256": "33735e69db3cc20aba51f3ee9a581297eac46eb8ee4486fee0154002c8727aa4"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261124-201739-73251c84",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-24_20-17-39\\7.125-8.4GHz带通\\直接遗传_精修_实算2000_预算2000\\2026-11-23_21-11-00_NSGAII_精修_best__73251c84",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261124-201739-73251c84",
+        "date": "2026-11-24_20-17-39",
+        "target": "7.125-8.4GHz带通",
+        "method": "直接遗传_精修",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-23_21-11-00_NSGAII_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\NSGAII_精修\\带通\\20261123-211100-53bbd51d\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\NSGAII_精修\\带通\\20261123-211100-53bbd51d\\最优版图及S参数\\best.npz",
+          "fingerprint": "5a3e6738a24d4dd5d72c7b5b9957009f6760833ae715a4c9c5d670509f57e9db",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "c46ba0f078ab1f92af7ab2c48362eada0f62387799215eaf1461359abb489210",
+      "summary_sha256": "90a2a0ba047ff8de2eeaac681bb11f7740c028ada51a8392b901241ac366e6cd"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261125-143933-e8312067",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-25_14-39-33\\7.125-8.4GHz带通\\直接遗传_精修_实算3000_预算3000\\2026-11-24_20-17-39_直接遗传_精修_best__e8312067",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261125-143933-e8312067",
+        "date": "2026-11-25_14-39-33",
+        "target": "7.125-8.4GHz带通",
+        "method": "直接遗传_精修",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-24_20-17-39_直接遗传_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261124-201739-73251c84\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261124-201739-73251c84\\最优版图及S参数\\best.npz",
+          "fingerprint": "cfd953412e73fae9240388689785582da03ab9147837a7e020a4340f90bc19d0",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "e9e1cea4e0c6d66f37f50930a71bd1a5ffbd43b7f707c20898fe48db7bafd602",
+      "summary_sha256": "f538f9b96b0793e2b07247d5ac6b14fcbff5c75323dd0634234681a2aacf268b"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261126-205915-240e9482",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-26_20-59-15\\7.125-8.4GHz带通\\MAPElites_结构探索_实算1000_预算1000\\2026-11-25_14-39-33_直接遗传_精修_best__240e9482",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261126-205915-240e9482",
+        "date": "2026-11-26_20-59-15",
+        "target": "7.125-8.4GHz带通",
+        "method": "MAPElites_结构探索",
+        "budget": 1000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-25_14-39-33_直接遗传_精修_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261125-143933-e8312067\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261125-143933-e8312067\\最优版图及S参数\\best.npz",
+          "fingerprint": "b21651e4b746ccd80ab1889ab75cc68b8f9cca8ae910b362dfec4c4dd0b6ff82",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "0fc57ccfc32e4cf2f80f3b97acc67f4479dc0f1f8b67ffff22f57e7b3e93e4dc",
+      "summary_sha256": "61faab6e96bec3b091d2384bdf541c96c8b5c77ed42ae0bb7d6dbceb64bc7e18"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261127-100102-16c5b7ca",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-27_10-01-02\\7.125-8.4GHz带通\\MAPElites_结构探索_实算2000_预算2000\\2026-11-26_20-59-15_MAPElites_结构探索_best__16c5b7ca",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261127-100102-16c5b7ca",
+        "date": "2026-11-27_10-01-02",
+        "target": "7.125-8.4GHz带通",
+        "method": "MAPElites_结构探索",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-26_20-59-15_MAPElites_结构探索_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261126-205915-240e9482\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261126-205915-240e9482\\最优版图及S参数\\best.npz",
+          "fingerprint": "633a5ca4e2c1b647ba5fc896e7edde4faeac9c84a34f4141868b5ff1f13671db",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "37251a66202f24a53e008f142e3d52200416dbb4ce6708a496741569e3383645",
+      "summary_sha256": "5ba02ae80f1a6ba6bdee6fdc1792ef206bdcabe710d70f62bca5bf1294c5c200"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261128-110359-247c09f6",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-28_11-03-59\\8-9GHz带通\\MAPElites_结构探索_实算2000_预算2000\\随机初始版图_003__247c09f6",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261128-110359-247c09f6",
+        "date": "2026-11-28_11-03-59",
+        "target": "8-9GHz带通",
+        "method": "MAPElites_结构探索",
+        "budget": 2000,
+        "initial_source": {
+          "kind": "random",
+          "number": 3,
+          "label": "随机初始版图_003",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\随机初始版图\\不连通\\50um_seed_2026112112\\grid.json",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\随机初始版图\\不连通\\50um_seed_2026112112\\grid.json",
+          "fingerprint": "dbbe315bc9e362699884ca96e183317a069986c14e100034f36d4ef2cb253cb6"
+        }
+      },
+      "manifest_sha256": "a3af9b79d42a8664814a1ee505acadf322d1cc2bd5a760eaec8fec6d36ed8017",
+      "summary_sha256": "82aa8ef22f437a125fbd4e53d9e1c2ab001cff7c0bb18680bc7518e9e5b5f573"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_NSGAII接力\\带通\\20261128-204915-e3ccb415",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-28_20-49-15\\8-9GHz带通\\贪心_退火_NSGAII接力_实算1000_预算1000\\2026-11-28_11-03-59_MAPElites_结构探索_best__e3ccb415",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261128-204915-e3ccb415",
+        "date": "2026-11-28_20-49-15",
+        "target": "8-9GHz带通",
+        "method": "贪心_退火_NSGAII接力",
+        "budget": 1000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-28_11-03-59_MAPElites_结构探索_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261128-110359-247c09f6\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261128-110359-247c09f6\\最优版图及S参数\\best.npz",
+          "fingerprint": "629ba166adfb383dd59d932113aea40560815ae5ba55bf3794dd38fa2dcf51b6",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "62d14bc554444314221f7412a203f6cfda39398252cec169bf20a86b98526797",
+      "summary_sha256": "d0c09c1d74b28c1707306b1e6279c1518476f335562325b0ebf21b511b339fa5"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_NSGAII接力\\带通\\20261128-214041-4d5ee6a4",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-28_21-40-41\\8-9GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\2026-11-28_11-03-59_MAPElites_结构探索_best__4d5ee6a4",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261128-214041-4d5ee6a4",
+        "date": "2026-11-28_21-40-41",
+        "target": "8-9GHz带通",
+        "method": "贪心_禁忌_NSGAII接力",
+        "budget": 1000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-28_11-03-59_MAPElites_结构探索_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261128-110359-247c09f6\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261128-110359-247c09f6\\最优版图及S参数\\best.npz",
+          "fingerprint": "629ba166adfb383dd59d932113aea40560815ae5ba55bf3794dd38fa2dcf51b6",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "550972ca5ac3842aae3dbc5fb621709d981e0251384b094ce8308d11cb9bacbe",
+      "summary_sha256": "0587cd17ac245d8acafe0cc2858ea49390874c31af634cf1d375bf610656b6cb"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_退火_NSGAII接力\\带通\\20261128-220310-9b936c92",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-28_22-03-10\\8-9GHz带通\\贪心_退火_NSGAII接力_实算3000_预算3000\\2026-11-28_21-40-41_贪心_禁忌_NSGAII接力_best__9b936c92",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261128-220310-9b936c92",
+        "date": "2026-11-28_22-03-10",
+        "target": "8-9GHz带通",
+        "method": "贪心_退火_NSGAII接力",
+        "budget": 3000,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-28_21-40-41_贪心_禁忌_NSGAII接力_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_NSGAII接力\\带通\\20261128-214041-4d5ee6a4\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_NSGAII接力\\带通\\20261128-214041-4d5ee6a4\\最优版图及S参数\\best.npz",
+          "fingerprint": "9e8043953afc79511d96e947a962d8c9ce1e7f0b02641827529753cce6716f3a",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "a81dd5f0f732dafd24f911c9fceece1c1ba636a0bf1d20de6dbcb7601dff91d4",
+      "summary_sha256": "a9b7cb7ff17522e627f1e8ce6468fef8b305cb538cb10d01cd433109289a36c7"
+    },
+    {
+      "old": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261129-160229-2feef137",
+      "new": "E:\\Project\\Vscode project\\test1\\optimization_results\\2026-11-29_16-02-29\\8-9GHz带通\\直接遗传_精修_实算500_预算500\\2026-11-27_10-01-02_MAPElites_结构探索_best__2feef137",
+      "info": {
+        "schema": "test1.run-layout/v3",
+        "root": "E:\\Project\\Vscode project\\test1\\optimization_results",
+        "run_id": "20261129-160229-2feef137",
+        "date": "2026-11-29_16-02-29",
+        "target": "8-9GHz带通",
+        "method": "直接遗传_精修",
+        "budget": 500,
+        "initial_source": {
+          "kind": "previous_run",
+          "label": "2026-11-27_10-01-02_MAPElites_结构探索_best",
+          "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261127-100102-16c5b7ca\\最优版图及S参数\\best.npz",
+          "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261127-100102-16c5b7ca\\最优版图及S参数\\best.npz",
+          "fingerprint": "4ff22cb6f15d36444931c10cbf308e5e42380cc3a55ec9d1b629e2a0cf4fdfcd",
+          "fingerprint_error": null
+        }
+      },
+      "manifest_sha256": "e4f8520f4af592b58bd2b536d0bdd9939345423123effe1ace31aae20ba657c7",
+      "summary_sha256": "bba7f64273d43bae13506760616ad91739e44057382a0ecc0b0005e857c9bf45"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\MAPElites_结构探索\\带通\\20261127-205339-0a640cba",
+      "status": "未确认",
+      "reason": null
+    },
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\NSGAII_精修\\带通\\20261129-094205-ee63926c",
+      "status": "interrupted",
+      "reason": "user_stop"
+    },
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\20261119-205023-ec900572",
+      "status": "未确认",
+      "reason": "error"
+    },
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修\\带通\\20261130-143243-b9adcdfb",
+      "status": "running",
+      "reason": null
+    },
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\直接遗传_精修_低频优先\\retained_04_20261119-201639-ef394423",
+      "status": "未确认",
+      "reason": "error"
+    },
+    {
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results\\贪心_禁忌_遗传接力\\带通\\20261119-212214-393a65a5",
+      "status": "未确认",
+      "reason": "error"
+    }
+  ]
+}

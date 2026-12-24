@@ -1,0 +1,131 @@
+{
+  "source": "PEEC / Schur + direct checks",
+  "sample_count": 38,
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.5625,
+    3.8,
+    3.9,
+    4.0,
+    4.1,
+    4.2,
+    5.0,
+    6.0,
+    6.625,
+    7.0,
+    7.125,
+    7.284375,
+    7.44375,
+    7.603125,
+    7.7625,
+    7.921875,
+    8.0,
+    8.08125,
+    8.240625,
+    8.4,
+    8.9,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    14.45,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "dc_evaluated": false,
+  "lowest_sample_frequency_ghz": 0.5,
+  "metrics": [
+    {
+      "label": "Passband worst S11",
+      "parameter": "S11",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -15.0,
+      "requirement": "<=",
+      "sample_count": 10,
+      "value_db": -14.247636266224568,
+      "frequency_ghz": 7.125,
+      "margin_db": -0.7523637337754323,
+      "passed": false
+    },
+    {
+      "label": "Passband lowest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        7.125,
+        8.4
+      ],
+      "limit_db": -1.5,
+      "requirement": ">=",
+      "sample_count": 10,
+      "value_db": -3.0160051063701285,
+      "frequency_ghz": 7.125,
+      "margin_db": -1.5160051063701285,
+      "passed": false
+    },
+    {
+      "label": "Stopband 1 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        0.5,
+        6.625
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 13,
+      "value_db": -5.285948507950188,
+      "frequency_ghz": 6.625,
+      "margin_db": -14.714051492049812,
+      "passed": false
+    },
+    {
+      "label": "Stopband 2 highest S21",
+      "parameter": "S21",
+      "band_ghz": [
+        8.9,
+        20.0
+      ],
+      "limit_db": -20.0,
+      "requirement": "<=",
+      "sample_count": 14,
+      "value_db": -6.36474435876925,
+      "frequency_ghz": 8.9,
+      "margin_db": -13.63525564123075,
+      "passed": false
+    }
+  ],
+  "sampled_requirements_passed": false,
+  "qualification": "Only actual samples are assessed; no dense sweep or ADS verification implied."
+}

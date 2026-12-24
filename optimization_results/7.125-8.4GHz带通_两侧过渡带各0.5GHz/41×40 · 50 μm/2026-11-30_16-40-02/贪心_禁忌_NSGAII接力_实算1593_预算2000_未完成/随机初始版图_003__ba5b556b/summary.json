@@ -1,0 +1,102 @@
+{
+  "stop_reason": "user_stop",
+  "current": {
+    "score": 162.68583531787536,
+    "feasible": false,
+    "violation_cost": 162.68583531787536,
+    "worst_s11_db": -2.407328495179776,
+    "worst_pass_s21_db": -12.048460358559112,
+    "worst_stop_s21_db": -13.581335529447863,
+    "worst_stop_attenuation_db": 13.581335529447863,
+    "pass_points": 4,
+    "stop_points": 23,
+    "island_penalty": 0.4,
+    "floating_islands": 4,
+    "floating_pixels": 427,
+    "total": 163.08583531787536,
+    "valid": true,
+    "connected": false,
+    "require_connected": false,
+    "ports_attached": true,
+    "rank": [
+      1,
+      163.08583531787536
+    ]
+  },
+  "best": {
+    "score": 162.68583531787536,
+    "feasible": false,
+    "violation_cost": 162.68583531787536,
+    "worst_s11_db": -2.407328495179776,
+    "worst_pass_s21_db": -12.048460358559112,
+    "worst_stop_s21_db": -13.581335529447863,
+    "worst_stop_attenuation_db": 13.581335529447863,
+    "pass_points": 4,
+    "stop_points": 23,
+    "island_penalty": 0.4,
+    "floating_islands": 4,
+    "floating_pixels": 427,
+    "total": 163.08583531787536,
+    "valid": true,
+    "connected": false,
+    "require_connected": false,
+    "ports_attached": true,
+    "rank": [
+      1,
+      163.08583531787536
+    ]
+  },
+  "best_checkpoint": "最优版图及S参数\\best.npz",
+  "guard_limits": null,
+  "genetic_evaluations": 729,
+  "genetic_trigger": "bottleneck_plateau",
+  "genetic_probes_ghz": [
+    7.7625,
+    7.125,
+    8.4,
+    3.5625,
+    14.45
+  ],
+  "refinement_evaluations": 82,
+  "genetic_rounds": 11,
+  "duplicate_proposals": 61,
+  "restart_count": 14,
+  "restart_evaluations": 70,
+  "genetic_selection": "nsga2",
+  "pareto_count": 6,
+  "archive_count": 0,
+  "archive_capacity": 0,
+  "effective_genetic_patience": 250,
+  "genetic_patience_changes": [],
+  "population_min_pixel_distance": 33,
+  "evaluations": 1593,
+  "accepted_moves": 144,
+  "best_updates": 131,
+  "topology_rejections": 688,
+  "elapsed_seconds": 8646.558386599994,
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "completed": false,
+  "incomplete": true,
+  "discarded": false,
+  "completion_status": "interrupted",
+  "best_available": true
+}

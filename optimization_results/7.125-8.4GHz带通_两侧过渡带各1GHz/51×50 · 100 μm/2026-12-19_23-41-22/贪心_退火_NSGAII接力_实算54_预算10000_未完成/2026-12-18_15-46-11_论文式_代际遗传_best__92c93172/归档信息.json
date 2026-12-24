@@ -1,0 +1,42 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261219-234122-92c93172",
+  "start": "2026-12-19_23-41-22",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.125
+      ],
+      [
+        9.4,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "贪心_退火_NSGAII接力",
+  "candidate_budget": 10000,
+  "candidate_evaluations": 54,
+  "accepted_moves": 22,
+  "completion_status": "interrupted",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "user_stop",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-12-18_15-46-11_论文式_代际遗传_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-18_15-46-11\\7.125-8.4GHz带通\\论文式_代际遗传_实算3906_计划30代\\全随机_种子42__be21089c\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各1GHz\\51×50 · 100 μm\\2026-12-18_15-46-11\\论文式_代际遗传_实算3906_计划30代\\全随机_种子42__be21089c\\最优版图及S参数\\best.npz",
+    "fingerprint": "e394ff53a16fc4d02ee8e913af8560db09a393f0b1ddc273a5751468a561f7d7",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-19_23-41-22\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算54_预算10000_未完成\\2026-12-18_15-46-11_论文式_代际遗传_best__92c93172"
+}

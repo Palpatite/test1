@@ -1,0 +1,36 @@
+{
+  "experiment_id": "31x30",
+  "units": "mm",
+  "pixel_size": 0.05,
+  "columns_x": 30,
+  "rows_y": 31,
+  "optimization_region": {
+    "x_min": 6.25,
+    "x_max": 7.75,
+    "y_min": -0.775,
+    "y_max": 0.775
+  },
+  "substrate": {
+    "material": "SiC",
+    "x_min": 0.0,
+    "x_max": 14.0,
+    "y_min": -5.0,
+    "y_max": 5.0,
+    "thickness": 0.1,
+    "relative_permittivity": 9.7,
+    "loss_tangent_reference": 0.001
+  },
+  "feed": {
+    "length": 0.05,
+    "width_nominal": 0.05,
+    "pad_size": 0.1,
+    "reference_impedance_ohm": 50.0,
+    "port_location": "pad_center"
+  },
+  "metal_layer": {
+    "name": "M1",
+    "thickness": 0.0004,
+    "conductivity": 41000000
+  },
+  "note": "Independent 31-row by 30-column experiment; 50um pixels, unchanged SiC/M1 physics. Original 51x50 default remains available."
+}

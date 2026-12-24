@@ -39,8 +39,8 @@ def build_layout(g, subdivision=1):
     nx, ny = g['columns_x'], g['rows_y']
     pitch, length, width, pad = (g['pixel_size'], f['length'],
                                   f['width_nominal'], f['pad_size'])
-    if min(length, width, pitch) <= 0 or pad < width:
-        raise ValueError('Expected positive feed dimensions and pad at least as wide as feed')
+    if length < 0 or min(width, pitch) <= 0 or pad < width:
+        raise ValueError('Expected nonnegative feed length, positive widths, and pad at least as wide as feed')
     rectangles, owners, ports = [], [], [[], []]
     points = pad_port_points_mm(g)
     centered = f.get('port_location') == 'pad_center'
@@ -70,7 +70,8 @@ def build_layout(g, subdivision=1):
     pad_ys = np.unique(np.r_[-pad / 2, ys, pad / 2])
     x0, x1 = r['x_min'], r['x_max']
     for side, (a, b) in enumerate(((x0 - length, x0), (x1, x1 + length))):
-        tile(np.linspace(a, b, n + 1), ys, -1)
+        if length > 0:
+            tile(np.linspace(a, b, n + 1), ys, -1)
         c = a - pad if side == 0 else b
         tile(np.linspace(c, c + pad, n + 1), pad_ys, -1, side)
 

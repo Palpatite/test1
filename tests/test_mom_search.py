@@ -123,7 +123,7 @@ class TopologyAndSearchTests(unittest.TestCase):
                          result['genetic_evaluations'] + result['refinement_evaluations'])
         self.assertTrue(TOPO.inspect(result['best_mask']).valid)
 
-    def test_lowband_first_switches_then_locks_lowband(self):
+    def test_retired_lowband_setting_uses_normal_fullband_ranking(self):
         ghz = (.5, 4., 8., 10., 20.)
 
         class Oracle(SyntheticOracle):
@@ -143,20 +143,18 @@ class TopologyAndSearchTests(unittest.TestCase):
 
         cfg = SearchConfig(seed=1, lowband_first=True, enhancement='none', evaluation_budget=20)
         result = search(Oracle(base_mask()), TOPO, ghz, cfg, CELLS)
-        self.assertTrue(result['best']['lowband_feasible'])
-        self.assertEqual(result['best']['objective_stage'], 'fullband')
-        self.assertTrue(result['best_mask'][CELLS[0]])
-        self.assertFalse(result['best_mask'][CELLS[1]])
-        self.assertTrue(any(t.get('guard_rejection') for t in result['history']))
-        accepted = [t['candidate']['objective_stage'] for t in result['history'] if t['accepted']]
-        self.assertEqual(accepted, ['fullband'])
+        self.assertFalse(cfg.lowband_first)
+        self.assertNotIn('objective_stage', result['best'])
+        normal = search(Oracle(base_mask()), TOPO, ghz, replace(cfg, lowband_first=False), CELLS)
+        np.testing.assert_array_equal(result['best_mask'], normal['best_mask'])
+        self.assertEqual(result['best']['rank'], normal['best']['rank'])
 
     def test_independent_start_is_reproducible_and_connected(self):
         layout = build_layout(load_geometry())
         a, topology, attempt, count = make_independent_seed(layout, 20261118)
         b, _, repeated, _ = make_independent_seed(layout, 20261118)
         self.assertTrue(topology.valid)
-        self.assertEqual(topology.singletons, 0)
+        self.assertGreater(topology.singletons, 0)
         self.assertGreater(topology.floating_islands, 0)
         self.assertEqual(attempt, repeated)
         self.assertFalse(a[25].all())
@@ -164,7 +162,7 @@ class TopologyAndSearchTests(unittest.TestCase):
         for _ in range(attempt):
             drawn = rng.random(layout.shape) < .58
         self.assertEqual(int(drawn.sum()), count)
-        self.assertTrue(np.all(a[drawn]))
+        np.testing.assert_array_equal(a, drawn)
         np.testing.assert_array_equal(a, b)
 
     def test_distributed_seeds_and_persistent_region_rotation(self):
@@ -279,7 +277,7 @@ class TopologyAndSearchTests(unittest.TestCase):
         greedy = search(oracle, TOPO, FREQS, replace(cfg, enhancement='none'), cells)
         self.assertAlmostEqual(greedy['best']['worst_stop_s21_db'], -24)
         self.assertNotIn((2, 3), oracle.previews)
-        self.assertNotIn((0, 0), oracle.previews)
+        self.assertIn((0, 0), oracle.previews)  # A floating singleton is now a legal trial.
         result = search(SyntheticOracle(base_mask()), TOPO, FREQS, cfg, cells)
         self.assertAlmostEqual(result['best']['worst_stop_s21_db'], -29)
         accepted = [x for x in result['history'] if x['accepted']]

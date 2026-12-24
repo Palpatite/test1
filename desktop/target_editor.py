@@ -2,17 +2,73 @@
 from dataclasses import replace
 from html import escape
 from pathlib import Path
+import re
 from PySide6.QtCore import QEvent, Qt
 
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QGroupBox, QHBoxLayout, QLabel, QSpinBox, QTextBrowser, QVBoxLayout,
                                QFileDialog, QLineEdit, QMessageBox, QPushButton)
+from PySide6.QtWidgets import QScrollArea
 
+from optimization.pngf_dbs_search import DBS_METHODS
 from optimization.filter_target import FilterTarget
+from optimization.objective import SCORING_MODES
+from optimization.pixel_topology import PATH_POLICIES, path_policy, connection_requirement
+from desktop.model_selection import LOCAL_METHODS, PLANAR
 from desktop import presets
 
 
+def set_path_choices(combo, kind, connected, structure):
+    """Only offer policies compatible with the actual starting metal path."""
+    planar_bandpass = kind == 'bandpass' and structure == PLANAR
+    combo.setItemText(combo.findData('auto'), '默认禁止直通' if planar_bandpass else PATH_POLICIES['auto'])
+    for i in range(combo.count()):
+        policy = combo.itemData(i)
+        required = connection_requirement(kind, policy, has_bv=structure != PLANAR)
+        allowed = (policy == 'connected' if structure.connected_only else
+                   (planar_bandpass and policy == 'auto') or
+                   connected is None or required is None or required == connected)
+        combo.model().item(i).setEnabled(allowed)
+    if not combo.model().item(combo.currentIndex()).isEnabled():
+        policy = 'connected' if structure.connected_only or connected else 'disconnected'
+        combo.setCurrentIndex(combo.findData('auto' if planar_bandpass else policy))
+
+
 PARAMETER_HELP = {
+    'dbs_workers': ('DBS 频点线程数', '1 为串行。其他值在同一张版图上并行计算不同频点。',
+                    '线程会增加调度和内存开销。小网格建议保留 1。'),
+    'bounded_exploration': ('有限退让探索', '仅用于带通低侧阻带S21。候选允许其他三项在起点基础上有限退让；正式最佳仍使用零余量保护。', '不改变最终指标。NSGA-II保留低侧、通带与高侧之间的折中候选；预算结束时可能仍返回起点。'),
+    'explore_pass_s21_db': ('通带S21退让 / dB', '相对起点的通带最低S21最多允许下降多少。', '越大越容易探索，但候选插损可能更差；正式最佳不使用此余量。'),
+    'explore_pass_s11_db': ('通带S11退让 / dB', '相对起点的通带最差S11最多允许升高多少。', '越大越允许暂时失配；正式最佳不使用此余量。'),
+    'explore_upper_stop_db': ('高侧阻带退让 / dB', '相对起点的高侧最高S21最多允许升高多少。', '越大越允许暂时削弱高侧抑制；正式最佳不使用此余量。'),
+    'multi_pass': ('多通带区间', '填入至少两段通带，单位GHz，用分号分开，例如0-2.4;7-8。',
+                   '每段通带都检查同一组S11/S21阈值。0 GHz只表示目标边界，实际模型从正频率采样；各段之间不能重叠。'),
+    'multi_stop': ('多通带阻带区间', '分别填写需要抑制的频段，例如3.4-6;9-20。',
+                   '未被通带或阻带覆盖的间隙就是不评分的过渡带。移动阻带端点可调整各侧过渡带宽；每两个通带之间需有一个阻带。'),
+    'paper_workers': ('论文式GA候选进程数', '普通像素专用。选择 1 时按频点并行，选择 2 以上时每个子进程计算一张候选版图。',
+                      '进程越多越占内存，吞吐量未必更高。每个子进程内部按单线程求解。'),
+    'paper_population': ('论文式GA种群规模', '初始种群含选定起点，其余为全图独立随机版图；每代保持此个体数。',
+                         '默认64；论文4096。增大可增加同时保留的结构数量，但逐候选PNGF计算会明显变慢。'),
+    'paper_generations': ('论文式GA繁殖代数', '初始种群为第0代，此后整代繁殖的计划次数。',
+                          '默认15，论文100。按计划代数结束，试算次数不限，不含局部精修。'),
+    'paper_tournament': ('论文式GA锦标赛规模', '从上一完整代随机抽取这些个体，选最好的两个作父代。',
+                         '默认4，论文256；必须为2至种群规模。越大选择压力通常越强。'),
+    'paper_elites': ('论文式GA精英数', '上一代最好的这些个体原样进入下一代。',
+                     '默认2，论文8；至少1且最多种群规模减2。其他位置由交叉和变异填充。'),
+    'paper_mutation_start': ('论文式GA起始变异概率', '每个允许像素独立翻转的概率，从此值随代数线性递减。',
+                             '三种起点共用变异设置，默认 0.1。数值越小，越容易保留已有结构。'),
+    'paper_mutation_end': ('论文式GA最终变异概率', '最后一计划代的逐像素翻转概率。',
+                           '默认0，与论文一致；不得高于起始概率。'),
+    'paper_initial_density': ('初始金属概率下限', '每张随机图先在上下限之间均匀抽一个概率，再逐格独立抽取金属。',
+                              '0.4 表示 40%。下限越高，稀疏图越少。拓扑不合格会重抽。'),
+    'paper_density_max': ('初始金属概率上限', '上限越高，越容易产生密集图和直通路径。',
+                          '0.7 表示 70%。上下限相同即固定概率，实际金属占比可波动，后续代不受限。'),
+    'protect_other_metrics': ('单项优化保护其他指标', '勾选后，其他电气指标的最差值不可差于本轮起始版图；综合模式不使用此开关。',
+                              '通带单项保留原保护。优化阻带S21时保护通带S11/S21及阻带最低S11；优化阻带S11时保护通带S11/S21及阻带最高S21。以起点最差值为固定底线，不要求先达标，不保证逐频点不变差。'),
+    'dc_path_policy': ('两端直通约束', '每轮独立选择必须直通、禁止直通或两者均可，含BV版图同样适用。',
+                       '按类型默认：低通必须直通，无 BV 带通禁止直通，含 BV 带通、高通及多通带不限。显式选择可覆盖任何类型；起点和所有候选均遵守。禁止直通仍允许射频耦合传输，两端必须接触设计区。'),
+    'scoring_mode': ('评分模式', '综合指标、单独优化通带/阻带的S11、S21，或带通低侧阻带S21探索。',
+                     '通带S11降低最高值，通带S21提高最低值；阻带S21降低最高泄漏；阻带S11提高最低反射至更接近0 dB。覆盖所有对应频段，孤岛罚分保留；可保护其他指标。'),
     'map_bins': ('多样性地图每轴格数', '按金属占比和上下分布跨度分组，每组保留原评分最好的版图。',
                  '默认6×6，最多36张。格数越多可保留更多结构，也需要更多试算填充；只对MAP-Elites生效，普通种群上限不控制此地图。'),
     'restart_batches': ('回退最大重试批数', '一批扰动全被拒绝后，换操作或缩小改动继续尝试的批数。',
@@ -27,8 +83,8 @@ PARAMETER_HELP = {
                            '默认5。调大更费试算预算；不足剩余预算时只试算剩余次数。扰动允许暂时变差。'),
     'genetic_external_seeds': ('加入其他初始版图', '是否允许遗传阶段加入项目预设的其他起点作父代。',
                                '默认关闭：只从你选定的版图逐步产生变异。打开后，其他起点若评分更好，可能被直接选成当前最佳，形状会明显跳变。'),
-    'kind': ('目标类型', '低通让低频通过，带通只让中间一段通过，高通让高频通过。',
-             '切换类型会加载示例指标。仅带通禁止输入输出之间的连续金属直通路径，通过耦合传输；低通和高通保留两端连通约束。'),
+    'kind': ('目标类型', '低通让低频通过，带通让一段频率通过，高通让高频通过，多通带让多段频率分别通过。',
+             '切换类型会加载示例指标。直通约束按本轮选项执行；按类型默认时低通必须直通，无 BV 带通禁止直通，含 BV 带通、高通及多通带不限。'),
     'start': ('频率范围下限', '本轮设计要求从多低的频率开始检查，不是电路尺寸。',
               '调低会增加需要照顾的低频范围；调高会不再约束被移出范围的低频。当前不能设为 0 GHz。'),
     'end': ('频率范围上限', '本轮设计要求检查到多高的频率。',
@@ -59,8 +115,8 @@ PARAMETER_HELP = {
                     '调大可减少来回反复，也可能挡住有用改动；调小更灵活但易兜圈。单位是接受步，不是所有试算次数；刷新历史最佳可提前解禁。'),
     'escape_steps': ('跳出接受步预算', '禁忌或退火阶段累计最多接受多少步探索改动。',
                      '调大允许多绕几步，调小更保守；设 0 不进入该跳出阶段。这不是遗传预算，只有禁忌或退火会使用。'),
-    'island_weight': ('每个浮置岛罚分', '未接到馈电网络的多格金属岛，每个给总分增加多少。',
-                      '调大更倾向减少岛的数量；调小容许保留更多岛。设 0 只取消罚分，不取消单格孤岛禁令，也不自动删除金属。'),
+    'island_weight': ('每个浮置岛罚分', '未接到馈电网络的金属岛（包括单格），每个给总分增加多少。',
+                      '调大更倾向减少岛的数量；调小容许保留更多岛。设0取消罚分。单格和多格孤岛均允许，不自动删除金属。'),
     'max_excursion': ('最大允许变差', '禁忌、退火及回退探索时，候选相对历史最佳允许差多少评分单位。',
                       '调大敢走更差的中间状态，调小更保守。单位是当前评分，不是 dB，也不是允许放宽多少电气指标；低频达标锁仍然生效。'),
     'temperature': ('退火初温', '退火开始时接受暂时变差候选的意愿。',
@@ -70,22 +126,38 @@ PARAMETER_HELP = {
 }
 
 
-def describe_target(t):
-    kind = dict(lowpass='低通', bandpass='带通', highpass='高通')[t.kind]
+def describe_target(t, policy='auto', *, has_bv=False):
+    kind = dict(lowpass='低通', bandpass='带通', highpass='高通', multiband='多通带')[t.kind]
     band = lambda b: f'{b[0]:g}–{b[1]:g}'
     stop = ' / '.join(band(b) for b in t.stopbands)
-    return (f'{kind} · 通带 {band(t.passband)} GHz · 阻带 {stop} GHz · '
+    passed = ' / '.join(band(b) for b in t.pass_intervals)
+    return (f'{kind} · 通带 {passed} GHz · 阻带 {stop} GHz · '
             f'通带 S11≤{t.pass_s11_max_db:g} / S21≥{t.pass_s21_min_db:g} dB · '
             f'阻带 S21≤{t.stop_s21_max_db:g} dB · '
-            + ('拓扑：两端无金属直通路径' if t.kind == 'bandpass' else '拓扑：两端金属连通'))
+            + '拓扑：' + PATH_POLICIES[path_policy(t, policy, has_bv=has_bv)]
+            + (' · 0 GHz仅目标边界，不计算直流' if t.span[0] == 0 else ''))
+
+
+def parse_intervals(text):
+    """Read explicit GHz intervals; do not silently reorder overlapping targets."""
+    result = []
+    for value in re.split(r'[;；,\n]+', text.strip()):
+        match = re.fullmatch(r'\s*(\d+(?:\.\d*)?|\.\d+)\s*[-–~]\s*(\d+(?:\.\d*)?|\.\d+)\s*', value)
+        if match is None:
+            raise ValueError('频段请按0-2.4;7-8填写，使用分号分隔，单位GHz')
+        result.append(tuple(map(float, match.groups())))
+    return tuple(result)
 
 
 class TargetEditor(QDialog):
-    def __init__(self, config, parent=None, *, frequencies=None):
+    def __init__(self, config, parent=None, *, frequencies=None, preset_root=None,
+                 structure=PLANAR, connected=None):
         super().__init__(parent)
+        self.structure = structure
+        self.connected = connected
+        self.preset_root = preset_root
         self._sample_target = config.target
-        self._frequencies = tuple(frequencies) if frequencies is not None else tuple(
-            sorted(set((.5, *range(1, 21), *config.target.endpoints))))
+        self._frequencies = tuple(frequencies) if frequencies is not None else config.target.sample_plan()
         self.setWindowTitle('滤波目标与算法参数')
         self.resize(1030, 620)
         layout = QVBoxLayout(self)
@@ -106,14 +178,19 @@ class TargetEditor(QDialog):
         form = QFormLayout(bands)
         columns.addWidget(bands)
         self.kind = QComboBox()
-        for key, name in (('lowpass', '低通'), ('bandpass', '带通'), ('highpass', '高通')):
+        for key, name in (('lowpass', '低通'), ('bandpass', '带通'), ('highpass', '高通'), ('multiband', '多通带')):
             self.kind.addItem(name, key)
         form.addRow('目标类型', self.kind)
+        self.multi_pass = QLineEdit('0-2.4;7-8')
+        self.multi_stop = QLineEdit('3.4-6;9-20')
+        for label, widget in (('多通带 / GHz', self.multi_pass), ('多通带阻带 / GHz', self.multi_stop)):
+            widget.textChanged.connect(self._validate)
+            form.addRow(label, widget)
         self.boxes = {}
         for name, label, lo, hi in (
-                ('start', '频率范围下限 / GHz', .001, 19.999),
+                ('start', '频率范围下限 / GHz', 0, 19.999),
                 ('end', '频率范围上限 / GHz', .002, 20),
-                ('pass_low', '通带下限 / GHz', .001, 20),
+                ('pass_low', '通带下限 / GHz', 0, 20),
                 ('pass_high', '通带上限 / GHz', .001, 20),
                 ('width_low', '低频侧过渡带宽 / GHz', .001, 20),
                 ('width_high', '高频侧过渡带宽 / GHz', .001, 20),
@@ -136,7 +213,31 @@ class TargetEditor(QDialog):
         layout.addWidget(self.sampling)
         group = QGroupBox('算法参数')
         fields = QFormLayout(group)
-        columns.addWidget(group)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setMinimumWidth(320)
+        scroll.setWidget(group)
+        columns.addWidget(scroll)
+        self.scoring = QComboBox()
+        for key, label in SCORING_MODES.items():
+            self.scoring.addItem(label, key)
+        self.scoring.setCurrentIndex(self.scoring.findData(config.scoring_mode))
+        fields.addRow('评分模式', self.scoring)
+        self.protect = QCheckBox('其他指标不差于本轮起点')
+        self.protect.setChecked(config.protect_other_metrics)
+        self.protect.setEnabled(config.scoring_mode != 'all')
+        self.scoring.currentIndexChanged.connect(lambda: self.protect.setEnabled(self.scoring.currentData() != 'all'))
+        self.scoring.currentIndexChanged.connect(self._validate)
+        fields.addRow('单项优化保护', self.protect)
+        self.bounded = QCheckBox('允许候选有限退让，最佳仍严格保护')
+        self.bounded.setChecked(config.bounded_exploration)
+        fields.addRow('低侧零点探索', self.bounded)
+        self.connection = QComboBox()
+        for key, label in PATH_POLICIES.items():
+            self.connection.addItem(label, key)
+        self.connection.setCurrentIndex(self.connection.findData(config.dc_path_policy))
+        self.connection.currentIndexChanged.connect(self._validate)
+        fields.addRow('两端直通约束', self.connection)
         self.selection = QComboBox()
         self.selection.addItem('NSGA-II 多目标', 'nsga2')
         self.selection.addItem('普通遗传', 'scalar')
@@ -144,6 +245,22 @@ class TargetEditor(QDialog):
         self.selection.setCurrentIndex(self.selection.findData(config.genetic_selection))
         fields.addRow('接力遗传选择', self.selection)
         self.params = {}
+        self.dbs = config.enhancement in DBS_METHODS
+        if self.dbs:
+            workers = QSpinBox()
+            workers.setRange(1, 64)
+            workers.setValue(config.dbs_workers)
+            self.params['dbs_workers'] = workers
+            fields.addRow('DBS · 频点线程数', workers)
+        for key, name in (('explore_pass_s21_db', '通带S21最多下降 / dB'),
+                          ('explore_pass_s11_db', '通带S11最多升高 / dB'),
+                          ('explore_upper_stop_db', '高侧S21最多升高 / dB')):
+            box = QDoubleSpinBox()
+            box.setRange(0, 30)
+            box.setDecimals(2)
+            box.setValue(getattr(config, key))
+            self.params[key] = box
+            fields.addRow(name, box)
         self.external_seeds = QCheckBox('允许加入项目预设起点')
         self.external_seeds.setChecked(config.genetic_external_seeds)
         fields.addRow('遗传父代来源', self.external_seeds)
@@ -162,19 +279,81 @@ class TargetEditor(QDialog):
             box.setValue(getattr(config, key))
             self.params[key] = box
             fields.addRow(name, box)
-        for key in ('restart_patience', 'restart_candidates'):
+        for key, name, minimum in (('paper_workers', '论文GA · 候选进程', 1),
+                                    ('paper_population', '论文GA · 种群数', 4),
+                                    ('paper_generations', '论文GA · 代数', 1),
+                                    ('paper_tournament', '论文GA · 锦标赛规模', 2),
+                                    ('paper_elites', '论文GA · 精英数', 1)):
+            box = QSpinBox()
+            box.setRange(minimum, 61 if key == 'paper_workers' else 16384)
+            box.setValue(getattr(config, key))
+            box.setEnabled(config.enhancement == 'paper_ga' and (key != 'paper_workers' or structure == PLANAR))
+            self.params[key] = box
+            fields.addRow(name, box)
+        for key in ('restart_patience', 'restart_candidates', 'restart_batches'):
             self.params[key].setEnabled(self.restarts.isChecked())
             self.restarts.toggled.connect(self.params[key].setEnabled)
         for key, name in (('island_weight', '每个浮置岛罚分'), ('max_excursion', '最大允许变差'),
-                          ('temperature', '退火初温'), ('cooling', '退火冷却比例')):
+                          ('temperature', '退火初温'), ('cooling', '退火冷却比例'),
+                          ('paper_mutation_start', '论文GA · 起始变异率'),
+                          ('paper_mutation_end', '论文GA · 最终变异率'),
+                          ('paper_initial_density', '论文GA · 金属概率下限'),
+                          ('paper_density_max', '论文GA · 金属概率上限')):
             box = QDoubleSpinBox()
             box.setDecimals(4)
-            box.setRange(.0001 if key in ('temperature', 'cooling') else 0, 1 if key == 'cooling' else 1000)
-            box.setValue(getattr(config, key))
+            box.setRange(.0001 if key in ('temperature', 'cooling', 'paper_initial_density') else 0,
+                         1 if key == 'cooling' or key.startswith('paper_') else 1000)
+            value = getattr(config, key)
+            box.setValue(config.paper_initial_density if value is None else value)
             self.params[key] = box
             fields.addRow(name, box)
-        note = QLabel('仅设置目标和搜索参数，不改材料、端口或 PNGF 表。\n'
-                      '带通同时约束两侧阻带；过渡带不评分。')
+            if key.startswith('paper_'):
+                density = key in ('paper_initial_density', 'paper_density_max')
+                box.setEnabled(config.enhancement == 'paper_ga' or (self.dbs and density and config.dbs_random_start))
+                if self.dbs and density:
+                    fields.labelForField(box).setText(name.replace('论文GA', '随机起点'))
+        local = structure.local_search(config.tune_lc)
+        method = config.enhancement
+        relay = not local and method in LOCAL_METHODS and config.genetic_on_stall
+        genetic = relay or (not local and method in ('genetic', 'nsga2', 'map_elites'))
+        self.selection.setEnabled(relay)
+        self.external_seeds.setEnabled(not structure.resonators and (genetic or (method == 'paper_ga' and not (config.paper_random_start or config.paper_inherit))))
+        self.restarts.setEnabled(not local and method not in ('paper_ga', *DBS_METHODS))
+        if not self.restarts.isEnabled():
+            self.restarts.setChecked(False)
+        self.connection.setEnabled(not structure.connected_only)
+        self.params['genetic_patience'].setEnabled(relay)
+        for key in ('genetic_population', 'genetic_trials', 'refinement_trials'):
+            self.params[key].setEnabled(genetic)
+
+        def update_bins():
+            self.params['map_bins'].setEnabled(method == 'map_elites' or
+                                                (relay and self.selection.currentData() == 'map_elites'))
+        self.selection.currentIndexChanged.connect(update_bins)
+        update_bins()
+        self.params['tabu_tenure'].setEnabled(method == 'tabu')
+        for key in ('escape_steps', 'max_excursion'):
+            self.params[key].setEnabled(method in ('tabu', 'anneal'))
+        for key in ('temperature', 'cooling'):
+            self.params[key].setEnabled(method == 'anneal')
+        if structure.resonators:
+            self.external_seeds.setChecked(False)
+            self.import_preset.setEnabled(False)
+            bands.setEnabled(False)
+            self.sampling.setReadOnly(True)
+            self.sampling.setEnabled(False)
+            self.preset_status.setText(f'{structure.label}使用固定带通目标和 {len(self._frequencies)} 个采样点。'
+                                       '灰色选项不适用于当前结构或算法。')
+        note = QLabel('支持贪心、禁忌、退火和固定支路 DBS。' if local else
+                      '论文式 GA 单独使用专属参数，按繁殖代数结束，试算次数不限。')
+        if self.dbs:
+            note.setText('DBS 每次只接受严格改善，随后重新随机扫描。安全上限为 0 时运行至收敛。镜像组触及锁定区时整组跳过。')
+        if method == 'dbs_two_stage':
+            note.setText('上下对称搜索收敛后沿用最优版继续单像素 DBS。不满足对称条件时直接单像素。两阶段共用安全上限，0 表示不限。')
+        if method == 'adaptive':
+            scroll.hide()
+            self.setWindowTitle('设计目标与采样')
+            note.setText('普通及 BV 版从所设频点起步，自动补算最多 6 点。谐振器使用固定表。直通与保护在主窗口设置。')
         note.setWordWrap(True)
         layout.addWidget(note)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -190,7 +369,12 @@ class TargetEditor(QDialog):
         help_layout.addWidget(self.help)
         columns.addWidget(help_group)
         self.help_keys = {}
-        for key, widget in dict(kind=self.kind, genetic_external_seeds=self.external_seeds,
+        for key, widget in dict(kind=self.kind, multi_pass=self.multi_pass, multi_stop=self.multi_stop,
+                                genetic_external_seeds=self.external_seeds,
+                                scoring_mode=self.scoring,
+                                protect_other_metrics=self.protect,
+                                bounded_exploration=self.bounded,
+                                dc_path_policy=self.connection,
                                 genetic_selection=self.selection,
                                 restart_enabled=self.restarts,
                                 **self.boxes, **self.params).items():
@@ -200,7 +384,7 @@ class TargetEditor(QDialog):
             widget.setToolTipDuration(30000)
             widget.setAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips)
             widget.installEventFilter(self)
-            parent_form = form if key == 'kind' or key in self.boxes else fields
+            parent_form = form if key in ('kind', 'multi_pass', 'multi_stop') or key in self.boxes else fields
             text_label = parent_form.labelForField(widget)
             if text_label is not None:
                 self.help_keys[text_label] = key
@@ -208,6 +392,8 @@ class TargetEditor(QDialog):
                 text_label.setToolTipDuration(30000)
                 text_label.installEventFilter(self)
         self.show_help('kind')
+        for key in ('paper_initial_density', 'paper_density_max'):
+            self.params[key].valueChanged.connect(self._validate)
         self.kind.currentIndexChanged.connect(self._preset)
         self._loading = True
         self.set_target(config.target)
@@ -227,6 +413,9 @@ class TargetEditor(QDialog):
     def set_target(self, target):
         self._loading = True
         self.kind.setCurrentIndex(self.kind.findData(target.kind))
+        format_bands = lambda bands: ';'.join(f'{a:g}-{b:g}' for a, b in bands)
+        self.multi_pass.setText(format_bands(target.pass_intervals))
+        self.multi_stop.setText(format_bands(target.stopbands))
         a, b = target.span
         lo, hi = target.passband
         widths = [e-s for s, e in target.transitions]
@@ -242,12 +431,14 @@ class TargetEditor(QDialog):
         from desktop.session import parse_frequencies
         if self.target() != self._sample_target:
             a, b = self.target().span
-            values = sorted(set((*self.target().endpoints, *(f for f in (.5, *range(1, 21)) if a <= f <= b))))
+            values = self.target().sample_plan()
             self.sampling.setText(', '.join(f'{f:g}' for f in values))
             self._sample_target = self.target()
         return parse_frequencies(self.sampling.text(), self.target())
 
     def import_file(self, path):
+        if self.structure.resonators:
+            raise ValueError('当前谐振结构使用固定目标，不能替换。')
         t = presets.load_preset(path)
         # Validate before changing widgets; algorithm controls are untouched.
         widths = [b-a for a, b in t.transitions]
@@ -255,19 +446,21 @@ class TargetEditor(QDialog):
                       width_low=widths[0], width_high=widths[-1], s11=t.pass_s11_max_db,
                       pass21=t.pass_s21_min_db, stop21=t.stop_s21_max_db)
         for key, value in values.items():
+            if t.kind == 'multiband' and key in ('start', 'end', 'pass_low', 'pass_high', 'width_low', 'width_high'):
+                continue
             box = self.boxes[key]
             if not box.minimum() <= value <= box.maximum() or abs(value-round(value, box.decimals())) > 1e-9:
                 raise ValueError(f'预设目标 {key} 超出当前编辑器的范围或精度')
-        frequencies = self.frequencies()
-        a, b = t.span
-        frequencies = sorted(set((*t.endpoints, *(f for f in frequencies if a <= f <= b))))
+        from desktop.initial_target import align_frequencies
+        # Import must also work while the currently edited bands are invalid.
+        frequencies, _ = align_frequencies(self.sampling.text(), t)
         self.set_target(t)
         self._sample_target = t
         self.sampling.setText(', '.join(str(float(f)) for f in frequencies))
         self.preset_status.setText(f'已导入设计目标：{Path(path).name}\n算法、预算、种子及回退/遗传参数未导入；沿用当前采样并补齐频带边界。')
 
     def _import_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, '导入设计目标', str(presets.PRESET_ROOT), '设计目标 (*.json)')
+        path, _ = QFileDialog.getOpenFileName(self, '导入设计目标', str(self.preset_root or presets.PRESET_ROOT), '设计目标 (*.json)')
         if path:
             try:
                 self.import_file(path)
@@ -276,7 +469,7 @@ class TargetEditor(QDialog):
 
     def _save_file(self):
         try:
-            path = presets.save_preset(self.target())
+            path = presets.save_preset(self.target(), self.preset_root)
             self.preset_status.setText(f'已保存：{path}')
         except (OSError, ValueError, TypeError) as exc:
             QMessageBox.warning(self, '无法保存预设', str(exc))
@@ -285,7 +478,9 @@ class TargetEditor(QDialog):
         if getattr(self, '_loading', True):
             return
         kind = self.kind.currentData()
-        preset = (FilterTarget() if kind == 'lowpass' else
+        preset = (FilterTarget('multiband', (0, 2.4), ((3.4, 6), (9, 20)),
+                               passbands=((0, 2.4), (7, 8))) if kind == 'multiband' else
+                  FilterTarget() if kind == 'lowpass' else
                   FilterTarget('highpass', (10, 20), ((.5, 8),)) if kind == 'highpass' else
                   FilterTarget('bandpass', (6, 10), ((.5, 4), (12, 20))))
         self.set_target(preset)
@@ -295,6 +490,10 @@ class TargetEditor(QDialog):
         a, b, lo, hi, wl, wh = (values[k] for k in ('start', 'end', 'pass_low', 'pass_high',
                                                     'width_low', 'width_high'))
         kind = self.kind.currentData()
+        if kind == 'multiband':
+            passed = parse_intervals(self.multi_pass.text())
+            return FilterTarget(kind, passed[0], parse_intervals(self.multi_stop.text()),
+                                values['s11'], values['pass21'], values['stop21'], passed)
         if kind == 'lowpass':
             pb, sb = (a, hi), ((hi+wh, b),)
         elif kind == 'highpass':
@@ -305,24 +504,48 @@ class TargetEditor(QDialog):
 
     def config(self, original):
         base = original
+        params = {key: box.value() for key, box in self.params.items()}
+        if original.paper_density_max is None and params['paper_density_max'] == params['paper_initial_density']:
+            params['paper_density_max'] = None
         keep_special = self.target() == FilterTarget()
-        return replace(base, target=self.target(), lowband_first=base.lowband_first if keep_special else False,
+        return replace(base, target=self.target(), scoring_mode=self.scoring.currentData(),
+                       protect_other_metrics=self.protect.isChecked(),
+                       bounded_exploration=self.bounded.isChecked() and self.scoring.currentData() == 'lower_stop_s21',
+                       dc_path_policy=self.connection.currentData(),
                        matching_focus=base.matching_focus if keep_special else False,
                        genetic_external_seeds=self.external_seeds.isChecked(),
                        restart_enabled=self.restarts.isChecked(),
                        genetic_selection=self.selection.currentData(),
-                       **{key: box.value() for key, box in self.params.items()})
+                       **params)
 
     def _validate(self, *_):
         if getattr(self, '_loading', True):
             return
         kind = self.kind.currentData()
+        set_path_choices(self.connection, kind, self.connected, self.structure)
+        lower = self.scoring.findData('lower_stop_s21')
+        self.scoring.model().item(lower).setEnabled(kind == 'bandpass')
+        if kind != 'bandpass' and self.scoring.currentIndex() == lower:
+            self.scoring.setCurrentIndex(self.scoring.findData('all'))
+        exploring = not self.dbs and kind == 'bandpass' and self.scoring.currentData() == 'lower_stop_s21'
+        self.bounded.setEnabled(exploring)
+        for key in ('explore_pass_s21_db', 'explore_pass_s11_db', 'explore_upper_stop_db'):
+            self.params[key].setEnabled(exploring)
+        multi = kind == 'multiband'
+        self.multi_pass.setEnabled(multi)
+        self.multi_stop.setEnabled(multi)
+        for key in ('start', 'end'):
+            self.boxes[key].setEnabled(not multi)
         for key, enabled in (('pass_low', kind != 'lowpass'), ('pass_high', kind != 'highpass'),
                               ('width_low', kind != 'lowpass'), ('width_high', kind != 'highpass')):
-            self.boxes[key].setEnabled(enabled)
+            self.boxes[key].setEnabled(enabled and not multi)
         try:
             target = self.target()
-            text = describe_target(target) + '\n过渡带宽：' + ' / '.join(
+            if not 0 < self.params['paper_initial_density'].value() <= self.params['paper_density_max'].value() < 1:
+                raise ValueError('初始金属概率须满足 0 < 下限 ≤ 上限 < 1')
+            if self.scoring.currentData() == 'lower_stop_s21' and target.kind != 'bandpass':
+                raise ValueError('低侧零点探索仅适用于带通；请切换评分模式或目标类型')
+            text = describe_target(target, self.connection.currentData(), has_bv=self.structure != PLANAR) + '\n过渡带宽：' + ' / '.join(
                 f'{b-a:g} GHz' for a, b in target.transitions)
             good = True
         except ValueError as exc:

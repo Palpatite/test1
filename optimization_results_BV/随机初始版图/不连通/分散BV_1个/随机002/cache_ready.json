@@ -1,0 +1,62 @@
+{
+  "status": "ready",
+  "source_grid": "E:\\Project\\Vscode project\\test1\\optimization_results_BV\\随机初始版图\\不连通\\分散BV_1个\\随机002\\随机002.json",
+  "table": "E:\\Project\\Vscode project\\test1\\output\\multi_bv_pngf_50um_1bv_b80e367acd7d",
+  "identity": "b80e367acd7d747f68216489d4c079369365bb118e1a4114234fd9d326befc8e",
+  "via_count": 1,
+  "model_settings": {
+    "kind": "positioned_stadium_bv",
+    "via_dimensions": {
+      "radius_um": 15.0,
+      "straight_um": 30.0,
+      "axis": "y",
+      "contact_x_um": 72.0,
+      "contact_y_um": 102.0
+    },
+    "centres_mm": [
+      [
+        7.275,
+        -0.34999999999999987
+      ]
+    ],
+    "via_count": 1,
+    "features": [
+      "backside_via",
+      "non_grid_M1_contact",
+      "positioned_bv_layout"
+    ],
+    "conductivity_S_m": 41000000.0,
+    "pdk_source_files": {
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\HiWafer_NPA2530.subst": "0b6021f36009c37cdf90c629a84304b4e9f2572947a6e1e05ea91d1d437cfb07",
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\materials.matdb": "7c18ed2ff7f3341db14a1aa424456e6d8d94ab2b5edd62d071d2de1ee29122ca"
+    },
+    "formulation": "test1 position-specific multi-BV quasi-static PEEC v1",
+    "ground_policy": "allow_signal_ground",
+    "ads_validated": false,
+    "extrusion": "constant_cross_section_ADS_via_layer"
+  },
+  "table_bytes": 610970096,
+  "verification": {
+    "validated": true,
+    "model_identity": "b80e367acd7d747f68216489d4c079369365bb118e1a4114234fd9d326befc8e",
+    "sparse_mask_frequencies_ghz": [
+      0.5,
+      8.5,
+      20
+    ],
+    "actual_seed_frequency_ghz": 8.5,
+    "direct_max_complex_s_error": 2.4655827922776107e-09,
+    "low_rank_direct_error": 2.4367553865375805e-09,
+    "actual_seed_max_complex_s_error": 5.668442417411899e-08,
+    "max_singular_value": 0.9789051651291253,
+    "reciprocity_error": 3.3422138886441676e-16,
+    "mesh_subdivision": 1,
+    "ads_validated": false,
+    "full_3d_validated": false,
+    "source_grid": "E:\\Project\\Vscode project\\test1\\optimization_results_BV\\随机初始版图\\连通\\分散BV_1个\\随机002\\随机002.json",
+    "source_grid_sha256": "552981a4a3b7d62395e7e459126ff8e9f2714ed4f880c57da1542aa5c1b7b3cd"
+  },
+  "note": "Existing position-specific cache reused; new disconnected mask not simulated",
+  "source_cache_ready": "E:\\Project\\Vscode project\\test1\\optimization_results_BV\\随机初始版图\\连通\\分散BV_1个\\随机002\\cache_ready.json",
+  "initial_mask_simulated": false
+}

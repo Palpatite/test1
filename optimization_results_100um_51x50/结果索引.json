@@ -1,0 +1,19 @@
+{
+  "schema": "test1.run-layout/v3",
+  "runs": [
+    {
+      "time": "2026-12-15_19-40-52",
+      "target": "7.125-8.4GHz带通",
+      "method": "自适应NSGAII_极小极大_精修",
+      "evaluations": 0,
+      "budget": 3000,
+      "planned_generations": null,
+      "source": "随机初始版图_001",
+      "source_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\随机初始版图\\不连通\\随机002\\随机002.json",
+      "status": "未完成或异常",
+      "directory": "2026-12-15_19-40-52\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算0_预算3000_未完成\\随机初始版图_001__6891c192",
+      "dimensions": "51×50 / 100μm",
+      "run_id": "20261215-194052-6891c192"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ from scipy.ndimage import label
 
 from geometry.mom_layout import build_layout
 from geometry.pixel_design import ROOT, export, load_geometry, geometry_tag
+from geometry.seed_files import compact_seed_files
 from optimization.pixel_topology import PixelTopology
 
 
@@ -108,7 +109,7 @@ def make_distributed_seed(layout, seed, bent=False):
 
 
 def make_independent_seed(layout, seed, density=.58, max_attempts=512, require_connected=True):
-    """Keep every drawn metal pixel; grow isolated singletons without removing metal."""
+    """Keep the independent draw, including floating single-pixel islands."""
     if not 0 < density < 1 or max_attempts < 1:
         raise ValueError('Expected a density in (0, 1) and a positive draw limit')
     topology = PixelTopology.from_layout(layout, require_connected)
@@ -119,18 +120,8 @@ def make_independent_seed(layout, seed, density=.58, max_attempts=512, require_c
         flat = labels.ravel()
         common = (set(flat[list(topology.left)]) & set(flat[list(topology.right)])) - {0}
         attached = all(set(flat[list(side)]) - {0} for side in (topology.left, topology.right))
-        if bool(common) == require_connected and attached:
+        if (require_connected is None or bool(common) == require_connected) and attached:
             mask = drawn.copy()
-            anchored = set(flat[list(topology.left + topology.right)]) - {0}
-            sizes = np.bincount(flat)
-            singles = [int(i) for i in np.flatnonzero((flat != 0) & (sizes[flat] == 1))
-                       if flat[i] not in anchored]
-            for i in rng.permutation(singles):
-                y, x = divmod(int(i), layout.shape[1])
-                neighbors = [(r, c) for r, c in ((y-1, x), (y+1, x), (y, x-1), (y, x+1))
-                             if 0 <= r < layout.shape[0] and 0 <= c < layout.shape[1]]
-                if not any(mask[p] for p in neighbors):
-                    mask[neighbors[int(rng.integers(len(neighbors)))]] = True
             result = topology.inspect(mask)
             if result.valid:
                 return mask, result, attempt, int(drawn.sum())
@@ -138,19 +129,23 @@ def make_independent_seed(layout, seed, density=.58, max_attempts=512, require_c
 
 
 def generate(g, seed, out, distributed=False, bent=False, independent=False, density=.58,
-             bandpass=False):
+             bandpass=False, *, require_connected=True, unrestricted=False):
     from simulation.mom_comparison import drawing_rectangles
     from simulation.plot_mom_comparison import plot_layout
 
     layout = build_layout(g)
-    if bandpass and (not independent or distributed):
-        raise ValueError('Bandpass seeds require independent random draws')
+    requirement = None if bandpass or unrestricted else require_connected
+    if requirement is False and not independent:
+        raise ValueError('Explicitly disconnected seeds require independent random draws')
     draw = original_pixels = None
     if independent:
         mask, result, draw, original_pixels = make_independent_seed(
-            layout, seed, density, require_connected=not bandpass)
+            layout, seed, density, require_connected=requirement)
     else:
         mask, result = make_distributed_seed(layout, seed, bent=bent) if distributed else make_seed(layout, seed)
+        if requirement is None:
+            from dataclasses import replace
+            result = replace(result, require_connected=None)
     rows, cols = layout.shape
     third = rows//3
     out.mkdir(parents=True, exist_ok=False)
@@ -163,7 +158,8 @@ def generate(g, seed, out, distributed=False, bent=False, independent=False, den
              for band in np.array_split(mask, 5, axis=0)[::-1]]
     report = dict(seed=seed, grid_columns_rows=[cols, rows], metal_pixels=int(mask.sum()),
                   pixel_size_um=g['pixel_size']*1000,
-                  dc_path_policy='disconnected' if bandpass else 'connected',
+                  dc_path_policy=('unrestricted' if requirement is None else
+                                  'connected' if requirement else 'disconnected'),
                   upper_third_pixels=int(mask[-third:].sum()), lower_third_pixels=int(mask[:third].sum()),
                   middle_pixels=int(mask[third:-third].sum()), topology=dict(asdict(result), valid=result.valid),
                   profile=('independent random' if independent else 'distributed bent' if bent
@@ -176,6 +172,7 @@ def generate(g, seed, out, distributed=False, bent=False, independent=False, den
                   regions_with_at_least_four=sum(n >= 4 for band in zones for n in band),
                   simulated=False, optimized=False)
     (out/'summary.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    compact_seed_files(out)
     return report
 
 
@@ -187,17 +184,22 @@ if __name__ == '__main__':
     parser.add_argument('--bent', action='store_true', help='Use a bent feed path with distributed seeds')
     parser.add_argument('--independent', action='store_true', help='Draw cells independently on the whole grid')
     parser.add_argument('--density', type=float, default=.58, help='Metal probability per draw for --independent')
-    parser.add_argument('--bandpass', action='store_true', help='Require disconnected feeds; use with --independent')
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument('--bandpass', action='store_true', help='Bandpass permits either feed connectivity')
+    policy.add_argument('--unrestricted', action='store_true', help='Do not constrain P1-P2 continuity')
+    policy.add_argument('--disconnected', action='store_true', help='Explicit disconnected library category; use --independent')
     args = parser.parse_args()
     if args.bent and not args.distributed:
         parser.error('--bent requires --distributed')
     if args.independent and args.distributed:
         parser.error('--independent and --distributed are separate seed methods')
-    if args.bandpass and not args.independent:
-        parser.error('--bandpass requires --independent')
+    if args.disconnected and not args.independent:
+        parser.error('--disconnected requires --independent')
     kind = ('independent_keep_islands' if args.independent else 'bent_distributed' if args.bent
             else 'distributed' if args.distributed else 'connected')
-    kind = 'bandpass_' + kind if args.bandpass else kind
+    kind = ('bandpass_' if args.bandpass else 'unrestricted_' if args.unrestricted else
+            'disconnected_' if args.disconnected else '') + kind
     path = args.output or ROOT/'output'/f'{geometry_tag()}_{kind}_seed_{args.seed}'
     print(json.dumps(generate(load_geometry(), args.seed, path, args.distributed, args.bent,
-                              args.independent, args.density, args.bandpass), indent=2))
+                              args.independent, args.density, args.bandpass,
+                              require_connected=not args.disconnected, unrestricted=args.unrestricted), indent=2))

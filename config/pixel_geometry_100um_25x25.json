@@ -1,0 +1,36 @@
+{
+  "experiment_id": "100um_25x25",
+  "units": "mm",
+  "pixel_size": 0.1,
+  "columns_x": 25,
+  "rows_y": 25,
+  "optimization_region": {
+    "x_min": 5.75,
+    "x_max": 8.25,
+    "y_min": -1.25,
+    "y_max": 1.25
+  },
+  "substrate": {
+    "material": "SiC",
+    "x_min": 0.0,
+    "x_max": 14.0,
+    "y_min": -5.0,
+    "y_max": 5.0,
+    "thickness": 0.1,
+    "relative_permittivity": 9.7,
+    "loss_tangent_reference": 0.001
+  },
+  "feed": {
+    "length": 0.0,
+    "width_nominal": 0.1,
+    "pad_size": 0.1,
+    "reference_impedance_ohm": 50.0,
+    "port_location": "pad_center"
+  },
+  "metal_layer": {
+    "name": "M1",
+    "thickness": 0.0004,
+    "conductivity": 41000000
+  },
+  "note": "Independent 25-row by 25-column experiment with 100um pixels. The 100um pads directly share an edge with the central boundary pixels, without extra feed connectors. Ports remain at pad centres; SiC/M1 physics and other profiles remain unchanged."
+}

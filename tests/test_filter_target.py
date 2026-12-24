@@ -41,27 +41,32 @@ def measurements(target):
 
 
 class FilterTargetTests(unittest.TestCase):
-    def test_only_bandpass_requires_disconnected_feed_networks(self):
+    def test_planar_bandpass_defaults_to_disconnected_highpass_allows_either(self):
         from dataclasses import replace
+        from optimization.pixel_topology import connection_requirement
         topology = PixelTopology((5, 5), (10,), (14,))
         mask = np.zeros((5, 5), bool)
         mask[2] = True
         self.assertTrue(topology.inspect(mask).valid)
-        bandpass = replace(topology, require_connected=False)
+        bandpass = replace(topology, require_connected=connection_requirement('bandpass'))
+        highpass = replace(topology, require_connected=connection_requirement('highpass'))
         self.assertFalse(bandpass.inspect(mask).valid)
+        self.assertTrue(highpass.inspect(mask).valid)
         mask[2, 2] = False
         self.assertTrue(bandpass.inspect(mask).valid)
+        self.assertTrue(highpass.inspect(mask).valid)
         self.assertFalse(topology.inspect(mask).valid)
         mask[2, :2] = False
         self.assertFalse(bandpass.inspect(mask).valid)  # Missing input contact.
         mask[2, :2] = True
         mask[0, 2] = True
-        self.assertFalse(bandpass.inspect(mask).valid)  # Floating singleton.
+        self.assertTrue(bandpass.inspect(mask).valid)  # Floating singletons are allowed.
+        self.assertEqual(bandpass.inspect(mask).singletons, 1)
         mask[0, 1] = True
         self.assertTrue(bandpass.inspect(mask).valid)
         self.assertEqual(bandpass.inspect(mask).floating_islands, 1)
 
-    def test_search_rejects_bandpass_dc_bridge_before_simulation(self):
+    def test_bridge_rejected_for_planar_bandpass_unless_overridden(self):
         topology = PixelTopology((5, 5), (10,), (14,))
         target = TARGETS[2]
         f, samples = measurements(target)
@@ -80,22 +85,42 @@ class FilterTargetTests(unittest.TestCase):
                 return s
 
             def propose_flip(self, *cell):
-                raise AssertionError('DC bridge must not reach the solver')
+                changed = self.mask.copy()
+                changed[cell] = not changed[cell]
+                return changed, self.current_result()
+
+            @staticmethod
+            def result(proposal):
+                return proposal[1]
+
+            def accept(self, proposal):
+                self.mask = proposal[0]
 
         cfg = SearchConfig(target=target, enhancement='none', evaluation_budget=2)
         oracle = Oracle()
         result = search(oracle, topology, f, cfg, cells=((2, 2),))
         self.assertEqual(result['evaluations'], 0)
         self.assertGreater(result['topology_rejections'], 0)
+        from dataclasses import replace
+        cfg = replace(cfg, dc_path_policy='unrestricted')
+        result = search(oracle, topology, f, cfg, cells=((2, 2),))
+        self.assertGreater(result['evaluations'], 0)
+        self.assertEqual(result['topology_rejections'], 0)
+        self.assertTrue(result['history'][0]['candidate']['connected'])
         self.assertFalse(result['best']['connected'])
         self.assertTrue(result['best']['valid'])
         np.testing.assert_array_equal(oracle.mask, mask)
-        for other in TARGETS[:2]:
+        for other in TARGETS[:1]:
             with self.assertRaisesRegex(ValueError, '必须共边连通'):
                 search(Oracle(), topology, f, SearchConfig(target=other))
         oracle.mask[2, 2] = True
-        with self.assertRaisesRegex(ValueError, '带通目标禁止'):
-            search(oracle, topology, f, cfg)
+        result = search(oracle, topology, f, cfg, cells=((2, 2),))
+        self.assertFalse(result['history'][0]['candidate']['connected'])
+        high = SearchConfig(target=TARGETS[1], enhancement='none', evaluation_budget=1)
+        f, samples = measurements(high.target)
+        result = search(Oracle(), topology, f, high, cells=((2, 2),))
+        self.assertEqual(result['topology_rejections'], 0)
+        self.assertTrue(result['history'][0]['candidate']['connected'])
 
     def test_random_bandpass_start_is_reproducible_and_retains_floating_metal(self):
         layout = build_layout(load_geometry())
@@ -109,6 +134,18 @@ class FilterTargetTests(unittest.TestCase):
             self.assertTrue(topology.ports_attached)
             self.assertGreater(topology.floating_islands, 0)
             self.assertGreaterEqual(mask.sum(), count)
+
+    def test_unrestricted_random_start_keeps_ports_and_singleton_rules(self):
+        layout = build_layout(load_geometry())
+        for seed in (41, 43):
+            mask, topology, _, count = make_independent_seed(layout, seed, require_connected=None)
+            other = make_independent_seed(layout, seed, require_connected=None)
+            np.testing.assert_array_equal(mask, other[0])
+            self.assertIsNone(topology.require_connected)
+            self.assertTrue(topology.valid)
+            self.assertTrue(topology.ports_attached)
+            self.assertGreater(topology.singletons, 0)
+            self.assertEqual(mask.sum(), count)
 
     def test_storage_target_categories_are_distinct_and_parameter_independent(self):
         names = [target_folder(t) for t in TARGETS]
@@ -150,8 +187,7 @@ class FilterTargetTests(unittest.TestCase):
                        dict(pass_s11_max_db=float('nan'))):
             with self.assertRaises(ValueError):
                 FilterTarget(**kwargs)
-        with self.assertRaises(ValueError):
-            SearchConfig(target=TARGETS[1], lowband_first=True)
+        self.assertFalse(SearchConfig(target=TARGETS[1], lowband_first=True).lowband_first)
         self.assertEqual(SearchConfig().target, FilterTarget())
 
     def test_bandpass_real_mom_search_persists_and_reloads_target(self):
@@ -167,7 +203,10 @@ class FilterTargetTests(unittest.TestCase):
             directory, summary = run_task(grid, tuple(f), config, RunControl(), lambda _: None,
                                           output_root=root/'runs', table=table, geometry=g,
                                           cells=((1, 1), (1, 3)))
-            self.assertEqual(directory.parent.name, target_folder(target))
+            from desktop.run_storage import target_name
+            from desktop.run_storage import target_description
+            name = target_name({'config': {'target': asdict(target)}})
+            self.assertEqual(directory.parents[3].name, name+'_'+target_description(target))
             target_file = json.loads((directory/'optimization_target.json').read_text(encoding='utf-8'))
             self.assertEqual(target_from(target_file['target']), target)
             self.assertFalse(target_file['inferred_default'])

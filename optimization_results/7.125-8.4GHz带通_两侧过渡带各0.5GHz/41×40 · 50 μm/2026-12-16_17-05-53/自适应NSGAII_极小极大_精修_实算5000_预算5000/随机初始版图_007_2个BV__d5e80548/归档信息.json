@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261216-170553-d5e80548",
+  "start": "2026-12-16_17-05-53",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "自适应NSGAII_极小极大_精修",
+  "candidate_budget": 5000,
+  "candidate_evaluations": 5000,
+  "accepted_moves": 243,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "evaluation_budget",
+  "initial_source": {
+    "kind": "random",
+    "number": 7,
+    "label": "随机初始版图_007_2个BV",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-11_18-55-09\\7.125-8.4GHz带通\\论文式_代际遗传_低侧零点探索_实算1897_预算2000\\随机初始版图_007_2个BV__19c14eaf\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各0.5GHz\\41×40 · 50 μm\\2026-12-11_18-55-09\\论文式_代际遗传_低侧零点探索_实算1897_预算2000\\随机初始版图_007_2个BV__19c14eaf\\最优版图及S参数\\best.npz",
+    "fingerprint": "851d592d64df6fcd0fecd82664c7d989b7715dcf2279a0649e087a2676b0d8fd",
+    "bv_count": 2
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-16_17-05-53\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算5000_预算5000\\随机初始版图_007_2个BV__d5e80548"
+}

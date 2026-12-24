@@ -1,0 +1,37 @@
+{
+  "stop_reason": "error",
+  "error": "[Errno 2] No such file or directory: 'E:\\\\Project\\\\Vscode project\\\\test1\\\\output\\\\mom_global_pngf_v2_pad_center_100um_direct_pad\\\\manifest.json'",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.625
+      ],
+      [
+        8.9,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "elapsed_seconds": 0.044204399979207665,
+  "evaluations": 0,
+  "accepted_moves": 0,
+  "best_updates": 0,
+  "topology_rejections": 0,
+  "restart_count": 0,
+  "completed": false,
+  "incomplete": true,
+  "discarded": false,
+  "completion_status": "error",
+  "best_available": false,
+  "best_checkpoint": null
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "test1.run-layout/v3",
+  "entries": [
+    {
+      "number": 1,
+      "fingerprint": "e3d0091fd68198c6bf4f4cd3de2966437855c4a0c39612310790a2f9fd47348e",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\50um_41x40_BV_seed_2026120109\\grid.json"
+    },
+    {
+      "number": 2,
+      "fingerprint": "390b51f5ceab276be0c753b8a5f2ea887e1d5fd9982f394270dabe3955ca232e",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_19-48-32\\7.125-8.4GHz带通\\贪心_禁忌_NSGAII接力_实算1000_预算1000\\随机初始版图_001__7e12d4e8\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 3,
+      "fingerprint": "e201105d9140ac9fdf0cce1a3ed5eaaab3851be897a34ad652f8f6c2b5e55c2c",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-01_21-53-54\\7.125-8.4GHz带通\\MAPElites_结构探索_实算3000_预算3000\\随机初始版图_002_1个BV__9a083202\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 4,
+      "fingerprint": "2554dd821cb7b5d2cead7f5d43b8865ce9574c3ba848cb49fa4248a91ab358f2",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\分散BV_2个\\41x40_BV2_随机001_seed2026130311\\grid.json"
+    },
+    {
+      "number": 5,
+      "fingerprint": "8b61ba2040041061129c78a4b8c84c33f37239c7df401ec5ef3cf390e7bb7624",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-02_21-27-24\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算3000_预算3000\\随机初始版图_004_2个BV__89047b8a\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 6,
+      "fingerprint": "413672e885a3701e7bbf021ea8d5a8ed59978f22c29f54ef39c4048f75688899",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-03_15-17-49\\7.125-8.4GHz带通\\MAPElites_结构探索_仅阻带S21_实算2000_预算2000\\随机初始版图_005_2个BV__21da5170\\最优版图及S参数\\best.npz"
+    },
+    {
+      "number": 7,
+      "fingerprint": "851d592d64df6fcd0fecd82664c7d989b7715dcf2279a0649e087a2676b0d8fd",
+      "first_recorded_path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\2026-12-03_21-40-05\\7.125-8.4GHz带通\\NSGAII_精修_实算4000_预算4000\\随机初始版图_006_2个BV__f19c47cd\\最优版图及S参数\\best.npz"
+    }
+  ]
+}

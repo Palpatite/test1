@@ -1,0 +1,42 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261224-150024-200ea303",
+  "start": "2026-12-24_15-00-24",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.125
+      ],
+      [
+        9.4,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "PNGF_DBS",
+  "candidate_budget": null,
+  "candidate_evaluations": 2502,
+  "accepted_moves": 0,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "converged",
+  "initial_source": {
+    "kind": "previous_run",
+    "label": "2026-12-23_16-25-08_PNGF_DBS_best",
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-23_16-25-08\\7.125-8.4GHz带通\\PNGF_DBS_实算2502_按收敛停止\\2026-12-22_17-15-31_PNGF_DBS_best__0673f51f\\最优版图及S参数\\best.npz",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各1GHz\\51×50 · 100 μm\\2026-12-23_16-25-08\\PNGF_DBS_实算2502_按收敛停止\\2026-12-22_17-15-31_PNGF_DBS_best__0673f51f\\最优版图及S参数\\best.npz",
+    "fingerprint": "9ba025ed5d411198b667af1325b7a40e5270218576802de5c4578dce8394029b",
+    "fingerprint_error": null
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-24_15-00-24\\7.125-8.4GHz带通\\PNGF_DBS_实算2502_按收敛停止\\2026-12-23_16-25-08_PNGF_DBS_best__200ea303"
+}

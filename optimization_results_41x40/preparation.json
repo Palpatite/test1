@@ -1,0 +1,528 @@
+{
+  "status": "prepared",
+  "optimization_started": false,
+  "geometry": {
+    "experiment_id": "41x40",
+    "units": "mm",
+    "pixel_size": 0.05,
+    "columns_x": 40,
+    "rows_y": 41,
+    "optimization_region": {
+      "x_min": 6.0,
+      "x_max": 8.0,
+      "y_min": -1.025,
+      "y_max": 1.025
+    },
+    "substrate": {
+      "material": "SiC",
+      "x_min": 0.0,
+      "x_max": 14.0,
+      "y_min": -5.0,
+      "y_max": 5.0,
+      "thickness": 0.1,
+      "relative_permittivity": 9.7,
+      "loss_tangent_reference": 0.001
+    },
+    "feed": {
+      "length": 0.05,
+      "width_nominal": 0.05,
+      "pad_size": 0.1,
+      "reference_impedance_ohm": 50.0,
+      "port_location": "pad_center"
+    },
+    "metal_layer": {
+      "name": "M1",
+      "thickness": 0.0004,
+      "conductivity": 41000000
+    },
+    "note": "Independent 41-row by 40-column experiment replacing 31x30; 50um pixels, unchanged SiC/M1 physics. Original 51x50 default remains available."
+  },
+  "geometry_file": "E:\\Project\\Vscode project\\test1\\config\\pixel_geometry_41x40.json",
+  "result_root": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40",
+  "pngf_table": "E:\\Project\\Vscode project\\test1\\output\\mom_global_pngf_v2_pad_center_50um_41x40",
+  "model_identity": "8f8548eb04064f84276ef6c5e2748b8c9c0a164fc437ef63b5d5c6265056eca9",
+  "table_bytes": 247067744,
+  "target_file": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\目标与算法参数\\带通_通8-9GHz_阻0.5-6.8及10.2-20GHz_S11-15_通S21-1.5_阻S21-20_b5f76c27edfa.json",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      8.0,
+      9.0
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.8
+      ],
+      [
+        10.2,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "port_positions_mm": [
+    [
+      5.9,
+      0.0
+    ],
+    [
+      8.1,
+      0.0
+    ]
+  ],
+  "baseline": "E:\\Project\\Vscode project\\test1\\output\\pixel_baseline_50um_41x40\\grid.json",
+  "seeds": [
+    {
+      "category": "连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\连通\\50um_41x40_seed_2026112801\\grid.json",
+      "seed": 2026112801,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 990,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "connected",
+      "upper_third_pixels": 301,
+      "lower_third_pixels": 323,
+      "middle_pixels": 366,
+      "topology": {
+        "connected": true,
+        "singletons": 0,
+        "floating_islands": 30,
+        "floating_pixels": 467,
+        "require_connected": true,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 5,
+      "drawn_metal_pixels": 961,
+      "added_to_fix_singletons": 29,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          41,
+          37,
+          39,
+          37,
+          35
+        ],
+        [
+          41,
+          35,
+          38,
+          38,
+          32
+        ],
+        [
+          38,
+          45,
+          35,
+          38,
+          44
+        ],
+        [
+          36,
+          38,
+          39,
+          40,
+          39
+        ],
+        [
+          46,
+          44,
+          41,
+          42,
+          52
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": false,
+      "optimized": false
+    },
+    {
+      "category": "连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\连通\\50um_41x40_seed_2026112802\\grid.json",
+      "seed": 2026112802,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 1000,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "connected",
+      "upper_third_pixels": 306,
+      "lower_third_pixels": 324,
+      "middle_pixels": 370,
+      "topology": {
+        "connected": true,
+        "singletons": 0,
+        "floating_islands": 23,
+        "floating_pixels": 270,
+        "require_connected": true,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 5,
+      "drawn_metal_pixels": 977,
+      "added_to_fix_singletons": 23,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          34,
+          39,
+          40,
+          43,
+          39
+        ],
+        [
+          33,
+          36,
+          37,
+          34,
+          38
+        ],
+        [
+          42,
+          43,
+          43,
+          44,
+          42
+        ],
+        [
+          41,
+          34,
+          30,
+          39,
+          46
+        ],
+        [
+          35,
+          45,
+          51,
+          47,
+          45
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": false,
+      "optimized": false
+    },
+    {
+      "category": "连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\连通\\50um_41x40_seed_2026112803\\grid.json",
+      "seed": 2026112803,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 988,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "connected",
+      "upper_third_pixels": 314,
+      "lower_third_pixels": 307,
+      "middle_pixels": 367,
+      "topology": {
+        "connected": true,
+        "singletons": 0,
+        "floating_islands": 33,
+        "floating_pixels": 320,
+        "require_connected": true,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 9,
+      "drawn_metal_pixels": 960,
+      "added_to_fix_singletons": 28,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          38,
+          37,
+          38,
+          37,
+          38
+        ],
+        [
+          39,
+          39,
+          40,
+          37,
+          37
+        ],
+        [
+          41,
+          40,
+          33,
+          46,
+          38
+        ],
+        [
+          38,
+          48,
+          40,
+          36,
+          37
+        ],
+        [
+          44,
+          40,
+          44,
+          40,
+          43
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": false,
+      "optimized": false
+    },
+    {
+      "category": "不连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112801\\grid.json",
+      "seed": 2026112801,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 997,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "disconnected",
+      "upper_third_pixels": 314,
+      "lower_third_pixels": 314,
+      "middle_pixels": 369,
+      "topology": {
+        "connected": false,
+        "singletons": 0,
+        "floating_islands": 37,
+        "floating_pixels": 894,
+        "require_connected": false,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 1,
+      "drawn_metal_pixels": 966,
+      "added_to_fix_singletons": 31,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          39,
+          39,
+          38,
+          37,
+          46
+        ],
+        [
+          39,
+          39,
+          37,
+          38,
+          35
+        ],
+        [
+          46,
+          32,
+          44,
+          41,
+          35
+        ],
+        [
+          41,
+          34,
+          36,
+          37,
+          39
+        ],
+        [
+          44,
+          46,
+          45,
+          44,
+          46
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": true,
+      "optimized": false,
+      "simulation_scope": "three-frequency model validation only",
+      "validation_frequencies_ghz": [
+        0.5,
+        8.0,
+        20.0
+      ]
+    },
+    {
+      "category": "不连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112802\\grid.json",
+      "seed": 2026112802,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 983,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "disconnected",
+      "upper_third_pixels": 308,
+      "lower_third_pixels": 294,
+      "middle_pixels": 381,
+      "topology": {
+        "connected": false,
+        "singletons": 0,
+        "floating_islands": 29,
+        "floating_pixels": 494,
+        "require_connected": false,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 1,
+      "drawn_metal_pixels": 950,
+      "added_to_fix_singletons": 33,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          38,
+          35,
+          41,
+          38,
+          36
+        ],
+        [
+          43,
+          44,
+          35,
+          36,
+          40
+        ],
+        [
+          41,
+          46,
+          31,
+          44,
+          39
+        ],
+        [
+          36,
+          42,
+          43,
+          36,
+          37
+        ],
+        [
+          39,
+          38,
+          45,
+          40,
+          40
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": false,
+      "optimized": false
+    },
+    {
+      "category": "不连通",
+      "path": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40\\随机初始版图\\不连通\\50um_41x40_seed_2026112803\\grid.json",
+      "seed": 2026112803,
+      "grid_columns_rows": [
+        40,
+        41
+      ],
+      "metal_pixels": 980,
+      "pixel_size_um": 50.0,
+      "dc_path_policy": "disconnected",
+      "upper_third_pixels": 321,
+      "lower_third_pixels": 308,
+      "middle_pixels": 351,
+      "topology": {
+        "connected": false,
+        "singletons": 0,
+        "floating_islands": 21,
+        "floating_pixels": 968,
+        "require_connected": false,
+        "ports_attached": true,
+        "valid": true
+      },
+      "profile": "independent random",
+      "draw_probability": 0.58,
+      "accepted_draw": 12,
+      "drawn_metal_pixels": 962,
+      "added_to_fix_singletons": 18,
+      "removed_drawn_pixels": 0,
+      "region_counts_top_to_bottom": [
+        [
+          40,
+          40,
+          41,
+          39,
+          33
+        ],
+        [
+          35,
+          39,
+          44,
+          41,
+          43
+        ],
+        [
+          38,
+          38,
+          32,
+          38,
+          40
+        ],
+        [
+          42,
+          32,
+          28,
+          34,
+          40
+        ],
+        [
+          41,
+          44,
+          45,
+          44,
+          49
+        ]
+      ],
+      "regions_with_at_least_four": 25,
+      "simulated": false,
+      "optimized": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "straight_baseline",
+      "frequencies_ghz": [
+        0.5,
+        8.0,
+        20.0
+      ],
+      "max_complex_s_error": 4.385454496781535e-12,
+      "preview_error": 1.0855055479181111e-12
+    },
+    {
+      "name": "disconnected_random_seed",
+      "frequencies_ghz": [
+        0.5,
+        8.0,
+        20.0
+      ],
+      "max_complex_s_error": 1.9661783335856101e-13,
+      "preview_error": 1.355498316319246e-14
+    }
+  ],
+  "limitation": "Quasi-static MoM/PNGF consistency only, not ADS validation or an optimized filter."
+}

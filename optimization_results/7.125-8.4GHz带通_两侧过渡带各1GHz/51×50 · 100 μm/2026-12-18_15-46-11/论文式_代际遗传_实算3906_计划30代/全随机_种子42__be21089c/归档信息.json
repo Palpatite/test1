@@ -1,0 +1,43 @@
+{
+  "schema": "test1.run-layout/v3",
+  "run_id": "20261218-154611-be21089c",
+  "start": "2026-12-18_15-46-11",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      7.125,
+      8.4
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.125
+      ],
+      [
+        9.4,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "method": "论文式_代际遗传",
+  "candidate_budget": null,
+  "candidate_evaluations": 3906,
+  "accepted_moves": 14,
+  "completion_status": "completed",
+  "completion_status_basis": "saved_state",
+  "stop_reason": "generation_budget",
+  "initial_source": {
+    "kind": "generated",
+    "label": "全随机_种子42",
+    "seed": 42,
+    "original_path": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-18_15-46-11\\7.125-8.4GHz带通\\论文式_代际遗传_实算3906_计划30代\\全随机_种子42__be21089c\\起始版图及S参数\\grid.json",
+    "resolved_path": "E:\\Project\\Vscode project\\test1\\optimization_results\\7.125-8.4GHz带通_两侧过渡带各1GHz\\51×50 · 100 μm\\2026-12-18_15-46-11\\论文式_代际遗传_实算3906_计划30代\\全随机_种子42__be21089c\\起始版图及S参数\\grid.json",
+    "fingerprint": "08e02cf095eb2e33e19ee260d5a33248049651722172bbfed988923af87e71cf"
+  },
+  "original_directory": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50\\2026-12-18_15-46-11\\7.125-8.4GHz带通\\论文式_代际遗传_实算3906_计划30代\\全随机_种子42__be21089c",
+  "planned_generations": 30
+}

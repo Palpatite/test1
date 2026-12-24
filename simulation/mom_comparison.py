@@ -42,6 +42,7 @@ def drawing_rectangles(g, mask):
              ('feed', x0-fl, x0, -fw/2, fw/2),
              ('feed', x1, x1+fl, -fw/2, fw/2),
              ('pad', x1+fl, x1+fl+pad, -pad/2, pad/2)]
+    rects = [rect for rect in rects if rect[2] > rect[1] and rect[4] > rect[3]]
     for y, row in enumerate(mask):
         transitions = np.flatnonzero(np.diff(np.r_[0, row, 0]))
         rects.extend(('pixels', x0+a*p, x0+b*p, y0+y*p, y0+(y+1)*p)

@@ -1,0 +1,33 @@
+{
+  "schema": "test1.design-target/v1",
+  "target": {
+    "kind": "multiband",
+    "passband": [
+      0.0,
+      2.4
+    ],
+    "stopbands": [
+      [
+        3.4,
+        6.0
+      ],
+      [
+        9.0,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": [
+      [
+        0.0,
+        2.4
+      ],
+      [
+        7.0,
+        8.0
+      ]
+    ]
+  }
+}

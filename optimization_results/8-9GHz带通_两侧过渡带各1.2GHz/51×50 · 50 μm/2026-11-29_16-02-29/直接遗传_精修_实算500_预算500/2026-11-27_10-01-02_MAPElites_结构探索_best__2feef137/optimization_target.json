@@ -1,0 +1,72 @@
+{
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      8.0,
+      9.0
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.8
+      ],
+      [
+        10.2,
+        20.0
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0
+  },
+  "frequencies_ghz": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    3.65,
+    4.0,
+    5.0,
+    6.0,
+    6.8,
+    7.0,
+    8.0,
+    8.5,
+    9.0,
+    10.0,
+    10.2,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    15.1,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+  ],
+  "dc_path_policy": "disconnected",
+  "transition_bands_ghz": [
+    [
+      6.8,
+      8.0
+    ],
+    [
+      9.0,
+      10.2
+    ]
+  ],
+  "lowband_first": false,
+  "matching_focus": false,
+  "island_weight": 0.1,
+  "restart_enabled": true,
+  "restart_patience": 150,
+  "restart_candidates": 5,
+  "restart_batches": 4,
+  "genetic_selection": "scalar",
+  "genetic_patience": 250,
+  "source": "manifest.json",
+  "inferred_default": false
+}

@@ -1,0 +1,73 @@
+{
+  "status": "prepared",
+  "model_settings": {
+    "kind": "fixed_stadium_bv",
+    "via": {
+      "shape": "stadium",
+      "semicircle_radius_um": 15.0,
+      "straight_length_um": 30.0,
+      "long_axis": "y",
+      "M1_contact_x_um": 72.0,
+      "M1_contact_y_um": 102.0,
+      "anchor_row": 36,
+      "anchor_column": 20,
+      "extrusion": "constant_cross_section_ADS_via_layer",
+      "dimensions_source": "User supplied 2026-12-01; y orientation confirmed",
+      "taper_verified": false
+    },
+    "centre_mm": [
+      7.025,
+      0.8000000000000003
+    ],
+    "conductivity_S_m": 41000000.0,
+    "ground_policy": "allow_signal_ground",
+    "features": [
+      "backside_via",
+      "non_grid_M1_contact"
+    ],
+    "approximation": "stadium-BV nonideal branch + grounded-slab planar PEEC / prototype v1",
+    "ads_validated": false,
+    "pdk_source_files": {
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\HiWafer_NPA2530.subst": "0b6021f36009c37cdf90c629a84304b4e9f2572947a6e1e05ea91d1d437cfb07",
+      "E:\\Project\\ADS_Workplace\\PDK\\HiWafer_NPA2530_v0.0.0\\HiWafer_NPA25_3X_tech\\materials.matdb": "7c18ed2ff7f3341db14a1aa424456e6d8d94ab2b5edd62d071d2de1ee29122ca"
+    },
+    "require_ground_connection": true
+  },
+  "model_identity": "531b303fcd778b8c663fc218765bada2a9fc912722ae52c216db1353605982f5",
+  "table": "E:\\Project\\Vscode project\\test1\\output\\bv_global_pngf_50um_41x40_531b303fcd77",
+  "initial_grid": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\随机初始版图\\连通\\50um_41x40_BV_seed_2026120109\\grid.json",
+  "target_file": "E:\\Project\\Vscode project\\test1\\optimization_results_41x40_BV\\目标与算法参数\\带通_通8-9GHz_阻0.5-6.8及10.2-20GHz_S11-15_通S21-1.5_阻S21-20_b5f76c27edfa.json",
+  "target": {
+    "kind": "bandpass",
+    "passband": [
+      8,
+      9
+    ],
+    "stopbands": [
+      [
+        0.5,
+        6.8
+      ],
+      [
+        10.2,
+        20
+      ]
+    ],
+    "pass_s11_max_db": -15.0,
+    "pass_s21_min_db": -1.5,
+    "stop_s21_max_db": -20.0,
+    "passbands": []
+  },
+  "check_frequencies_ghz": [
+    0.5,
+    8.5,
+    20.0
+  ],
+  "direct_max_complex_s_error": 1.6039947718998664e-11,
+  "low_rank_preview_error": 3.3681577532921607e-13,
+  "full_area": true,
+  "subdivision": 1,
+  "ads_validated": false,
+  "optimizer_started": false,
+  "limitations": "Fixed single BV; quasi-static prototype; mesh/ADS validation remains outstanding"
+}

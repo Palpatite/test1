@@ -8,15 +8,15 @@ from desktop.result_files import RESULT_ROOT
 from optimization.filter_target import FilterTarget
 
 
-# Retain the established directory for existing shortcuts and run references.
-PRESET_ROOT = RESULT_ROOT/'目标与算法参数'
+# Shared by every geometry and BV entry. Only design goals belong here.
+PRESET_ROOT = RESULT_ROOT.parent/'design_targets'
 SCHEMA = 'test1.design-target/v1'
 LEGACY_SCHEMA = 'test1.optimization-preset/v1'
 
 
 def validated(target):
     target = target if isinstance(target, FilterTarget) else FilterTarget(**target)
-    values = (*target.passband, *(v for band in target.stopbands for v in band),
+    values = (*(v for band in target.pass_intervals for v in band), *(v for band in target.stopbands for v in band),
               target.pass_s11_max_db, target.pass_s21_min_db, target.stop_s21_max_db)
     if any(type(v) not in (int, float) for v in values):
         raise ValueError('目标频率和S参数阈值必须为数值')
@@ -24,11 +24,14 @@ def validated(target):
     return FilterTarget(target.kind, tuple(map(float, target.passband)),
                         tuple(tuple(map(float, b)) for b in target.stopbands),
                         float(target.pass_s11_max_db), float(target.pass_s21_min_db),
-                        float(target.stop_s21_max_db))
+                        float(target.stop_s21_max_db), tuple(tuple(map(float, b)) for b in target.passbands))
 
 
 def payload(target):
-    return dict(schema=SCHEMA, target=asdict(validated(target)))
+    data = asdict(validated(target))
+    if not data['passbands']:
+        data.pop('passbands')  # Keep existing single-band preset names and hashes stable.
+    return dict(schema=SCHEMA, target=data)
 
 
 def save_preset(target, root=None):
@@ -37,8 +40,8 @@ def save_preset(target, root=None):
     canonical = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
     digest = hashlib.sha256(canonical.encode('utf-8')).hexdigest()[:12]
     band = lambda b: f'{b[0]:g}-{b[1]:g}'
-    kind = dict(lowpass='低通', bandpass='带通', highpass='高通')[t.kind]
-    name = (f'{kind}_通{band(t.passband)}GHz_阻{"及".join(band(b) for b in t.stopbands)}GHz_'
+    kind = dict(lowpass='低通', bandpass='带通', highpass='高通', multiband='多通带')[t.kind]
+    name = (f'{kind}_通{"及".join(band(b) for b in t.pass_intervals)}GHz_阻{"及".join(band(b) for b in t.stopbands)}GHz_'
             f'S11{t.pass_s11_max_db:g}_通S21{t.pass_s21_min_db:g}_阻S21{t.stop_s21_max_db:g}_{digest}.json')
     directory = Path(root) if root is not None else PRESET_ROOT
     directory.mkdir(parents=True, exist_ok=True)
@@ -54,7 +57,8 @@ def save_preset(target, root=None):
 
 
 def load_preset(path):
-    data = json.loads(Path(path).read_text(encoding='utf-8-sig'))
+    from desktop.run_storage import resolve_path
+    data = json.loads(resolve_path(path).read_text(encoding='utf-8-sig'))
     if not isinstance(data, dict):
         raise ValueError('请选择test1设计目标JSON文件')
     try:
@@ -67,7 +71,7 @@ def load_preset(path):
             target = data['config']['target']
         else:
             raise ValueError('请选择test1设计目标JSON文件（也支持旧版预设）')
-        if not isinstance(target, dict) or set(target) != set(asdict(FilterTarget())):
+        if not isinstance(target, dict) or set(target) not in (set(asdict(FilterTarget())), set(asdict(FilterTarget()))-{'passbands'}):
             raise ValueError('设计目标字段不完整或包含未知字段')
         return validated(target)
     except (KeyError, TypeError) as exc:

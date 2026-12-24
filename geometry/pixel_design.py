@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_geometry(path=ROOT / 'config' / 'pixel_geometry.json'):
-    g = json.loads(path.read_text(encoding='utf-8'))
+    g = json.loads(Path(path).read_text(encoding='utf-8'))
     region = g['optimization_region']
     p = g['pixel_size']
     if p <= 0 or not math.isclose(region['x_max'] - region['x_min'], p*g['columns_x'], abs_tol=1e-9) or not math.isclose(region['y_max'] - region['y_min'], p*g['rows_y'], abs_tol=1e-9):
@@ -27,7 +27,9 @@ def initial_grid(g):
 
 def geometry_tag(g=None):
     g = load_geometry() if g is None else g
-    return f'{g["pixel_size"]*1000:g}um'
+    tag = f'{g["pixel_size"]*1000:g}um'
+    tag = tag if (g['rows_y'], g['columns_x']) == (51, 50) else f'{tag}_{g["rows_y"]}x{g["columns_x"]}'
+    return tag+'_direct_pad' if g['feed']['length'] == 0 else tag
 
 
 def baseline_directory(g=None):

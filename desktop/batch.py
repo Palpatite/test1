@@ -22,7 +22,7 @@ def run_batch(grids, ghz, config, control, output, emit=print, task=run_task):
         cfg = replace(config, seed=config.seed+index)
         emit(f'起点 {index+1}：{grid}，搜索种子 {cfg.seed}')
         directory, summary = task(grid, ghz, cfg, control, lambda _: None, output_root=output)
-        if summary.get('discarded') or summary['stop_reason'] == 'user_stop':
+        if summary.get('discarded'):
             emit('用户停止：本轮未保存，不参与最佳结果排名。')
             break
         row = dict(run=str(directory.relative_to(output)), initial_grid=str(grid), seed=cfg.seed, **summary)
@@ -30,6 +30,9 @@ def run_batch(grids, ghz, config, control, output, emit=print, task=run_task):
         if 'best' in row and (winner is None or row['best']['rank'] < winner['best']['rank']):
             winner = row
         emit(f'完成：{directory} / {summary["stop_reason"]}')
+        if summary['stop_reason'] == 'user_stop':
+            emit('用户停止：已保留本轮最佳并标记未完成，后续种子不再启动。')
+            break
     report = dict(frequencies_ghz=list(ghz), runs=directories,
                   winner=winner['run'] if winner else None)
     if directories:
@@ -45,7 +48,8 @@ if __name__ == '__main__':
     parser.add_argument('--freqs', default=','.join(map(str, DEFAULT_FREQS)))
     parser.add_argument('--seed', type=int, default=42)
     args = parser.parse_args()
-    grids = args.grid or DISTRIBUTED_GRIDS
+    from desktop.run_storage import resolve_path
+    grids = tuple(resolve_path(p) for p in (args.grid or DISTRIBUTED_GRIDS))
     if not all(p.is_file() for p in grids):
         parser.error('One or more starting grid files are missing')
     try:

@@ -1,0 +1,10 @@
+{
+  "schema": "test1.run-layout/v3",
+  "paths": {
+    "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_19-58-51\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_预算2000_运行中\\随机初始版图_001_2个BV__6f8838d4": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_19-58-51\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算2000_预算2000\\随机初始版图_001_2个BV__6f8838d4",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_20-51-50\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_预算3000_运行中\\随机初始版图_002_2个BV__49a11906": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-15_20-51-50\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算3000_预算3000\\随机初始版图_002_2个BV__49a11906",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_00-25-02\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_预算6000_运行中\\随机初始版图_003_2个BV__b74fcfa8": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_00-25-02\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算6000_预算6000\\随机初始版图_003_2个BV__b74fcfa8",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_14-42-59\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_预算3000_运行中\\随机初始版图_004_2个BV__7cafb9fe": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_14-42-59\\7.125-8.4GHz带通\\自适应NSGAII_极小极大_精修_实算3000_预算3000\\随机初始版图_004_2个BV__7cafb9fe",
+    "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_20-38-25\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_预算6000_运行中\\2026-12-15_20-51-50_自适应NSGAII_极小极大_精修_best_2个BV__7f22284c": "E:\\Project\\Vscode project\\test1\\optimization_results_100um_51x50_BV\\2026-12-16_20-38-25\\7.125-8.4GHz带通\\贪心_退火_NSGAII接力_实算4178_预算6000_未完成\\2026-12-15_20-51-50_自适应NSGAII_极小极大_精修_best_2个BV__7f22284c"
+  }
+}
