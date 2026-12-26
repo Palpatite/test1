@@ -19,11 +19,17 @@ def table_directory(g=None):
 
 DEFAULT = table_directory()
 VERSION = 'grounded slab Galerkin branch PEEC / slab impedance / v2'
+TWO_LAYER_VERSION = 'two-layer grounded dielectric Galerkin branch PEEC / slab impedance / v2'
 TERMS = ('elastance', 'inductance', 'resistance')
 
 
+def formulation_for(g):
+    layers = (g.get('substrate') or {}).get('layers') or ()
+    return TWO_LAYER_VERSION if len(layers) == 2 else VERSION
+
+
 def identity(g, layout, subdivision):
-    info = dict(geometry=g, subdivision=subdivision, formulation=VERSION)
+    info = dict(geometry=g, subdivision=subdivision, formulation=formulation_for(g))
     digest = hashlib.sha256(json.dumps(info, sort_keys=True).encode())
     for data in (layout.rectangles_m, layout.owners, layout.ends, layout.widths_m,
                  layout.axes, *layout.port_nodes):
@@ -31,7 +37,7 @@ def identity(g, layout, subdivision):
     return digest.hexdigest()
 
 
-def build(out, g, subdivision=1):
+def build(out, g, subdivision=1, *, workers=1):
     out = Path(out)
     layout = build_layout(g, subdivision)
     if (out / 'manifest.json').exists():
@@ -40,7 +46,7 @@ def build(out, g, subdivision=1):
             raise ValueError('Existing table has a different subdivision; select another output directory')
         return data.manifest
     start = time.perf_counter()
-    terms = assemble_terms(layout, g, np.ones(len(layout.ends), bool))
+    terms = assemble_terms(layout, g, np.ones(len(layout.ends), bool), workers=workers)
     out.mkdir(parents=True, exist_ok=True)
     for name, arr in zip(TERMS, terms):
         path = out / (name + '.npy')
@@ -49,7 +55,8 @@ def build(out, g, subdivision=1):
             np.save(f, arr, allow_pickle=False)
         tmp.replace(path)
     fixed = layout.branches(np.zeros(layout.shape, bool)).sum() + 2
-    manifest = dict(identity=identity(g, layout, subdivision), formulation=VERSION,
+    formulation = formulation_for(g)
+    manifest = dict(identity=identity(g, layout, subdivision), formulation=formulation,
                     geometry=g,
                     subdivision=subdivision, columns=layout.shape[1], rows=layout.shape[0],
                     switchable_pixels=int(np.prod(layout.shape)), fixed_branches=int(fixed),
@@ -76,7 +83,7 @@ class Store:
         self.manifest = json.loads((out/'manifest.json').read_text(encoding='utf-8'))
         n = self.manifest['subdivision']
         self.layout = build_layout(g, n)
-        if (self.manifest.get('formulation') != VERSION
+        if (self.manifest.get('formulation') != formulation_for(g)
                 or self.manifest['identity'] != identity(g, self.layout, n)):
             raise ValueError('PNGF table does not match model geometry, material, or implementation')
         self.e, self.l, self.r = (np.load(out/(name+'.npy'), mmap_mode='r', allow_pickle=False)
@@ -143,6 +150,8 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     parser.add_argument('--geometry', type=Path)
     parser.add_argument('--subdivision', type=int, choices=[1], default=1)
+    parser.add_argument('--workers', type=int, default=1)
     args = parser.parse_args()
     geometry = load_geometry(args.geometry) if args.geometry else load_geometry()
-    print(json.dumps(build(args.output or table_directory(geometry), geometry, args.subdivision), indent=2))
+    print(json.dumps(build(args.output or table_directory(geometry), geometry, args.subdivision,
+                           workers=args.workers), indent=2))

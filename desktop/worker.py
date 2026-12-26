@@ -18,18 +18,30 @@ class SearchWorker(QThread):
 
     def run(self):
         try:
+            if self.options.pop('prepare_pngf', False):
+                from desktop.custom_size import prepare_table
+
+                def report(message):
+                    self.event.emit(dict(kind='preparation', message=message))
+
+                prepare_table(self.options['geometry'], self.options['table'], report, lambda: self.control.stop_requested)
+                if self.control.stop_requested:
+                    self.event.emit(dict(kind='cancelled_preparation'))
+                    return
+                report('校验通过 · 正在初始化优化')
             run_task(*self.args, **self.options)
         except Exception as exc:
             self.error.emit(f'{type(exc).__name__}: {exc}')
 
 
 class InitialResponseWorker(QThread):
-    """Evaluate a single mask with the existing table, without starting a run."""
+    """Evaluate a single mask, optionally preparing a custom table without starting a run."""
     ready = Signal(object)
     error = Signal(str)
 
     def __init__(self, mask, frequencies, geometry, table, model, parent=None):
         super().__init__(parent)
+        self.prepare_pngf = False
         self.mask, self.frequencies = mask.copy(), tuple(frequencies)
         self.geometry, self.table, self.model = geometry, table, model
 
@@ -39,6 +51,11 @@ class InitialResponseWorker(QThread):
         from simulation.mom_global_pngf import Store
 
         try:
+            if self.prepare_pngf:
+                from desktop.custom_size import prepare_table
+                prepare_table(self.geometry, self.table, lambda _: None, self.isInterruptionRequested)
+                if self.isInterruptionRequested():
+                    return
             cache = (nullcontext(Store(self.table, self.geometry)) if self.model is None else
                      self.model.open_store(self.table, self.geometry))
             samples = []

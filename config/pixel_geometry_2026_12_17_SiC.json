@@ -1,0 +1,55 @@
+{
+  "experiment_id": "2026_12_17_SiC",
+  "units": "mm",
+  "pixel_size": 0.05,
+  "columns_x": 50,
+  "rows_y": 51,
+  "optimization_region": {
+    "x_min": 5.75,
+    "x_max": 8.25,
+    "y_min": -1.275,
+    "y_max": 1.275
+  },
+  "substrate": {
+    "material": "2026.12.17_SiC",
+    "x_min": 0.0,
+    "x_max": 14.0,
+    "y_min": -5.0,
+    "y_max": 5.0,
+    "thickness": 0.050168,
+    "layers": [
+      {
+        "name": "SiC",
+        "thickness": 0.05,
+        "relative_permittivity": 9.8,
+        "loss_tangent_reference": 0.00028
+      },
+      {
+        "name": "SiN",
+        "thickness": 0.000168,
+        "relative_permittivity": 6.45,
+        "loss_tangent_reference": 0.0
+      }
+    ]
+  },
+  "feed": {
+    "length": 0.05,
+    "width_nominal": 0.05,
+    "pad_size": 0.1,
+    "reference_impedance_ohm": 50.0,
+    "port_location": "pad_center"
+  },
+  "metal_layer": {
+    "name": "met_1",
+    "thickness": 0.003,
+    "conductivity": 41000000,
+    "process_constraints": {
+      "description": "Thick electroplated gold (met_1); nominal fixed pixel grid retained for PNGF screening",
+      "edge_bias_mm": 0.001,
+      "min_feature_mm": 0.003,
+      "min_spacing_mm": 0.007,
+      "sheet_resistance_reference_ohm_per_sq": 0.007
+    }
+  },
+  "note": "ADS SiC_IPD stack (2026.12.17_SiC), 51x50 50 um pixels: PEC bottom ground, 50 um SiC (er=9.8, tanD=0.00028) + 0.168 um SiN (er=6.45, tanD=0), single 3 um met_1 layer (sigma=4.1e7 S/m) with air above."
+}

@@ -13,7 +13,7 @@ TEMPLATES = {'empty': '空白起点', 'gap': '极简留缝'}
 def template_mask(geometry, template, centres=(), locked=()):
     """Centre-row one-cell traces, with optional Manhattan taps to fixed vias."""
     rows, cols = geometry['rows_y'], geometry['columns_x']
-    if template not in TEMPLATES or rows % 2 == 0 or cols < 4:
+    if template not in TEMPLATES or (rows % 2 == 0 and not geometry.get('custom_grid')) or cols < 4:
         raise ValueError('起点需要奇数行和至少四列')
     mid = rows // 2
     arm = 1 if template == 'empty' else (cols-1)//2

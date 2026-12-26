@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from desktop.archive import discover, deletion_root
+from desktop.profiles import ISOLATED_SUBSTRATE_ROOTS
 from desktop.run_storage import (ALIASES, SCHEMA, describe, read_json, registry_lock,
                                  resolve_path, run_path, tree_fields, update_catalog,
                                  write_json, prune_empty_parents, contained)
@@ -28,11 +29,12 @@ def plan(root=ROOT):
         if r.random_seed:
             continue
         old = r.directory
-        if old.is_relative_to(base) and len(old.relative_to(base).parts) == 5:
-            expected = tree_fields(r.manifest).get('tree_target')
-            if not expected or old.relative_to(base).parts[0] == expected:
-                continue
         source_root = deletion_root(r, root)
+        target_base = source_root if source_root.name in ISOLATED_SUBSTRATE_ROOTS else base
+        if old.is_relative_to(target_base) and len(old.relative_to(target_base).parts) == 5:
+            expected = tree_fields(r.manifest).get('tree_target')
+            if not expected or old.relative_to(target_base).parts[0] == expected:
+                continue
         info = deepcopy(r.manifest.get('run_layout'))
         if not info:
             # Older snapshots may have no summary or no trustworthy source number.
@@ -40,14 +42,14 @@ def plan(root=ROOT):
                         method=r.method, budget=r.manifest['config'].get('evaluation_budget'),
                         initial_source=dict(kind='legacy', label='历史起点_'+r.source,
                                             original_path=r.manifest['initial_grid']))
-        info.update(root=str(base), **tree_fields(r.manifest))
+        info.update(root=str(target_base), **tree_fields(r.manifest))
         status = {'完成': '已完成', '未完成': '未完成'}.get(r.status, r.status)
-        dest = run_path(base, info, r.summary.get('evaluations'), status)
-        contained(base, dest)
+        dest = run_path(target_base, info, r.summary.get('evaluations'), status)
+        contained(target_base, dest)
         if dest.exists() or dest in destinations:
             raise FileExistsError(dest)
         destinations.add(dest)
-        moves.append(dict(old=old, dest=dest, base=source_root, info=info,
+        moves.append(dict(old=old, dest=dest, base=source_root, target_base=target_base, info=info,
                           best=r.checkpoint.relative_to(old), fingerprint=digest(r.checkpoint),
                           manifest=r.manifest, summary=r.summary))
     return moves
@@ -70,7 +72,7 @@ def apply(moves, root=ROOT):
             for m in moves:
                 old, dest = m['old'], m['dest']
                 contained(root, old)
-                contained(base, dest)
+                contained(m.get('target_base', base), dest)
                 if (old.is_symlink() or old.is_junction() or dest.exists()
                         or read_json(old/'manifest.json') != m['manifest']
                         or (read_json(old/'summary.json') if (old/'summary.json').exists() else {}) != m['summary']
@@ -99,7 +101,7 @@ def apply(moves, root=ROOT):
             describe(dest, manifest, m['summary'])
             if resolve_path(old/m['best']) != dest/m['best'] or digest(dest/m['best']) != m['fingerprint']:
                 raise ValueError(f'检查点核对失败 {dest}')
-    for folder in {m['base'] for m in moves} | {base}:
+    for folder in {m['base'] for m in moves} | {m.get('target_base', base) for m in moves}:
         update_catalog(folder)
     return backup
 

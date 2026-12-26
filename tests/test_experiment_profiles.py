@@ -199,3 +199,79 @@ class ExperimentProfileTests(unittest.TestCase):
             with (root/'results'/'模型准备与验证'/'samples.csv').open(encoding='utf-8-sig') as stream:
                 self.assertEqual(len(list(csv.DictReader(stream))), 6)
             self.assertFalse(list((root/'results').rglob('best.npz')))
+
+    def test_2026_12_17_sic_profiles_routing_ui_and_isolated_startup(self):
+        import json
+        import os
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+        from desktop.app import MainWindow
+        from desktop.profiles import active_geometries, active_substrates
+        from desktop.random_start import RandomStartDialog
+        from desktop.run_storage import archive_root
+
+        self.assertEqual(active_substrates(), ('SiC', '2026.12.17_SiC'))
+        new_profiles = tuple(g for g in active_geometries(substrate='2026.12.17_SiC') if not g.get('custom_grid'))
+        self.assertEqual(len(new_profiles), 3)
+        expected_tags = ('50um_2026_12_17_SiC', '50um_41x40_2026_12_17_SiC',
+                         '100um_direct_pad_2026_12_17_SiC')
+        dedicated_root = ROOT/'optimization_results_2026_12_17_SiC'
+        for g, tag in zip(new_profiles, expected_tags):
+            self.assertEqual(g['substrate']['material'], '2026.12.17_SiC')
+            self.assertEqual(g['metal_layer']['name'], 'met_1')
+            self.assertEqual(g['metal_layer']['thickness'], 0.003)
+            self.assertEqual(geometry_tag(g), tag)
+            self.assertEqual(results_directory(g), dedicated_root)
+            self.assertEqual(archive_root(results_directory(g)), dedicated_root)
+            self.assertNotEqual(table_directory(g), table_directory(load_geometry()))
+            self.assertNotEqual(baseline_directory(g), baseline_directory(load_geometry()))
+
+        bad = json.loads((ROOT/'config/pixel_geometry_2026_12_17_SiC.json').read_text(encoding='utf-8'))
+        bad['substrate']['thickness'] = 0.06
+        with TemporaryDirectory() as tmp:
+            bad_path = Path(tmp)/'bad.json'
+            bad_path.write_text(json.dumps(bad), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'thickness'):
+                load_geometry(bad_path)
+
+            root = Path(tmp)
+            tiny = load_geometry(ROOT/'config/pixel_geometry_2026_12_17_SiC_41x40.json')
+            tiny.update(columns_x=5, rows_y=5)
+            tiny['optimization_region'] = dict(x_min=0., x_max=5*tiny['pixel_size'],
+                                               y_min=-2.5*tiny['pixel_size'], y_max=2.5*tiny['pixel_size'])
+            table = root/'table_2layer'
+            build(table, tiny)
+            grid = root/'seed_dir'
+            export(tiny, initial_grid(tiny), grid)
+            with patch('desktop.result_files.ROOT', root), patch(
+                    'desktop.session.table_directory', return_value=table), patch(
+                    'desktop.session.export_images'):
+                directory, result = run_task(grid/'grid.json', FREQS, SearchConfig(evaluation_budget=2),
+                                             RunControl(), lambda _: None, geometry=tiny,
+                                             cells=((2, 2), (1, 2)))
+            self.assertTrue(directory.is_relative_to(root/'optimization_results_2026_12_17_SiC'))
+            self.assertFalse((root/'optimization_results').exists())
+            self.assertLessEqual(result['evaluations'], 2)
+
+        app = QApplication.instance() or QApplication([])
+        w = MainWindow(random_start=True)
+        try:
+            self.assertEqual(w.substrate_box.currentData(), 'SiC')
+            w.substrate_box.setCurrentIndex(w.substrate_box.findData('2026.12.17_SiC'))
+            self.assertEqual(w.geometry['substrate']['material'], '2026.12.17_SiC')
+            self.assertEqual(w.result_root, dedicated_root)
+            self.assertEqual(w.table_path, table_directory(w.geometry))
+            self.assertIn('2026.12.17_SiC', w.windowTitle())
+            w.size_box.setCurrentIndex(1)
+            self.assertEqual(w.shape, (41, 40))
+            self.assertEqual(w.geometry['substrate']['material'], '2026.12.17_SiC')
+            dlg = RandomStartDialog([], w, geometry=w.geometry)
+            try:
+                self.assertEqual(dlg.substrate_choice.currentData(), '2026.12.17_SiC')
+                self.assertEqual(dlg.size_choice.currentData(), w.geometry)
+                self.assertEqual(dlg.bv.count(), 1)
+            finally:
+                dlg.close()
+        finally:
+            w.close()
+            app.processEvents()

@@ -17,7 +17,7 @@ from geometry.pixel_design import load_geometry, initial_grid, export
 from geometry.mom_layout import pad_port_points_mm
 from simulation.mom_device import ROOT
 from simulation.mom_comparison import sweep, write_sweep, drawing_rectangles
-from simulation.mom_global_pngf import VERSION
+from simulation.mom_global_pngf import VERSION, formulation_for
 from simulation.plot_mom_comparison import plot_layout, plot_sweep
 from optimization.filter_target import target_from
 
@@ -54,14 +54,17 @@ def audit_ads(directory, g):
     calibration = [e.text for e in ports.findall('.//calibration_group/type')]
     mesh_options = (directory/'proj.opt').read_text(encoding='utf-8') if (directory/'proj.opt').exists() else ''
     material = (directory/'proj.ltd').read_text(encoding='utf-8') if (directory/'proj.ltd').exists() else ''
-    sigma = re.search(r'MATERIAL M1 CONDUCTIVITY=([\d.eE+-]+)', material)
-    thickness = re.search(r'OPERATION OperationThickness_M1 INTRUDE=([\d.eE+-]+)', material)
+    metal_name = re.escape(g['metal_layer']['name'])
+    sigma = re.search(rf'MATERIAL {metal_name} CONDUCTIVITY=([\d.eE+-]+)', material)
+    thickness = re.search(rf'OPERATION OperationThickness_{metal_name} (?:INTRUDE|EXPAND)=([\d.eE+-]+)', material)
     issues = []
-    if layers != [9]:
-        issues.append('ADS flattened geometry contains layers other than M1 (9); use pure M1 pads, not multilayer PDK bondpads.')
-    expected = [(g['substrate']['thickness']*1e-3, g['substrate']['relative_permittivity'])]
-    if len(dielectric) != 1 or not np.allclose(dielectric, expected, rtol=0, atol=1e-12):
-        issues.append('ADS dielectric stack differs from single SiC plus air; use a separate single-SiC substrate definition.')
+    if layers not in ([9], [1]):
+        issues.append('ADS flattened geometry contains unexpected layers; use pure single-layer metal pads, not multilayer PDK bondpads.')
+    sub_layers = g['substrate'].get('layers')
+    expected = ([(l['thickness']*1e-3, l['relative_permittivity']) for l in sub_layers]
+                if sub_layers else [(g['substrate']['thickness']*1e-3, g['substrate']['relative_permittivity'])])
+    if len(dielectric) != len(expected) or not np.allclose(dielectric, expected, rtol=0, atol=1e-12):
+        issues.append('ADS dielectric stack differs from the configured substrate definition.')
     if len(positions) != 2 or not np.allclose(positions, pad_port_points_mm(g), rtol=0, atol=1e-8):
         issues.append('ADS pin coordinates differ from the scripted pad centres.')
     if calibration:
@@ -104,13 +107,14 @@ def validate(g, mask, out, ghz, subdivisions=(1, 2), tolerance=.03, ads_setup=No
         writer.writerow(['type', 'xmin_mm', 'xmax_mm', 'ymin_mm', 'ymax_mm'])
         writer.writerows(rects)
     plot_layout(g, mask, rects, 'Model validation / pure M1 pads', None, out)
+    formulation = formulation_for(g)
     results, checks = [], []
     for n in subdivisions:
         print(f'Actual direct solve: {n} x {n} panels/pixel, {len(ghz)} frequencies', flush=True)
         s, branches = sweep(g, mask, ghz, n)
         results.append(s)
         np.savez_compressed(out/f'mesh_{n}.npz', mask=mask, ghz=ghz, scattering=s,
-                            formulation=VERSION, subdivision=n,
+                            formulation=formulation, subdivision=n,
                             geometry=json.dumps(g, sort_keys=True), target=json.dumps(asdict(target), sort_keys=True))
         write_sweep(out, ghz, s, g['feed']['reference_impedance_ohm'], f'mesh_{n}', 'pad_center; uncalibrated distributed injection')
         checks.append(dict(subdivision=n, branches=branches,
@@ -122,7 +126,7 @@ def validate(g, mask, out, ghz, subdivisions=(1, 2), tolerance=.03, ads_setup=No
     mesh_passed = finite and passive and changes[-1] <= tolerance
     np.savez_compressed(out/'samples.npz', mask=mask, ghz=ghz,
                         scattering=np.asarray(results), subdivisions=subdivisions,
-                        formulation=VERSION, geometry=json.dumps(g, sort_keys=True),
+                        formulation=formulation, geometry=json.dumps(g, sort_keys=True),
                         target=json.dumps(asdict(target), sort_keys=True))
     with (out/'samples.csv').open('w', newline='', encoding='utf-8-sig') as stream:
         writer = csv.writer(stream)
@@ -133,7 +137,7 @@ def validate(g, mask, out, ghz, subdivisions=(1, 2), tolerance=.03, ads_setup=No
     plot_sweep(ghz, results[-1], np.array([]), np.empty((0, 2, 2)), 'Actual direct PEEC v2 samples / no ADS validation', out, target)
     plot_meshes(out, ghz, results, subdivisions)
     audit = audit_ads(ads_setup, g) if ads_setup else None
-    report = dict(formulation=VERSION, geometry=g, target=asdict(target), frequencies_ghz=ghz.tolist(),
+    report = dict(formulation=formulation, geometry=g, target=asdict(target), frequencies_ghz=ghz.tolist(),
                   meshes=checks, successive_max_complex_s_delta=changes,
                   tolerance_complex_s=tolerance, mesh_check_passed=mesh_passed,
                   numerical_status='sampled_mesh_check_passed' if mesh_passed else 'mesh_check_failed',

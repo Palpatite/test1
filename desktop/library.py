@@ -224,6 +224,12 @@ class Library(QMainWindow):
                 continue
             targets[key] = targets.get(key, 0)+1
             self.records.append(record)
+        size = self.size_filter.currentText()
+        with QSignalBlocker(self.size_filter):
+            self.size_filter.clear()
+            self.size_filter.addItem('所有尺寸')
+            self.size_filter.addItems(sorted({'41×40', '51×50'} | {r.size.split()[0] for r in self.records}))
+            self.size_filter.setCurrentIndex(max(0, self.size_filter.findText(size)))
         combo = self.substrate_filter
         material = combo.currentData()
         with QSignalBlocker(combo):
@@ -265,7 +271,7 @@ class Library(QMainWindow):
                 continue
             if self.status.currentIndex() and r.status != self.status.currentText():
                 continue
-            if self.size_filter.currentIndex() and not r.size.startswith(self.size_filter.currentText()):
+            if self.size_filter.currentIndex() and r.size.split()[0] != self.size_filter.currentText():
                 continue
             if query not in ' '.join((r.date, r.code, r.size, r.structure, r.target, r.method, r.source, r.status)).lower():
                 continue

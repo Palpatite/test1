@@ -10,7 +10,7 @@ from zipfile import BadZipFile
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -33,6 +33,7 @@ from simulation.mom_global_pngf import TERMS, table_directory
 from desktop.target_editor import TargetEditor, set_path_choices
 from desktop.presets import PRESET_ROOT, save_preset
 from desktop.model_selection import LOCAL_METHODS, resolve_model, model_from_metadata, structure_for
+from desktop.profiles import active_geometries, active_substrates
 from simulation.positioned_bv_model import entries as bv_entries
 from optimization.filter_target import FilterTarget
 from optimization.objective import SCORING_MODES
@@ -169,7 +170,9 @@ class MainWindow(QMainWindow):
             self.settings = replace(self.settings, enhancement='adaptive', genetic_population=12)
         self.settings = replace(self.settings, paper_initial_density=.4, paper_density_max=.7)
         self.target = self.settings.target
-        self.window_label = f'{TITLE} · {self.geometry["rows_y"]}×{self.geometry["columns_x"]}'
+        sub_name = (self.geometry.get('substrate') or {}).get('material')
+        sub_tag = f' · {sub_name}' if sub_name and sub_name != 'SiC' else ''
+        self.window_label = f'{TITLE}{sub_tag} · {self.geometry["rows_y"]}×{self.geometry["columns_x"]}'
         if model is not None:
             self.window_label += ' · BV带通'
         self.display_geometry = self.geometry
@@ -199,6 +202,25 @@ class MainWindow(QMainWindow):
         title = QLabel(TITLE)
         title.setStyleSheet('font-size:23px; font-weight:600; color:#223952')
         heading.addWidget(title)
+        heading.addSpacing(14)
+        self.substrate_label = QLabel('衬底')
+        self.substrate_box = QComboBox()
+        self.substrate_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.substrate_box.setToolTip('切换物理衬底与金属层配置；旧版 SiC 与新版 2026.12.17_SiC 数据及缓存相互独立')
+        heading.addWidget(self.substrate_label)
+        heading.addWidget(self.substrate_box)
+        self.size_label = QLabel('尺寸')
+        self.size_box = QComboBox()
+        self.size_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.size_box.setToolTip('切换当前衬底下的网格行列数与像素边长')
+        heading.addWidget(self.size_label)
+        heading.addWidget(self.size_box)
+        self.custom_size = QPushButton('自定义尺寸…')
+        self.custom_size.clicked.connect(self._choose_custom_size)
+        heading.addWidget(self.custom_size)
+        self._sync_profile_selectors()
+        self.substrate_box.currentIndexChanged.connect(self._header_substrate_changed)
+        self.size_box.currentIndexChanged.connect(self._header_size_changed)
         self.location = QLabel()
         self.location.setWordWrap(True)
         self.location.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -566,7 +588,16 @@ class MainWindow(QMainWindow):
                         self.state.setText(f'已载入上轮最优 · {self.structure.label} · 待开始')
                         return
                     print(self.state.text())
-            self.path.setText(str(baseline_directory(self.geometry)/'grid.json'))
+            if self.geometry.get('custom_grid'):
+                from desktop.custom_size import starting_grid
+                required = connection_requirement(self.target, self._path_choice())
+                try:
+                    self.path.setText(str(starting_grid(self.geometry, required is False)))
+                except OSError as exc:
+                    self._state('error', f'无法生成起点：{exc}')
+                    return
+            else:
+                self.path.setText(str(baseline_directory(self.geometry)/'grid.json'))
         self._preview_initial(import_target=import_target)
 
     def _state(self, state, message=None):
@@ -657,8 +688,11 @@ class MainWindow(QMainWindow):
         self.browse.setVisible(not random_start)
         self.browse.setText('选择上轮最优' if self._inherit() else '选择版图')
         self.random_size.setVisible(random_start)
-        self.random_size.setEnabled(free and not self.custom_table)
-        self.random_size.setToolTip('已指定专用缓存目录，尺寸已锁定' if self.custom_table else '切换随机起点的网格、像素边长和接地孔')
+        can_switch_profile = free and not self.custom_table
+        self.random_size.setEnabled(can_switch_profile)
+        self.random_size.setToolTip('已指定专用缓存目录，尺寸已锁定' if self.custom_table else '切换随机起点的衬底、网格、像素边长和接地孔')
+        for widget in (self.substrate_label, self.substrate_box, self.size_label, self.size_box, self.custom_size):
+            widget.setEnabled(can_switch_profile)
         self.random_hint.setVisible(random_start)
         if random_start:
             low = self.settings.paper_initial_density
@@ -838,18 +872,50 @@ class MainWindow(QMainWindow):
             self.lc_priority.setToolTip('要求 4 GHz 的 S21 不超过 −20 dB。')
         self.result_root = Path(str(self.plain_result_root) + self.structure.suffix)
         self.preset_root = PRESET_ROOT
-        self.window_label = (f'{TITLE} · {self.geometry["rows_y"]}×{self.geometry["columns_x"]}'
+        sub_name = (self.geometry.get('substrate') or {}).get('material')
+        sub_tag = f' · {sub_name}' if sub_name and sub_name != 'SiC' else ''
+        self.window_label = (f'{TITLE}{sub_tag} · {self.geometry["rows_y"]}×{self.geometry["columns_x"]}'
                              f' · {self.structure.label}')
         if model is not None:
             self.window_label += f' · BV={len(bv_entries(model.settings))}'
 
-    def _choose_random_size(self):
-        from desktop.random_start import RandomStartDialog
-        dialog = RandomStartDialog(None, self, geometry=self.geometry, model=self.model)
-        if not dialog.exec():
+    def _sync_profile_selectors(self):
+        current_sub = (self.geometry.get('substrate') or {}).get('material') or 'SiC'
+        substrates = list(active_substrates(load_geometry))
+        if current_sub not in substrates:
+            substrates.append(current_sub)
+        with QSignalBlocker(self.substrate_box):
+            self.substrate_box.clear()
+            for name in substrates:
+                self.substrate_box.addItem(name, name)
+            self.substrate_box.setCurrentIndex(max(0, self.substrate_box.findData(current_sub)))
+        profiles = list(active_geometries(load_geometry, substrate=current_sub))
+        if self.geometry not in profiles:
+            profiles.append(self.geometry)
+        with QSignalBlocker(self.size_box):
+            self.size_box.clear()
+            for index, g in enumerate(profiles):
+                self.size_box.addItem(f"{g['rows_y']}×{g['columns_x']} · {g['pixel_size']*1000:g} μm", g)
+                if g == self.geometry:
+                    self.size_box.setCurrentIndex(index)
+
+    def _header_substrate_changed(self):
+        substrate = self.substrate_box.currentData()
+        candidates = active_geometries(load_geometry, substrate=substrate)
+        if not candidates:
             return
-        geometry, model = dialog.size_choice.currentData(), dialog.bv.currentData()
+        key = (self.geometry['rows_y'], self.geometry['columns_x'], self.geometry['pixel_size'])
+        chosen = next((g for g in candidates if (g['rows_y'], g['columns_x'], g['pixel_size']) == key), candidates[0])
+        self._switch_geometry(chosen, None)
+
+    def _header_size_changed(self):
+        chosen = self.size_box.currentData()
+        if chosen is not None:
+            self._switch_geometry(chosen, None)
+
+    def _switch_geometry(self, geometry, model=None):
         if geometry == self.geometry and model == self.model:
+            self._sync_profile_selectors()
             return
         self.geometry = geometry
         self.auto_models = True
@@ -857,6 +923,7 @@ class MainWindow(QMainWindow):
         if not self.custom_output:
             self.plain_result_root = results_directory(geometry)
         self._adopt_model(model)
+        self._sync_profile_selectors()
         self.session = Session()
         self.preview_mask = self.preview_response = self.initial_connected = None
         self.selected = self.run_directory = self._preview_path = None
@@ -867,9 +934,31 @@ class MainWindow(QMainWindow):
         self._display_ports(geometry)
         self._counts({})
         self._state('idle')
+        if not self._random_start():
+            self._load_starting_grid(None, import_target=False)
         self._start_mode_changed()
 
+    def _choose_custom_size(self):
+        from desktop.custom_size import CustomSizeDialog
+        dialog = CustomSizeDialog(self.geometry, self)
+        if dialog.exec():
+            if self._inherit():
+                self.start_mode.setCurrentIndex(1)
+            self._switch_geometry(dialog.profile)
+            if not (self.table_path/'manifest.json').is_file() and self.run_state == 'idle':
+                self.state.setText('待开始 · 首次运行将自动建表并校验 PNGF')
+
+    def _choose_random_size(self):
+        from desktop.random_start import RandomStartDialog
+        dialog = RandomStartDialog(None, self, geometry=self.geometry, model=self.model)
+        if not dialog.exec():
+            return
+        self._switch_geometry(dialog.size_choice.currentData(), dialog.bv.currentData())
+
     def _start_mode_changed(self):
+        if (self.geometry.get('custom_grid') and not self._random_start() and not self.path.text()
+                and self.worker is None and self.preview_worker is None and self.run_state == 'idle'):
+            self._load_starting_grid(None, import_target=False)
         self._refresh_choices()
         if self.run_state == 'idle':
             if self._random_start():
@@ -1036,10 +1125,12 @@ class MainWindow(QMainWindow):
             return
         worker = self.preview_worker = InitialResponseWorker(
             self.preview_mask, frequencies, self.geometry, self.table_path, self.model, self)
+        worker.prepare_pngf = (self.geometry.get('custom_grid') and not self.custom_table
+                               and self.model is None and not (self.table_path/'manifest.json').is_file())
         worker.ready.connect(self._preview_response_ready)
         worker.error.connect(self._preview_response_error)
         worker.finished.connect(self._preview_response_finished)
-        self.legend.compute_preview.setText('正在计算 S 参数…')
+        self.legend.compute_preview.setText('正在建表并校验…' if worker.prepare_pngf else '正在计算 S 参数…')
         self._sync_controls()
         worker.start()
 
@@ -1161,7 +1252,17 @@ class MainWindow(QMainWindow):
                 self._sync_controls()
                 self._refresh()
             else:
-                self._set_initial_grid(Path(self.path.text().strip()), import_target=False)
+                path = Path(self.path.text().strip())
+                if (self.geometry.get('custom_grid') and path.parent.parent == baseline_directory(self.geometry)
+                        and path.name == 'grid.json'):
+                    from desktop.custom_size import starting_grid
+                    required = connection_requirement(self.target, self._path_choice())
+                    try:
+                        path = starting_grid(self.geometry, required is False)
+                    except OSError as exc:
+                        self._state('error', f'无法生成起点：{exc}')
+                        return
+                self._set_initial_grid(path, import_target=False)
             if previous_result is not None and self.run_state == 'idle':
                 self.run_directory = previous_result
                 self._state('finished', '已结束 · 下次开始使用新设置')
@@ -1181,6 +1282,15 @@ class MainWindow(QMainWindow):
         if self.worker is not None or self.preview_worker is not None:
             raise ValueError('请先结束正在运行的优化')
         stored = json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
+        if (self.auto_models and not self.custom_table
+                and stored.get('geometry') in active_geometries(load_geometry)
+                and stored['geometry'] != self.geometry):
+            self.geometry = stored['geometry']
+            self.plain_table_path = table_directory(self.geometry)
+            if not self.custom_output:
+                self.plain_result_root = results_directory(self.geometry)
+            self._display_ports(self.geometry)
+            self._sync_profile_selectors()
         if self.auto_models:
             selected_model=model_from_metadata(stored,self.geometry)
         elif stored.get('model_settings') != (None if self.model is None else self.model.settings):
@@ -1256,7 +1366,7 @@ class MainWindow(QMainWindow):
             if self.model is None and self.worker_factory is SearchWorker:
                 files = ['manifest.json', *(name+'.npy' for name in TERMS)]
                 missing = [name for name in files if not (self.table_path/name).is_file()]
-                if missing:
+                if missing and (self.custom_table or 'manifest.json' not in missing):
                     raise ValueError(f'当前尺寸的 PNGF 缓存不完整，请先建表。缺少 {self.table_path/missing[0]}')
             if self.model is not None and hasattr(self.model,'check_cache'):
                 self.model.check_cache(self.geometry,self.table_path)
@@ -1297,6 +1407,9 @@ class MainWindow(QMainWindow):
         self._counts({})
         self._refresh()
         options = dict(geometry=self.geometry, table=self.table_path, output_root=self.result_root) if self.worker_factory is SearchWorker else {}
+        if (self.worker_factory is SearchWorker and self.model is None and not self.custom_table
+                and not (self.table_path/'manifest.json').is_file()):
+            options['prepare_pngf'] = True
         if self._inherit() and self.supplement.isChecked() and self.supplement_path is not None:
             options['supplement'] = self.supplement_path
         if self.model is not None and self.worker_factory is SearchWorker:
@@ -1411,6 +1524,13 @@ class MainWindow(QMainWindow):
         if event.get('learning'):
             self._update_learning(event['learning'])
         kind = event['kind']
+        if kind == 'preparation':
+            if self.run_state == 'initializing':
+                self.state.setText(event['message'])
+            return
+        if kind == 'cancelled_preparation':
+            self._state('finished', '建表阶段已停止，未启动优化')
+            return
         if kind == 'created':
             self.run_directory = Path(event['directory'])
             return
@@ -1710,7 +1830,7 @@ def main():
     app = QApplication(sys.argv[:1])
     from desktop.presets import load_preset
     geometry = load_geometry(args.geometry) if args.geometry else None
-    if geometry and (geometry['rows_y'], geometry['columns_x']) in ((31, 30), (25, 25)):
+    if geometry and not geometry.get('custom_grid') and (geometry['rows_y'], geometry['columns_x']) in ((31, 30), (25, 25)):
         parser.error('该尺寸已停用，请使用 51×50 或 41×40')
     automatic = args.algorithm == 'adaptive' or (args.algorithm is None and (args.start or bool(args.run)))
     window = MainWindow(geometry, initial_grid=args.initial_grid, output_root=args.output_root, table=args.table,

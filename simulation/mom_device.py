@@ -47,6 +47,115 @@ def potential(rectangles, height, eps_r, loss, images=80, *, sources=None, worke
     return result / (2 * np.pi * EPS0 * (1 + er))
 
 
+def two_layer_images(h1, eps_r1, loss1, h2, eps_r2, loss2):
+    """Real-height discrete images for a two-layer grounded dielectric stack.
+
+    Layer 1 (thickness h1, eps_r1, loss1) rests on the PEC ground at z = 0;
+    layer 2 (thickness h2, eps_r2, loss2) lies in h1 < z < h1 + h2 directly
+    below the top metal plane and open air. The half-space top-layer series
+    (u1 = 0) is extracted analytically and the remaining ground reflection
+    term is represented by real-depth images enforcing exact k -> 0 shielding.
+    """
+    if h1 <= 0 or h2 <= 0 or eps_r1 < 1 or eps_r2 < 1 or loss1 < 0 or loss2 < 0:
+        raise ValueError('Expected positive layer thicknesses, eps_r >= 1 and nonnegative loss')
+    er1 = eps_r1 * (1 - 1j * loss1)
+    er2 = eps_r2 * (1 - 1j * loss2)
+    g12 = (er1 - er2) / (er1 + er2)
+    r20 = (er2 - 1.0) / (er2 + 1.0)
+    c0 = 1.0 / (1.0 + er2)
+    a = r20 * g12
+    z_thin, c_thin = [], []
+    if abs(a) > 0 or abs(g12) > 0:
+        n = 1
+        term = -(a + g12) * c0
+        while abs(term) > 1e-15 and n <= 240:
+            z_thin.append(2.0 * n * h2)
+            c_thin.append(term)
+            term *= -a
+            n += 1
+    z_thin = np.asarray(z_thin, float)
+    c_thin = np.asarray(c_thin, complex)
+
+    def spectral(k):
+        u1 = np.exp(-np.minimum(2.0 * k * h1, 700.0))
+        u2 = np.exp(-np.minimum(2.0 * k * h2, 700.0))
+        num = (1.0 - g12 * u2) + (g12 - u2) * u1
+        den = (1.0 + r20 * g12 * u2) + (g12 + r20 * u2) * u1
+        return c0 * num / den
+
+    q1 = (g12 + r20) / (1.0 + r20 * g12)
+    dq = (r20 * (1.0 + r20 * g12) - (g12 + r20) * r20 * g12) / (1.0 + r20 * g12) ** 2
+    h_eff = max(min(h1, h2) * 0.5, h1 + h2 * float(np.real(dq / q1))) if abs(q1) > 1e-12 else h1 + h2
+    heights = [2.0 * (m * h1 + off * h2) for m in range(1, 10) for off in (0, 1, 2, 4, 8, 16)]
+    heights.extend(2.0 * (9 * h1 + (m - 9) * h_eff) for m in range(10, 165))
+    z_gnd = np.unique(np.round(heights, 15))
+    k_max = 46.0 / (2.0 * h1)
+    k_fit = np.unique(np.r_[0.0, np.geomspace(1e-5 / (h1 + h2), k_max, 1000),
+                            np.linspace(0.0, k_max, 600)])
+    thin_fit = c0 + (c_thin @ np.exp(-np.minimum(np.outer(z_thin, k_fit), 700.0))
+                     if len(z_thin) else np.zeros_like(k_fit, complex))
+    rhs = spectral(k_fit) - thin_fit
+    exp_gnd = np.exp(-np.minimum(np.outer(k_fit[1:], z_gnd), 700.0))
+    basis = exp_gnd[:, 1:] - exp_gnd[:, :1]
+    s0 = -thin_fit[0]
+    c_rest, *_ = np.linalg.lstsq(basis, rhs[1:] - s0 * exp_gnd[:, 0], rcond=1e-13)
+    c_gnd = np.r_[s0 - np.sum(c_rest), c_rest]
+    z_all = np.r_[z_thin, z_gnd]
+    c_all = np.r_[c_thin, c_gnd]
+    keep = np.abs(c_all) > 1e-15
+    return c0, z_all[keep], c_all[keep]
+
+
+def two_layer_potential(rectangles, h1, eps_r1, loss1, h2, eps_r2, loss2, *,
+                        sources=None, workers=1, _images=None):
+    """Galerkin area averages of the two-layer grounded dielectric potential."""
+    c0, depths, weights = (two_layer_images(h1, eps_r1, loss1, h2, eps_r2, loss2)
+                           if _images is None else _images)
+    if sources is None:
+        sources = rectangles
+    result = np.empty((len(rectangles), len(sources)), complex)
+    if workers > 1 and sources is rectangles:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def fill(start):
+            stop = min(start + 128, len(rectangles))
+            part = two_layer_potential(rectangles[start:stop], h1, eps_r1, loss1, h2, eps_r2, loss2,
+                                       sources=sources[start:], _images=(c0, depths, weights))
+            result[start:stop, start:] = part
+            result[stop:, start:stop] = part[:, stop - start:].T
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(fill, range(0, len(rectangles), 128)))
+        return result
+    for start in range(0, len(rectangles), 128):
+        sl = slice(start, start + 128)
+        block = c0 * inverse_distance(rectangles[sl], sources)
+        for z, coeff in zip(depths, weights):
+            block = block + coeff * inverse_distance(rectangles[sl], sources, float(z))
+        result[sl] = block
+    return result / (2.0 * np.pi * EPS0)
+
+
+def substrate_potential(rectangles, sub, *, sources=None, workers=1):
+    """Dispatch single-layer or two-layer grounded dielectric potential."""
+    layers = sub.get('layers')
+    if not layers:
+        return potential(rectangles, sub['thickness'] * 1e-3, sub['relative_permittivity'],
+                         sub['loss_tangent_reference'], sources=sources, workers=workers)
+    if len(layers) == 1:
+        only = layers[0]
+        return potential(rectangles, only['thickness'] * 1e-3, only['relative_permittivity'],
+                         only.get('loss_tangent_reference', 0.0), sources=sources, workers=workers)
+    if len(layers) == 2:
+        bottom, top = layers
+        return two_layer_potential(
+            rectangles,
+            bottom['thickness'] * 1e-3, bottom['relative_permittivity'], bottom.get('loss_tangent_reference', 0.0),
+            top['thickness'] * 1e-3, top['relative_permittivity'], top.get('loss_tangent_reference', 0.0),
+            sources=sources, workers=workers)
+    raise ValueError(f'Unsupported dielectric layer count: {len(layers)}')
+
+
 def assemble_terms(layout, g, allowed_branches, *, return_panel_terms=False, workers=1):
     """Assemble frequency-independent terms for the quasi-static impedance."""
     allowed_branches = np.asarray(allowed_branches, dtype=bool)
@@ -70,7 +179,7 @@ def assemble_terms(layout, g, allowed_branches, *, return_panel_terms=False, wor
     d = sparse.csc_matrix((values, (rows, cols)), shape=(len(nodes), size))
     sub, metal = g['substrate'], g['metal_layer']
     h = sub['thickness'] * 1e-3
-    p = potential(rect, h, sub['relative_permittivity'], sub['loss_tangent_reference'], workers=workers)
+    p = substrate_potential(rect, sub, workers=workers)
     elastance = (d.T @ (d.T @ p).T).T
     if not return_panel_terms:
         del p

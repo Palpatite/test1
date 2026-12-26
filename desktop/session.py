@@ -666,10 +666,20 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
                     manifest['population_source'].update(supplement=str(supplement), supplement_size=len(extra_masks))
             categories = {True: ('连通',), False: ('不连通',),
                           None: ('连通', '不连通', '不限连通')}[requirement]
-            alternative_paths = tuple(p for category in categories for p in sorted(
-                (profile_root/'随机初始版图'/category).glob(f'{geometry_tag(g)}_*/grid.json'))) if (
-                not random_start and config.genetic_external_seeds and
-                (config.genetic_on_stall or config.enhancement in ('genetic', 'nsga2', 'map_elites', 'paper_ga'))) else ()
+            if (not random_start and config.genetic_external_seeds and
+                    (config.genetic_on_stall or config.enhancement in ('genetic', 'nsga2', 'map_elites', 'paper_ga'))):
+                from desktop.run_storage import size_name
+                from geometry.seed_files import seed_grid
+                found = []
+                for category in categories:
+                    found.extend(sorted((profile_root/'随机初始版图'/category).glob(f'{geometry_tag(g)}_*/grid.json')))
+                    for folder in sorted((profile_root/'随机初始版图'/size_name(g)/category).glob('随机[0-9]*')):
+                        candidate = seed_grid(folder)
+                        if candidate.is_file():
+                            found.append(candidate)
+                alternative_paths = tuple(found)
+            else:
+                alternative_paths = ()
             if config.genetic_on_stall or config.enhancement in ('genetic', 'nsga2', 'map_elites', 'paper_ga'):
                 manifest['genetic_seed_grids'] = [str(p) for p in alternative_paths]
             _json(run/'manifest.json', manifest)

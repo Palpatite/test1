@@ -3,9 +3,29 @@ import argparse
 import csv
 import json
 import math
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _validate_substrate(sub):
+    if not isinstance(sub, dict) or sub.get('thickness', 0) <= 0:
+        raise ValueError('Substrate thickness must be positive')
+    layers = sub.get('layers')
+    if layers is None:
+        return
+    if not isinstance(layers, list) or len(layers) not in (1, 2):
+        raise ValueError('Substrate layers must contain 1 or 2 dielectric layers (bottom to top)')
+    total = 0.0
+    for layer in layers:
+        if (not isinstance(layer, dict) or layer.get('thickness', 0) <= 0
+                or layer.get('relative_permittivity', 0) < 1
+                or layer.get('loss_tangent_reference', 0) < 0):
+            raise ValueError('Invalid dielectric layer parameters')
+        total += float(layer['thickness'])
+    if not math.isclose(total, float(sub['thickness']), rel_tol=0, abs_tol=1e-9):
+        raise ValueError('Sum of dielectric layer thicknesses does not match substrate thickness')
 
 
 def load_geometry(path=ROOT / 'config' / 'pixel_geometry.json'):
@@ -14,6 +34,7 @@ def load_geometry(path=ROOT / 'config' / 'pixel_geometry.json'):
     p = g['pixel_size']
     if p <= 0 or not math.isclose(region['x_max'] - region['x_min'], p*g['columns_x'], abs_tol=1e-9) or not math.isclose(region['y_max'] - region['y_min'], p*g['rows_y'], abs_tol=1e-9):
         raise ValueError('Pixel dimensions do not match the optimization region')
+    _validate_substrate(g.get('substrate'))
     return g
 
 
@@ -25,11 +46,26 @@ def initial_grid(g):
     return [[int(start <= y < start+count) for _ in range(cols)] for y in range(rows)]
 
 
+def substrate_slug(g=None):
+    g = load_geometry() if g is None else g
+    material = (g.get('substrate') or {}).get('material')
+    if not material or material == 'SiC':
+        return ''
+    slug = re.sub(r'[^A-Za-z0-9_-]+', '_', str(material)).strip('_')
+    if not slug:
+        raise ValueError(f'Invalid substrate material identifier: {material!r}')
+    return slug
+
+
 def geometry_tag(g=None):
     g = load_geometry() if g is None else g
     tag = f'{g["pixel_size"]*1000:g}um'
     tag = tag if (g['rows_y'], g['columns_x']) == (51, 50) else f'{tag}_{g["rows_y"]}x{g["columns_x"]}'
-    return tag+'_direct_pad' if g['feed']['length'] == 0 else tag
+    tag = tag+'_direct_pad' if g['feed']['length'] == 0 else tag
+    slug = substrate_slug(g)
+    if g.get('custom_grid'):
+        tag = 'custom_'+tag
+    return f'{tag}_{slug}' if slug else tag
 
 
 def baseline_directory(g=None):

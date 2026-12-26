@@ -15,7 +15,7 @@ import numpy as np
 
 from optimization.pngf_dbs_search import DBS_METHODS
 from desktop.result_files import algorithm_folder, INITIAL, PROCESS, BEST, RESULT_ROOT
-from desktop.profiles import RESULT_ROOTS
+from desktop.profiles import LEGACY_SIC_ROOTS, RESULT_ROOTS
 
 SCHEMA = 'test1.run-layout/v3'
 SHANGHAI = timezone(timedelta(hours=8))
@@ -45,9 +45,9 @@ def safe_name(value, limit=110):
 
 
 def archive_root(root):
-    """Built-in profiles share results. Keep explicit external output roots isolated."""
+    """Legacy SiC profiles share optimization_results; dedicated substrate and external roots stay isolated."""
     root = Path(root).absolute()
-    return RESULT_ROOT if root.parent == RESULT_ROOT.parent and root.name in RESULT_ROOTS else root
+    return RESULT_ROOT if root.parent == RESULT_ROOT.parent and root.name in LEGACY_SIC_ROOTS else root
 
 
 def size_name(g):
