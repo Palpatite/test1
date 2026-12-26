@@ -1,8 +1,10 @@
 # test1 · 像素化微带滤波器逆向设计
 
-用二维金属网格设计 SiC 基板上的 M1 滤波器。桌面端负责起点、目标、实时对比和结果回溯。自研准静态 MoM/PEEC 与 PNGF 用于快速筛选，**尚未完成 ADS 全波校准**。
+用二维金属网格设计 SiC 基板（含单层 SiC 与 `2026.12.17_SiC` 双层 `SiC + SiN` 衬底）上的单层金属微带滤波器。桌面端负责衬底与尺寸选择、起点、目标、实时对比和结果回溯。自研准静态 MoM/PEEC 与 PNGF 用于快速筛选，**尚未完成 ADS 全波校准**。
 
 **接手顺序**　先读 [AGENTS.md](AGENTS.md)，再按下表找入口。修改前查看 `git status --short`，保留工作区已有改动。逐文件职责见 [当前代码清单](docs/code_index.md)。
+
+[快速启动](#快速启动) · [算法选择与参数](docs/algorithms.md) · [逐文件清单](docs/code_index.md) · [验证与维护](#验证与维护)
 
 ## 快速启动
 
@@ -10,15 +12,30 @@
 
 ```powershell
 $py = '.\tools\python313\tools\python.exe'
+# 手动优化：顶部「自定义尺寸…」输入行、列及像素边长，应用后点击「开始」
+& $py -B -m desktop.launcher
 # 版图库，按目标、尺寸和时间查看最优版及随机起点
 & $py -B -m desktop.library
-# 手动优化窗口，省略 --geometry 使用默认 51×50、50 μm
+# 手动优化窗口，省略 --geometry 使用默认 SiC（51×50、50 μm），也可在窗口顶部切换衬底和尺寸
 & $py -B -m desktop.launcher --geometry config/pixel_geometry_41x40.json
-# 直接打开两阶段 DBS，原版用 --algorithm dbs
-& $py -B -m desktop.app --algorithm dbs_two_stage
+# 直接以新版 2026.12.17_SiC（SiC + SiN / met_1 3 μm）打开手动优化窗口
+& $py -B -m desktop.launcher --geometry config/pixel_geometry_2026_12_17_SiC.json
+# 预选自适应多尺度 DBS，默认全随机，可在窗口更换起点
+& $py -B -m desktop.app --algorithm dbs_multiscale
 ```
 
 上述入口等待点击「开始」。维护和测试时不要附加 `--start`。启动错误查看 `output/startup/`。既有窗口不会热加载代码，保留正在运行的窗口，需要验证新版时另开。
+
+## 算法速查
+
+| 需要 | 手动窗口选项 | 参数值 |
+|---|---|---|
+| 对称或单格局部搜索 | 论文 PNGF · DBS | `dbs` |
+| 对称搜索后解除镜像 | 先对称后单像素 | `dbs_two_stage` |
+| 单格收敛后扰动重启 | 重启扰动跳出 | `dbs_restart` |
+| 多起点、粗细搜索、联合翻转和补频 | 自适应多尺度 DBS | `dbs_multiscale` |
+
+**多尺度仅支持普通像素版图和综合评分。** 在「目标与算法参数」调整起点数、双格候选、补频和重启。继承历史版图且不希望换起点时把起点数设为 1。自动多目标、GA、禁忌、退火和 MAP-Elites 等独立入口见[完整算法指南](docs/algorithms.md)。
 
 ## 当前代码清单
 
@@ -31,40 +48,53 @@ $py = '.\tools\python313\tools\python.exe'
 | 模型识别、后台任务、暂停和停止 | [model_selection.py](desktop/model_selection.py) · [worker.py](desktop/worker.py) · [session.py](desktop/session.py) |
 | 几何、馈点、基线绘图 | [pixel_design.py](geometry/pixel_design.py) · [mom_layout.py](geometry/mom_layout.py) · [plot_actual_copper.py](picture/plot_actual_copper.py) |
 | 频带、评分、连通约束 | [filter_target.py](optimization/filter_target.py) · [objective.py](optimization/objective.py) · [pixel_topology.py](optimization/pixel_topology.py) |
-| 搜索分派及两种论文算法 | [mom_search.py](optimization/mom_search.py) · [pngf_dbs_search.py](optimization/pngf_dbs_search.py) · [paper_ga.py](optimization/paper_ga.py) |
+| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) |
+| 搜索分派与引擎 | [mom_search.py](optimization/mom_search.py) · [pngf_dbs_search.py](optimization/pngf_dbs_search.py) · [paper_ga.py](optimization/paper_ga.py) |
 | 物理表、低秩更新、直接复算 | [mom_global_pngf.py](simulation/mom_global_pngf.py) · [mom_pixel_updates.py](optimization/mom_pixel_updates.py) · [validate_model.py](simulation/validate_model.py) |
 | 固定 BV、双支路、四角 | [positioned_bv_model.py](simulation/positioned_bv_model.py) · [hybrid_search_model.py](simulation/hybrid_search_model.py) · [corner_search_model.py](simulation/corner_search_model.py) |
 | 文件导出、命名及历史路径 | [result_files.py](desktop/result_files.py) · [run_storage.py](desktop/run_storage.py) · [organize_tree.py](desktop/organize_tree.py) |
+
+自定义尺寸入口见 [custom_size.py](desktop/custom_size.py)、[profiles.py](desktop/profiles.py) 和 [worker.py](desktop/worker.py)。复用 [prepare_experiment.py](desktop/prepare_experiment.py) 的三频点校验。回归见 [test_custom_size.py](tests/test_custom_size.py)。
 
 调用顺序为 `MainWindow → SearchWorker → run_task → search_mom / model.search → search → assess`。Qt 交互放在 `desktop/`。计算、评分和优化保持独立于 Qt。改变搜索模式时同时检查配置、界面联动、模型限制、结果命名和回看。
 
 ## 当前状态与限制
 
-| 行×列 | 像素边长 | 设计区宽×高 | 普通版起点与旧档目录 |
-|---|---:|---:|---|
-| [51×50](config/pixel_geometry.json) | 50 μm | 2.50×2.55 mm | `optimization_results/` |
-| [41×40](config/pixel_geometry_41x40.json) | 50 μm | 2.00×2.05 mm | `optimization_results_41x40/` |
-| [51×50](config/pixel_geometry_100um_51x50.json) | 100 μm | 5.00×5.10 mm | `optimization_results_100um_51x50/` |
+**自定义尺寸**　先选衬底，再点主窗口或版图库全随机新建窗口中的「自定义尺寸…」。输入 Y 行数、X 列数和整数 μm 边长，核对设计区宽高、馈电和预计表大小。应用仅登记配置，选择目标、算法和起点后点击「开始」。新尺寸按普通无 BV、无固定支路处理，优先使用兼容历史最佳，缺省基线按直通要求生成直线或留缝。可另选全随机等起点。偶数行使用单像素 DBS，基线取靠近中心的一行。下表为内置尺寸。
 
-- 配置单位为 mm，行号随 y 增大。SiC 厚 100 μm，介电常数 9.7，损耗角正切 0.001，背面为理想地。M1 厚 0.4 μm，电导率 4.1×10⁷ S/m。端口在 100×100 μm Pad 中心，参考阻抗 50 Ω。50 μm 版加一格连接块，100 μm 版直连 Pad。
+自定义网格至少 2 行、4 列，像素 1–999 μm，设计区居中，含焊盘不得超出衬底。馈宽等于一个像素，小于 100 μm 时用 50 μm 馈线和 100 μm 焊盘，达到 100 μm 时直接接同宽焊盘。匹配内置尺寸时复用原配置。新配置保存在 `config/custom/`，基线和 PNGF 在 `output/` 中以 custom 标志隔离，结果沿用对应衬底的归档树。尺寸检查不包含制造设计规则检查。
+
+| 衬底 | 行×列 | 像素边长 | 设计区宽×高 | 普通版起点与结果根目录 |
+|---|---|---:|---:|---|
+| `SiC`（原版） | [51×50](config/pixel_geometry.json) | 50 μm | 2.50×2.55 mm | `optimization_results/` |
+| `SiC`（原版） | [41×40](config/pixel_geometry_41x40.json) | 50 μm | 2.00×2.05 mm | `optimization_results_41x40/`（新轮归入 `optimization_results/`） |
+| `SiC`（原版） | [51×50](config/pixel_geometry_100um_51x50.json) | 100 μm | 5.00×5.10 mm | `optimization_results_100um_51x50/`（新轮归入 `optimization_results/`） |
+| `2026.12.17_SiC`（双层介质） | [51×50](config/pixel_geometry_2026_12_17_SiC.json) | 50 μm | 2.50×2.55 mm | `optimization_results_2026_12_17_SiC/` |
+| `2026.12.17_SiC`（双层介质） | [41×40](config/pixel_geometry_2026_12_17_SiC_41x40.json) | 50 μm | 2.00×2.05 mm | `optimization_results_2026_12_17_SiC/` |
+| `2026.12.17_SiC`（双层介质） | [51×50](config/pixel_geometry_2026_12_17_SiC_100um_51x50.json) | 100 μm | 5.00×5.10 mm | `optimization_results_2026_12_17_SiC/` |
+
+- 配置单位为 mm，行号随 y 增大。原版 `SiC`：单层 SiC 厚 100 μm（$\varepsilon_r = 9.7$，$\tan\delta = 0.001$，背面理想地），M1 厚 0.4 μm（$\sigma = 4.1\times 10^7\text{ S/m}$）。新版 `2026.12.17_SiC`（对应 ADS `SiC_IPD.subst`）：背面理想地之上依次为 50 μm SiC（$\varepsilon_r = 9.8$，$\tan\delta = 0.00028$）与 0.168 μm SiN（$\varepsilon_r = 6.45$，无损），顶层单层金属 `met_1` 厚 3 μm（$\sigma = 4.1\times 10^7\text{ S/m}$，配置元数据记录电镀各边外扩 1 μm、最小尺寸 3×3 μm、最小间距 7 μm、参考方块阻 0.007 Ω，准静态筛选保持名义固定像素网格，暂不涉及 BV/LC）。两种衬底端口均在 100×100 μm Pad 中心，参考阻抗 50 Ω；50 μm 版加一格连接块，100 μm 版直连 Pad。
 - 带 BV 的起点与旧档目录追加 `_BV`。41×40 双支路和四角分别追加 `_LC`、`_LC4`。固定结构需保留模型元数据。旧 31×30、25×25 配置用于回归，桌面已停用。
 - 默认目标为低通。0.5–8 GHz 要求 S11 ≤ −15 dB、S21 ≥ −1.5 dB。8–10 GHz 之间不评分。10–20 GHz 要求 S21 ≤ −20 dB，达标后继续压低阻带最高 S21。支持带通、高通、多通带及单项保护。实际目标以本轮 `manifest.json` 为准。
-- 默认采样含 0.5 GHz 和 1–20 GHz 整数点，按目标及算法补点。只评价实际求解频点，0 GHz 不求解。比较不同结果时核对频点、模型指纹、端口参考面及去嵌入设置。
+- 默认采样含 0.5 GHz 和 1–20 GHz 整数点，按目标及算法补点：带通与多通带自动补齐通带四分位点（25%、50%、75%），带通同时补齐通带内 0.5 GHz 半整数网格点（保证窄/宽通带内部均有采样梯度，导入旧结果或目标预设时自动补齐）。只评价实际求解频点，0 GHz 不求解。比较不同结果时核对频点、模型指纹、端口参考面及去嵌入设置。
 - 共边判连通。低通默认必须直通，无 BV 带通默认禁止直通，以当前显式策略和模型约束为准。允许浮岛并计惩罚。固定 BV 按接触区检查接地支路，背面地不算两口间的 M1 通路。
 
 ## 本地 PNGF 实现思路和下一步
 
-1. 几何、材料、馈电和固定结构决定表的身份。普通版用 `Store`，固定 BV 和谐振结构走专用适配器。先核对尺寸、模型、孔位和验证标记，不能只按文件名复用。新增起点应同时准备并验证匹配的表。
-2. `PixelNetwork` 按频点维护当前状态，预览局部翻转。DBS 先检查拓扑，再计算复数 S 和排名。只有通过保护且严格改善才提交。拒绝不改当前逆矩阵，接受后刷新观测乘积并按周期重分解。
-3. 原版 `dbs` 每次接受后重新无放回随机扫描，同一版图完整扫描无改善即停止。对称起点与固定结构兼容时自动上下成组。项目扩展 `dbs_two_stage` 在对称收敛后继续单像素 DBS，共用预算与保护底线。不满足对称条件时直接单像素。上限 0 表示不限。
-4. 两种 DBS 都支持指定、全随机、空白和极简起点，固定谐振结构使用指定版图。空白保留两端接触格，极简沿中心行等长延伸并留两格，含 BV 时另接支线。种子影响扫描顺序及随机抽样。论文式 GA 使用种群和代数，保留其他手动算法及自适应入口。
+**手动建表路径**　普通版点击开始时若默认目录没有表，后台先在临时目录建表。自定义版也可先点计算起点 S 参数单独建表。用直线基线在 0.5、8、20 GHz 比较直接 MoM 和 PNGF，并对改变活动支路的单格翻转比较低秩预览与重算。最大复数 S 差均不超过 1e-8 才写入 `validation.json`、发布并进入后续计算。已有表通过 Store 检查模型指纹和数组，专用 --table 与固定结构保留原缓存要求。建表中停止须等矩阵组装结束。表容量随像素数近似平方增长，估算不含求解工作内存。
 
-版图库按记录中的衬底材料筛选，当前只有 SiC。新衬底需单独配置材料、建表和验证。筛选结论限于当前模型和采样。下一步可固定起点、种子和目标比较两种 DBS，再对候选做独立细网格与 ADS 对照。参考 [Sun 等的 PNGF 论文](https://doi.org/10.1038/s41467-026-69477-y) 和 [BV 模型说明](docs/BV_PEEC_model.md)。
+1. 几何、衬底叠层、材料、馈电和固定结构决定表的身份。单层介质走原 `VERSION` 接地平板镜像级数；双层接地介质（如 `2026.12.17_SiC` 的 50 μm SiC + 0.168 μm SiN）走独立的 `TWO_LAYER_VERSION`（解析提取顶层半空间薄层反射级数，并对剩余接地反射项施加严格 $k \to 0$ 屏蔽约束的实深度离散镜像展开，复用矩形双面积库仑积分；电感项按总非磁性介质厚度取理想地镜像）。普通版用 `Store`，固定 BV 和谐振结构走专用适配器。先核对衬底、尺寸、模型、孔位和验证标记，不能只按文件名复用。新增起点应同时准备并验证匹配的表。
+2. `PixelNetwork` 按频点维护当前状态，预览局部翻转。DBS 先检查拓扑，再计算复数 S 和排名。普通扫描只提交通过保护且严格改善的试算。拒绝不改当前逆矩阵，接受后刷新观测乘积并按周期重分解。
+3. 四种 DBS 共用合法性检查、无放回扫描、试算预算、检查点和线程池。普通翻转要求严格改善，重启可暂时退让。新模式在同一张细网格表上组合多格，复用 MixedState 处理同时增加和移除的支路。普通版支持指定、全随机、空白和极简留缝起点。固定 BV 与谐振结构继续使用支持它们的原有模式。
+4. 多尺度初筛后由粗到细，单格停滞后试双格，再在通阻带内探测中点。补频只重算当前最佳，保存每帧的频点集合。未达标时采用 60% 均方和 40% 最差点超标平方，保留浮岛惩罚。失败试算参与灵敏度统计，下一次扰动兼顾高权重格与金属边缘。各阶段共用预算，详见[参数、停止和复用规则](docs/algorithms.md)。
+5. 隔离小网格用独立新建的 PixelNetwork 复算最终复数 S 参数并回读检查点。下一步固定模型、目标、起点和预算，对比多种随机种子的最终密集扫频结果、时间及峰值内存。新增策略沿用本地代码，无新增外部源码或许可证。
+
+版图库、优化主窗口顶部与随机起点弹窗均支持按衬底（`SiC` / `2026.12.17_SiC`）筛选或切换。`2026.12.17_SiC` 的三种像素尺寸已全部完成单张随机起点生成及全域 PNGF 建表与三频点直接 MoM / 低秩翻转验证；当前限制在于准静态 PNGF 阶段仍采用名义固定网格与单侧有限厚度平板表面阻抗（未在快速网格中显式计入 `met_1` 3 μm 侧壁边缘电容、电镀 +1 μm 外扩或对角 7 μm 间距拦截，且尚未与 ADS 全波结果校准）。下一步可在 `2026.12.17_SiC` 上运行候选搜索，再导出版图考虑电镀偏置/DRC 在 ADS `SiC_IPD.subst` 下做全波对照。参考 [Sun 等的 PNGF 论文](https://doi.org/10.1038/s41467-026-69477-y) 和 [BV 模型说明](docs/BV_PEEC_model.md)。
 
 ## 数据和恢复边界
 
 - 普通入口优先载入同尺寸近期可用的最优版，无可用记录时回退到基线。历史起点可带入目标。[目标库](design_targets/) 仅保存和导入设计目标。随机库版图不指定目标。
-- 各尺寸和结构统一保存到 `optimization_results/目标_规格说明/行×列 · 像素边长/日期时间/算法与实算规模/起点来源及编号/`。目录名写明过渡带宽度和非默认门限。版图库只标注同名目标之间不同的参数，例如两侧过渡带各 0.5 GHz 或各 1 GHz。先查 `manifest.json`、`summary.json`、`目标与参数说明.md`，再看 `起始版图及S参数/`、`中间过程/`、`最优版图及S参数/best.npz` 与逐频点 CSV。候选试算数和接受步数分开记录。
+- 原版 `SiC` 各尺寸和结构统一保存到 `optimization_results/目标_规格说明/行×列 · 像素边长/日期时间/算法与实算规模/起点来源及编号/`；新版 `2026.12.17_SiC` 的三种尺寸统一独立保存到 `optimization_results_2026_12_17_SiC/` 下的同构树形目录及按尺寸分组的 `随机初始版图/`，不与旧版混放。目录名写明过渡带宽度和非默认门限。版图库只标注同名目标之间不同的参数，例如两侧过渡带各 0.5 GHz 或各 1 GHz。先查 `manifest.json`、`summary.json`、`目标与参数说明.md`，再看 `起始版图及S参数/`、`中间过程/`、`最优版图及S参数/best.npz` 与逐频点 CSV。候选试算数和接受步数分开记录。
 - 停止保存保留已有最佳并标未完成。停止放弃只清理本轮。复用最佳或 GA 种群会创建新一轮，不能精确恢复随机数和求解器状态。版图库右键删除会在后台移到回收站，保留筛选与展开位置，优先选中同组相邻记录。删除来源会影响回溯。
 - 旧窗口仍按原目录写入。结束后用 `& $py -B -m desktop.organize_tree` 预览可迁移的旧档，加 `--apply` 才执行。跳过运行中记录及随机起点。迁移前在 `output/tree_migration_*/` 保存路径表与元数据，迁移后核对最佳文件哈希。项目通过 `历史路径映射.json` 解析旧路径，外部工具须改用新路径。
 - `output/` 同时存放 PNGF、基线、实验、ADS 回执及日志。保留 `tools/`、有效物理表、`optimization_results*/`、历史路径映射和起点库。清理时按用途识别文件，不能整目录清空。普通表缺失时先看 `& $py -B -m simulation.mom_global_pngf --help`。
@@ -73,13 +103,13 @@ $py = '.\tools\python313\tools\python.exe'
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'offscreen'
+& $py -B -m unittest tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui -q
+& $py -B -m unittest tests.test_custom_size tests.test_experiment_profiles -q
 & $py -B -m unittest tests.test_pngf_dbs_search tests.test_library_view tests.test_run_storage -q
 & $py -B -m unittest discover -s tests -q
 Remove-Item Env:QT_QPA_PLATFORM
 ```
 
-**2026-12-24 整理**　版图库和随机起点共用在用尺寸清单，预设与随机起点共用拓扑构造。移出可重建的项目字节码、无诊断内容的旧启动日志、历史建表队列日志及一次性修改脚本。恢复清单位于 `output/maintenance_archive_20261224/inventory.csv`，备份按相对路径追加 `.bak`。
+**2026-12-26 多尺度 DBS**　四种 DBS 共用扫描引擎。新增普通像素多尺度入口、三项独立参数、阶段记录与补频重算。全量回归 332 项通过。7×6 带通窗口联调实算 450 次，完成补频、重启和版图库回读，已收敛但采样未达标。人工构造的双格陷阱可由联合翻转改善，详见[实施与测试记录](docs/superpowers/plans/2026-12-26-multiscale-dbs.md)。尚未执行生产尺寸对照实验，未验证带通达标率或 ADS 一致性。
 
-**2026-12-24 版图库**　已将 51 轮的目标编号换成规格说明，逐一核对最优文件与旧路径。读回 51 轮和 56 张随机起点，双支路和四角模型缓存检查通过。版图库、存储、停止与放弃、桌面会话、目标、BV 和 DBS 等 11 个模块共 88 项回归通过，索引提速后复测 25 项通过。改名后 33 项相关测试通过。未启动正式优化。下一步在旧版 51×50 任务结束后复查待迁移清单。
-
-[整理前完整记录](docs/README_history_2026-12-24.md) · [更早的 README](docs/README_history_2026-12-01.md) · [早期实验](docs/experiment_history_2026-11-17.md) · [退役代码](docs/archive/)
+[自定义尺寸、双层衬底和版图库维护记录](docs/maintenance_2026-12-24_to_26.md) · [整理前完整记录](docs/README_history_2026-12-24.md) · [更早的 README](docs/README_history_2026-12-01.md) · [早期实验](docs/experiment_history_2026-11-17.md) · [退役代码](docs/archive/)

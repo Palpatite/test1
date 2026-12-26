@@ -1,6 +1,6 @@
 # 当前代码清单
 
-[回到首页](../README.md) · [工程维护规则](../AGENTS.md)
+[回到首页](../README.md) · [算法入口](algorithms.md) · [工程维护规则](../AGENTS.md)
 
 按目录和文件名排列。新增、移动或删除项目源码时同步更新本表及首页的模块入口。运行时、生成的求解数据和历史脚本不计入源码。
 
@@ -8,31 +8,32 @@
 
 | 文件 | 作用 |
 |---|---|
-| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，尺寸与 BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
+| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，多尺度 DBS 启动、阶段显示、停止原因与采样达标状态、顶部衬底与尺寸切换、自定义尺寸入口、BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
 | [`desktop/archive.py`](../desktop/archive.py) | 读取衬底材料，兼容新旧树形目录，删除前检查目录范围和存档状态，扫描存档和随机网格（含 100 μm 边缘 BV 库）、解析设计规格和起点、按本轮频点计划验证各步快照并计算分频段采样极值。 |
 | [`desktop/batch.py`](../desktop/batch.py) | 同频点运行多个起点，保留并标注中断子运行，停止后不再启动其他种子，兼容排除旧discarded记录。 |
 | [`desktop/bv_launcher.py`](../desktop/bv_launcher.py) | 独立41×40 BV带通准备、代数核查及桌面启动入口。 |
 | [`desktop/fine_screen.py`](../desktop/fine_screen.py) | PNGF 候选初筛，细网格三点护栏及全通阻带复核；可独立试算 5–8 格支路变异。 |
 | [`desktop/initial_target.py`](../desktop/initial_target.py) | 跳过随机起点的目标导入，解析历史结果目标、显式字段/多记录一致性校验与采样边界补齐；不继承算法，不猜填历史目标。 |
 | [`desktop/launcher.py`](../desktop/launcher.py) | 桌面无控制台启动包装，记录启动日志和异常回溯，失败时弹出原因与日志路径。 |
-| [`desktop/library.py`](../desktop/library.py) | 显示同名目标的参数差异、按衬底筛选、后台移到回收站并保留树的展开与邻近选中项、全随机新建、目标下的随机起点分支和优化结果时间树，最优版检索、来源回溯、指标与曲线参考来源联动、双版及 ADS 对比、最优版再利用、手动与自动优化入口。 |
+| [`desktop/library.py`](../desktop/library.py) | 显示同名目标的参数差异、按衬底和动态尺寸筛选、后台移到回收站并保留树的展开与邻近选中项、全随机新建、目标下的随机起点分支和优化结果时间树，最优版检索、来源回溯、指标与曲线参考来源联动、双版及 ADS 对比、最优版再利用、手动与自动优化入口。 |
 | [`desktop/library_maintenance.py`](../desktop/library_maintenance.py) | 显式简化现有随机版图目录及配套文件名称、保留历史路径映射、集中去重纯设计目标并记录迁移。 |
 | [`desktop/matching_trial.py`](../desktop/matching_trial.py) | 显式运行馈电及主通路范围内的 S11 优先试验或原评分对照。 |
 | [`desktop/matching_validation.py`](../desktop/matching_validation.py) | 用统一的细网格和频点直接复算固定版图，生成 S 参数、曲线和指标摘要。 |
 | [`desktop/migrate_targets.py`](../desktop/migrate_targets.py) | 将目标库转为仅设计目标并合并重复项，核对ZIP备份、修正历史预设路径引用。 |
-| [`desktop/model_selection.py`](../desktop/model_selection.py) | 登记两种 DBS 的兼容性、版图结构、模型构造、目录后缀和搜索限制，从 JSON、NPZ 或运行记录识别物理模型。 |
+| [`desktop/model_selection.py`](../desktop/model_selection.py) | 区分普通多尺度 DBS 与固定结构兼容方法、版图结构、模型构造、目录后缀和搜索限制，从 JSON、NPZ 或运行记录识别物理模型。 |
 | [`desktop/plots.py`](../desktop/plots.py) | 绘制版图、区域热图和变化图，管理优化窗口与版图库共用的 S 参数频带、分段限值和采样点悬停，支持独立频率轴的多源曲线、图例与初始计算入口。 |
-| [`desktop/prepare_experiment.py`](../desktop/prepare_experiment.py) | 为独立几何生成随机库/基线、建立专用PNGF，核对两张固定版图及单格预览并保存CSV/NPZ，不启动优化。 |
+| [`desktop/prepare_experiment.py`](../desktop/prepare_experiment.py) | 为独立几何或多尺寸共享衬底根目录生成随机库/基线、可选并行建立专用PNGF，提供共用三频点校验，核对固定版图及单格预览并保存CSV/NPZ，不启动优化。 |
 | [`desktop/presets.py`](../desktop/presets.py) | Qt无关设计目标文件，旧预设仅提取目标，按目标校验、命名、去重并避免覆盖。 |
-| [`desktop/organize_tree.py`](../desktop/organize_tree.py) | 预览及迁移旧编号和已保存结果到统一目标、尺寸、时间目录，备份元数据并核对文件哈希和旧路径。 |
-| [`desktop/profiles.py`](../desktop/profiles.py) | 统一版图库和起点选择器的在用几何顺序，以及允许索引和删除单条记录的结果根目录范围。 |
-| [`desktop/random_start.py`](../desktop/random_start.py) | 版图库与优化窗口共用的起点尺寸选择、按尺寸查找已验证 BV 孔位。 |
-| [`desktop/result_files.py`](../desktop/result_files.py) | DBS 两阶段统计、起点、收敛与设置说明、实验路径/命名、快照导出、种群继承来源及构成、候选进程数和按代停止说明、在线诊断与分区面积说明、核验身份后删除指定运行，以及完整设置/保护底线/结束说明；具体目录由run_storage管理。 |
-| [`desktop/run_storage.py`](../desktop/run_storage.py) | Qt 无关的目标规格说明/尺寸/日期/方法/来源目录、标记预设起点，按两种 DBS 收敛、计划代数或试算预算命名、全随机种子标记、随机编号与父级归档识别、结束归档与空父目录安全清理、旧路径解析、结果索引及带哈希预检的历史迁移CLI。 |
-| [`desktop/session.py`](../desktop/session.py) | Qt 无关的会话与协作控制，DBS 随机和预设起点、统一起点拓扑构造与预检、阶段切换与扫描记录，历史种群及已接受快照读取、直接来源补充与模型验证、全随机首图生成和归档，从统一目录和旧目录按尺寸和时间查找已保存的最佳检查点，保存分步采样快照、学习统计、协同调度配置和专项版，处理停止保存和放弃，维护索引及说明。 |
+| [`desktop/organize_tree.py`](../desktop/organize_tree.py) | 预览及迁移旧编号和已保存结果到所属衬底的统一目标、尺寸、时间目录，备份元数据并核对文件哈希和旧路径。 |
+| [`desktop/custom_size.py`](../desktop/custom_size.py) | 自定义网格对话框、容量估算、直通与留缝基线、后台建表与校验后发布。 |
+| [`desktop/profiles.py`](../desktop/profiles.py) | 生成并登记自定义尺寸，统一版图库和起点选择器的多衬底在用几何顺序，区分旧版 SiC 合并根目录与独立衬底根目录范围。 |
+| [`desktop/random_start.py`](../desktop/random_start.py) | 版图库与优化窗口共用的起点衬底、自定义及预设尺寸选择及按尺寸查找已验证 BV 孔位。 |
+| [`desktop/result_files.py`](../desktop/result_files.py) | DBS 两阶段与重启扰动统计、起点、收敛与设置说明、实验路径/命名、快照导出、种群继承来源及构成、候选进程数和按代停止说明、在线诊断与分区面积说明、核验身份后删除指定运行，以及完整设置/保护底线/结束说明；具体目录由run_storage管理。 |
+| [`desktop/run_storage.py`](../desktop/run_storage.py) | Qt 无关的目标规格说明/尺寸/日期/方法/来源目录、旧版 SiC 统一归档与独立衬底根目录隔离、标记预设起点，按四种 DBS 收敛、计划代数或试算预算命名、全随机种子标记、随机编号与父级归档识别、结束归档与空父目录安全清理、旧路径解析、结果索引及带哈希预检的历史迁移CLI。 |
+| [`desktop/session.py`](../desktop/session.py) | Qt 无关的会话与协作控制，DBS 随机和预设起点、统一起点拓扑构造与预检、阶段切换、补频重算与多尺度统计，历史种群及已接受快照读取、直接来源补充与模型验证、全随机首图生成和归档，从统一目录和旧目录按尺寸和时间查找已保存的最佳检查点，保存分步采样快照、学习统计、协同调度配置和专项版，处理停止保存和放弃，维护索引及说明。 |
 | [`desktop/sparameter_report.py`](../desktop/sparameter_report.py) | 从实际复数样点分别汇总每段通带/阻带的最差值/频率及裕量，输出曲线、CSV、JSON和中文说明，明确未求解DC。 |
-| [`desktop/target_editor.py`](../desktop/target_editor.py) | 目标与采样弹窗、两种 DBS 的频点线程与选项联动、论文式 GA 金属概率范围和候选进程设置、自动补频提示、悬停说明和纯目标保存导入，保留旧入口参数编辑。 |
-| [`desktop/worker.py`](../desktop/worker.py) | 用后台 QThread 和信号连接界面与现有搜索流程，提供单张起点 S 参数预览。 |
+| [`desktop/target_editor.py`](../desktop/target_editor.py) | 目标与采样弹窗、四种 DBS 的线程、重启和多尺度参数联动、论文式 GA 金属概率范围和候选进程设置、自动补频提示、悬停说明和纯目标保存导入，保留旧入口参数编辑。 |
+| [`desktop/worker.py`](../desktop/worker.py) | 用后台 QThread 和信号连接界面与现有搜索流程，支持首次建表和单张起点 S 参数预览。 |
 
 ## geometry · 版图与坐标
 
@@ -47,7 +48,7 @@
 | [`geometry/four_corner_lc.py`](../geometry/four_corner_lc.py) | 从新旧目录定位 8c764a38 并 拼接下方两个 LC 区，校验六孔、直通、隔直和金属净距。 |
 | [`geometry/grounded_lc_41x40.py`](../geometry/grounded_lc_41x40.py) | 构造叉指电容、BV 接地折线和中心 BV 螺旋，验证走线无共享边捷径与电容直流隔离。 |
 | [`geometry/mom_layout.py`](../geometry/mom_layout.py) | 将像素和Pad离散为面片与共边支路，确定端口节点；支持零连接长度并跳过零面积连接面片。 |
-| [`geometry/pixel_design.py`](../geometry/pixel_design.py) | 读取配置、检查尺寸，按像素尺寸/行列数/直接Pad馈电标识隔离基线及种子，生成/翻转并导出完整几何网格。 |
+| [`geometry/pixel_design.py`](../geometry/pixel_design.py) | 读取配置、校验单/双层介质厚度与尺寸，按自定义标志/衬底材料/像素尺寸/行列数/直接Pad馈电标识隔离基线及种子，生成/翻转并导出完整几何网格。 |
 | [`geometry/seed_files.py`](../geometry/seed_files.py) | 定位短名称随机JSON/PNG并兼容旧grid.json/layout.png，供随机库生成及缓存准备使用。 |
 | [`geometry/sir_lowpass.py`](../geometry/sir_lowpass.py) | 41×40阶跃主路及耦合SIR的M1预布局、拟接BV位置和共享边连通检查，拒绝信号主路到BV的直流短路；不假设BV孔口尺寸。 |
 | [`geometry/stacked_lc_41x40.py`](../geometry/stacked_lc_41x40.py) | 在单层 M1 内上下排列矩形螺旋和叉指，计算占地、校验金属净距和直流拓扑。 |
@@ -61,6 +62,9 @@
 | [`config/pixel_geometry.json`](../config/pixel_geometry.json) | 原51×50实验的默认50 μm几何、SiC/M1材料及Pad/端口参数。 |
 | [`config/pixel_geometry_100um_25x25.json`](../config/pixel_geometry_100um_25x25.json) | 已停用，保留历史直接馈电几何用于回归测试。 |
 | [`config/pixel_geometry_100um_51x50.json`](../config/pixel_geometry_100um_51x50.json) | 100 μm、51×50 随机起点的栅格、直接连接 Pad 和材料配置。 |
+| [`config/pixel_geometry_2026_12_17_SiC.json`](../config/pixel_geometry_2026_12_17_SiC.json) | `2026.12.17_SiC` 衬底（50 μm SiC + 0.168 μm SiN）与 3 μm `met_1` 的 51×50、50 μm 像素配置及工艺约束说明。 |
+| [`config/pixel_geometry_2026_12_17_SiC_100um_51x50.json`](../config/pixel_geometry_2026_12_17_SiC_100um_51x50.json) | `2026.12.17_SiC` 衬底与 3 μm `met_1` 的 51×50、100 μm 直接连接 Pad 配置及工艺约束说明。 |
+| [`config/pixel_geometry_2026_12_17_SiC_41x40.json`](../config/pixel_geometry_2026_12_17_SiC_41x40.json) | `2026.12.17_SiC` 衬底与 3 μm `met_1` 的 41×40、50 μm 像素配置及工艺约束说明。 |
 | [`config/pixel_geometry_31x30.json`](../config/pixel_geometry_31x30.json) | 已停用，保留旧版参数用于回归测试。 |
 | [`config/pixel_geometry_41x40.json`](../config/pixel_geometry_41x40.json) | 41 行 × 40 列独立实验的几何与路径标识。 |
 
@@ -75,12 +79,14 @@
 | [`optimization/cooperative.py`](../optimization/cooperative.py) | 带通低侧四区、超标面积与带宽积分、专项种群选育、精英迁移和补频重排。 |
 | [`optimization/corner_moves.py`](../optimization/corner_moves.py) | 四角轮换、四窗口评分与保护、替换电流的低秩预览和提交。 |
 | [`optimization/corner_pairs.py`](../optimization/corner_pairs.py) | 为指定起点预筛谐振器和补偿像素组合，按角区排序并按版图与档位读取。 |
-| [`optimization/filter_target.py`](../optimization/filter_target.py) | 可序列化的低通/带通/高通/多通带指标、分离通带并集、交替频带/过渡带校验、正频率采样建议和监测点；0 GHz仅为目标边界。 |
+| [`optimization/filter_target.py`](../optimization/filter_target.py) | 可序列化的低通/带通/高通/多通带指标、分离通带并集、交替频带/过渡带校验、带通与多通带内部自动加密正频率采样建议和监测点；0 GHz仅为目标边界。 |
 | [`optimization/genetic.py`](../optimization/genetic.py) | 检测关键频点停滞，保留多样性种群，提供片区交叉、平移和连通支路变异。 |
 | [`optimization/lc_moves.py`](../optimization/lc_moves.py) | 在像素搜索中安排单臂、单齿和成组齿的可逆变化。 |
 | [`optimization/map_elites.py`](../optimization/map_elites.py) | 金属密度/上下跨度分箱、类别精英保留、均匀抽亲本及多尺度重画/槽线/支路/平移/交换。 |
-| [`optimization/mom_pixel_updates.py`](../optimization/mom_pixel_updates.py) | 缓存观测矩阵与逆矩阵的乘积、共享混合增删预览、DBS 可选频点并行，全图试算按频点有序并行，多频点低秩预览和接受，自适应流程复用混合增删更新，定期重新分解、原子恢复掩码并使旧预览失效。 |
-| [`optimization/mom_search.py`](../optimization/mom_search.py) | 校验 DBS 起点并分派两种 DBS、自适应多目标和旧版搜索、遗传/NSGA-II/MAP-Elites、回退和实时阈值，校验种群继承配置、分派独立论文式GA并为普通像素选择候选进程池或频点线程池，共享评分、单项指标保护、可选 4 GHz 保护与通带优先、历史最佳。 |
+| [`optimization/mom_pixel_updates.py`](../optimization/mom_pixel_updates.py) | 缓存观测矩阵与逆矩阵的乘积、共享混合增删预览、DBS 可选频点并行，全图试算按频点有序并行，多频点低秩预览和接受，自适应与重启扰动流程保持原状态类型原子恢复掩码并使旧预览失效。 |
+| [`optimization/mom_search.py`](../optimization/mom_search.py) | 校验 DBS 起点并分派四种 DBS（原版、两阶段、重启扰动、多尺度）、自适应多目标和旧版搜索、遗传/NSGA-II/MAP-Elites、回退和实时阈值，校验种群继承配置、分派独立论文式GA并为普通像素选择候选进程池或频点线程池，共享评分、单项指标保护、可选 4 GHz 保护与通带优先、历史最佳。 |
+| [`optimization/multiscale.py`](../optimization/multiscale.py) | 多起点、分块调度、混合评分、频点探测与扩展、阶段统计。 |
+| [`optimization/multiscale_moves.py`](../optimization/multiscale_moves.py) | 对称分块、联合候选、灵敏度更新与自适应扰动。 |
 | [`optimization/nsga2.py`](../optimization/nsga2.py) | 复用遗传变异，实现非支配分层、拥挤度生存选择、锦标赛亲本和有限Pareto集合。 |
 | [`optimization/objective.py`](../optimization/objective.py) | 综合通阻带电气评分及可选评分模式名称。 |
 | [`optimization/online_learning.py`](../optimization/online_learning.py) | 曲线诊断、通带门槛、自动保护、频率建议、区域信用与折扣 UCB 变异选择。 |
@@ -89,7 +95,7 @@
 | [`optimization/pixel_topology.py`](../optimization/pixel_topology.py) | 按滤波器类型和 BV 结构解析本轮直通选项；检查端口接触、统计允许保留的单格/多格浮置岛。 |
 | [`optimization/pngf_core.py`](../optimization/pngf_core.py) | 通用 PNGF 投影、响应和低秩更新代数。 |
 | [`optimization/pngf_dbs.py`](../optimization/pngf_dbs.py) | 通用分组二值搜索代数原型。 |
-| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成、全图 MoM 的原版及两阶段 DBS、自动对称判断、无放回扫描、镜像分组、严格接受、收敛与频点线程管理。 |
+| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、重启恢复与多尺度调度、自动对称判断、无放回扫描、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
 | [`optimization/random_seed.py`](../optimization/random_seed.py) | 生成指定连通、指定不连通或不限直通的全图随机起点，保留浮置金属并导出拓扑摘要。 |
 | [`optimization/regional_moves.py`](../optimization/regional_moves.py) | 构造共享边的成组候选，并在 5×5 区域间轮流选取。 |
 | [`optimization/restart_moves.py`](../optimization/restart_moves.py) | Qt无关的混合翻转、小步翻转、片区平移与局部重生成。 |
@@ -109,7 +115,7 @@
 | [`simulation/corner_lc_pair_41x40.py`](../simulation/corner_lc_pair_41x40.py) | 生成左右镜像双支路和折线主路，用对称面奇偶模分解保留两侧耦合并降低内存占用。 |
 | [`simulation/corner_lc_trial_41x40.py`](../simulation/corner_lc_trial_41x40.py) | 求解左上角独立支路的单端口阻抗，保存预留掩码、版图、坐标和谐振估计。 |
 | [`simulation/corner_lc_twoport_41x40.py`](../simulation/corner_lc_twoport_41x40.py) | 组装单支路与无支路直通线，统一求解和导出单、双支路的双端口响应。 |
-| [`simulation/corner_search_model.py`](../simulation/corner_search_model.py) | 四角物理模型、两种固定支路 DBS 兼容、接点约束、基础表与扩展表校验、优化器与检查点适配。 |
+| [`simulation/corner_search_model.py`](../simulation/corner_search_model.py) | 四角物理模型、固定支路 DBS 兼容、接点约束、基础表与扩展表校验、优化器与检查点适配。 |
 | [`simulation/corner_split.py`](../simulation/corner_split.py) | 生成、直接复核和读取右上叉指扩展表。 |
 | [`simulation/four_corner_trial.py`](../simulation/four_corner_trial.py) | 四角整图 PEEC 建表、分组叉指约束、双侧阻带筛选和数值复核，按归档的目标窗口标出版图及曲线。 |
 | [`simulation/grounded_lc_trial_41x40.py`](../simulation/grounded_lc_trial_41x40.py) | 对照纯像素 LC、理想端口 RLC 和像素绕线/BV 加集总 C，复算 3–5 GHz 谷底与全带指标。 |
@@ -119,8 +125,8 @@
 | [`simulation/hybrid_search_model.py`](../simulation/hybrid_search_model.py) | 固定和可调双支路的读表、约束检查、起点生成、提案与提交。 |
 | [`simulation/hybrid_trial_41x40.py`](../simulation/hybrid_trial_41x40.py) | 直接求解历史原版、接线对照、四孔与两孔组合，导出几何、双端口数据和对比图。 |
 | [`simulation/mom_comparison.py`](../simulation/mom_comparison.py) | 生成规则或随机版图，直接扫频，导出 ADS 坐标和 Touchstone，做细网格检查。 |
-| [`simulation/mom_device.py`](../simulation/mom_device.py) | 组装准静态 MoM 阻抗，提供跨区域电位积分、可选并行对称分块和电流条带几何，生成、保存、校验和评估局部 PNGF 表。 |
-| [`simulation/mom_global_pngf.py`](../simulation/mom_global_pngf.py) | 按v2版本/像素尺寸/行列数隔离PNGF，组装共享项/指纹，供子进程定位同一缓存，按频率加入金属平板阻抗并提供Schur活动块。 |
+| [`simulation/mom_device.py`](../simulation/mom_device.py) | 组装准静态 MoM 阻抗，提供单层及双层接地介质实深度镜像电位积分、可选并行对称分块和电流条带几何，生成、保存、校验和评估局部 PNGF 表。 |
+| [`simulation/mom_global_pngf.py`](../simulation/mom_global_pngf.py) | 按单/双层介质v2版本、衬底、像素尺寸及行列数隔离PNGF，支持并行组装共享项/指纹，供子进程定位同一缓存，按频率加入金属平板阻抗并提供Schur活动块。 |
 | [`simulation/multi_bv_pngf.py`](../simulation/multi_bv_pngf.py) | 指定位置多 BV 的准静态电势/互感耦合矩阵、全域缓存与 PixelNetwork 接口。六孔试验单独复用组装器和并行积分。 |
 | [`simulation/panel_integrals.py`](../simulation/panel_integrals.py) | v2矩形双面积库仑积分、远场二阶矩、带材料信息的DC电阻及有限厚度频率相关平板阻抗。 |
 | [`simulation/plot_mom_comparison.py`](../simulation/plot_mom_comparison.py) | 绘制对照版图、全像素网格、端口参考边和 S 参数。 |
@@ -133,7 +139,7 @@
 | [`simulation/spiral_size_trial_41x40.py`](../simulation/spiral_size_trial_41x40.py) | 固定螺旋匝间净距，扫描方形螺旋外边长与叉指尺寸，保存理论 LC 估值、两端口 S 参数和代表支路的输入阻抗。 |
 | [`simulation/stacked_lc_trial_41x40.py`](../simulation/stacked_lc_trial_41x40.py) | 对比 3 μm 净距下各尺寸的支路谐振、整图传输和通带，导出坐标、曲线及样点。 |
 | [`simulation/tunable_pngf.py`](../simulation/tunable_pngf.py) | 扩展固定支路缓存，按需施加零电流约束并核查未消元解。 |
-| [`simulation/validate_model.py`](../simulation/validate_model.py) | 显式多网格真实频点复算、纯M1几何导出、无源/互易检查及只读ADS导出输入差异核查；不启动优化。 |
+| [`simulation/validate_model.py`](../simulation/validate_model.py) | 显式多网格真实频点复算、单层金属几何导出、无源/互易检查及单/双层介质只读ADS导出输入差异核查；不启动优化。 |
 
 ## picture · 基线绘图
 
@@ -161,10 +167,11 @@
 | [`tests/test_corner_lc_pair.py`](../tests/test_corner_lc_pair.py) | 验证镜像版图接线与折线面积，并在小版图上核对奇偶模和双 BV 完整矩阵结果。 |
 | [`tests/test_desktop_bv_models.py`](../tests/test_desktop_bv_models.py) | 普通/BV自动切换及标题孔数、缺失元数据/缓存拒绝、背面地拓扑、随机策略、真实worker与结果/检查点回读。 |
 | [`tests/test_desktop_cleanup.py`](../tests/test_desktop_cleanup.py) | 验证四尺寸控件布局、路径缩写与复制、数字框可见位数、上轮最优载入和基线回退、左右分栏、试算平均用时、跨结构切换与目标导入。 |
-| [`tests/test_desktop_qt.py`](../tests/test_desktop_qt.py) | 验证缺表拦截、Qt 运行控制、目标继承、导入与历史切换、所选掩码预览、指标行高、样点和悬停行为，运行真实 5×5 MoM 后台任务。 |
+| [`tests/test_desktop_qt.py`](../tests/test_desktop_qt.py) | 验证专用表缺失拦截、Qt 运行控制、目标继承、带通补点导入与历史切换、所选掩码预览、指标行高、样点和悬停行为，运行真实 5×5 MoM 后台任务。 |
 | [`tests/test_desktop_session.py`](../tests/test_desktop_session.py) | 验证树形归档、暂停/停止保留、导出时停止/异常、未完成回看、旧删除边界兼容、批量排名及结果隔离。 |
 | [`tests/test_discard_stop.py`](../tests/test_discard_stop.py) | 验证不保存请求、初始化前/真实试算后/导图及归档时停止、仅删除本轮、删除失败明报及旧路径索引清理。 |
-| [`tests/test_experiment_profiles.py`](../tests/test_experiment_profiles.py) | 验证31×30、41×40及100 μm/25×25物理参数/路径隔离、直接Pad共边接触及无零面积面片、旧/新馈电表隔离、旧尺寸/错误像素尺寸拒绝、种子拓扑、worker路由与准备流程。 |
+| [`tests/test_custom_size.py`](../tests/test_custom_size.py) | 隔离测试自定义尺寸、建表与校验、预览、手动启动、指纹拒绝和版图库回读。 |
+| [`tests/test_experiment_profiles.py`](../tests/test_experiment_profiles.py) | 验证旧版 SiC 与新版 `2026.12.17_SiC` 各尺寸物理参数/独立结果目录与缓存隔离、界面衬底切换、直接Pad共边接触及无零面积面片、种子拓扑、worker路由与准备流程。 |
 | [`tests/test_filter_target.py`](../tests/test_filter_target.py) | 验证三类指标、可选直通约束、随机起点及真实小 MoM 运行的树形保存与回看。 |
 | [`tests/test_fine_screen.py`](../tests/test_fine_screen.py) | 核对反射改善、阻带护栏、点间泄漏识别及连通支路变异。 |
 | [`tests/test_four_corner_lc.py`](../tests/test_four_corner_lc.py) | 核对四组约束与直接求解、分块电位积分和四角连通性。 |
@@ -177,7 +184,7 @@
 | [`tests/test_library_view.py`](../tests/test_library_view.py) | 右键菜单、取消与后台删除、选中邻项、保留展开与衬底筛选、运行中保护、手动与自动入口切换、未指定目标的随机起点分组与无曲线显示、目标与尺寸分组、时间倒序、来源定位、频带边界、多通带、缺样、目录跳转、悬停读数与清除、指标切换及 ADS 叠加隔离测试。 |
 | [`tests/test_map_elites.py`](../tests/test_map_elites.py) | 验证类别保留、多尺度操作/固定区域/可复现性、真实MoM档案与带通拓扑、预算及停止保留。 |
 | [`tests/test_model_validation.py`](../tests/test_model_validation.py) | 检查ADS不一致识别、真实小模型多网格输出、数据来源及拒绝覆盖已有输出。 |
-| [`tests/test_mom_device.py`](../tests/test_mom_device.py) | 验证基板核极限、直通与断开拓扑、表身份及掩码范围。 |
+| [`tests/test_mom_device.py`](../tests/test_mom_device.py) | 验证单层与双层接地介质格林函数谱域/平板电容极限、直通与断开拓扑、表身份隔离及掩码范围。 |
 | [`tests/test_mom_global_pngf.py`](../tests/test_mom_global_pngf.py) | 验证按频点设置并行数与线程池释放、全图表重载、模型指纹、连续翻转和实际矩阵直接重解。 |
 | [`tests/test_mom_search.py`](../tests/test_mom_search.py) | 验证拓扑筛选、禁忌跳出局部最优、退火复现、多起点选优及 5×5 PNGF 对照。 |
 | [`tests/test_multi_bv_pngf.py`](../tests/test_multi_bv_pngf.py) | 验证单BV与旧模型一致、2/4BV连续更新/互感、无源互易、位置指纹、缓存复用及核查流程。 |
@@ -188,7 +195,10 @@
 | [`tests/test_paper_ga.py`](../tests/test_paper_ga.py) | 验证历史种群继承、去重补缺、无版图起步与概率范围、按代终止、旧预算忽略、多进程与串行跨代一致性、界面预设与自定义切换、论文式选择/交叉/变异、代际与精英/预算/停止、可复现性、真实PNGF保存和Qt手动启动。 |
 | [`tests/test_pngf.py`](../tests/test_pngf.py) | 验证通用 PNGF 和低秩更新与直接求解一致。 |
 | [`tests/test_pngf_dbs.py`](../tests/test_pngf_dbs.py) | 验证 DBS 搜索和已选图案的直接重解。 |
-| [`tests/test_pngf_dbs_search.py`](../tests/test_pngf_dbs_search.py) | DBS 阶段切换与原版隔离、空白和极简模板归档、随机尺寸切换与结果目录检查、DBS 复数精度、对称、拓扑、收敛、保护、固定 BV、停止、回看与离屏工作线程测试。 |
+| [`tests/test_multiscale.py`](../tests/test_multiscale.py) | 多尺度预算、联合跳出、重启回退、补频、归档及复数 S 复算。 |
+| [`tests/test_multiscale_moves.py`](../tests/test_multiscale_moves.py) | 对称、锁定、双格去重、反馈与随机重复性。 |
+| [`tests/test_multiscale_ui.py`](../tests/test_multiscale_ui.py) | 第四入口、参数往返、进度、模型限制和中英文归档字段。 |
+| [`tests/test_pngf_dbs_search.py`](../tests/test_pngf_dbs_search.py) | DBS 阶段切换与原版隔离、重启扰动跳出单像素死胡同与最佳保护、空白和极简模板归档、随机尺寸切换与结果目录检查、DBS 复数精度、对称、拓扑、收敛、保护、固定 BV、停止、回看与离屏工作线程测试。 |
 | [`tests/test_presets.py`](../tests/test_presets.py) | 验证三类纯目标往返、旧算法字段隔离、去重不覆盖、非法导入与库迁移/备份。 |
 | [`tests/test_restart_search.py`](../tests/test_restart_search.py) | 验证递增强度、预算、停机与保护、遗传回退、真实 PNGF 恢复及运行记录回看。 |
 | [`tests/test_run_settings.py`](../tests/test_run_settings.py) | 验证各类型直通覆盖、起点冲突、候选桥接筛选、完整配置及运行中修改记录、正常/停止时刷新说明。 |
