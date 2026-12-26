@@ -221,3 +221,19 @@ class FilterTargetTests(unittest.TestCase):
             self.assertFalse(summary['best']['connected'])
             expected = extrema(f, state.best.scattering, target)
             self.assertAlmostEqual(expected[0][0], state.best.metrics['worst_s11_db'])
+
+    def test_bandpass_sample_plan_and_alignment_supplement_interior_points(self):
+        from desktop.initial_target import align_frequencies
+        narrow = FilterTarget('bandpass', (2., 3.), ((.5, 1.5), (3.5, 20.)))
+        plan = narrow.sample_plan()
+        for f in (2., 2.25, 2.5, 2.75, 3.):
+            self.assertIn(f, plan)
+        aligned, reset = align_frequencies('0.5, 1, 1.5, 2, 3, 3.5, 20', narrow)
+        self.assertFalse(reset)
+        for f in (2., 2.25, 2.5, 2.75, 3.):
+            self.assertIn(f, aligned)
+
+        wide = TARGETS[2]  # 6-10 GHz bandpass
+        wide_plan = wide.sample_plan()
+        for f in (6., 6.5, 7., 7.5, 8., 8.5, 9., 9.5, 10.):
+            self.assertIn(f, wide_plan)

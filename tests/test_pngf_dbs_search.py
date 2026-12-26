@@ -374,3 +374,92 @@ class DBSTests(unittest.TestCase):
                 w.worker.control.stop()
                 w.worker.wait(10000)
             w.close()
+
+    def test_dbs_restart_escapes_one_flip_trap_and_protects_global_best(self):
+        # Trap: base_mask has 0 active cells in `free`; flipping 1 cell is worse (-22 dB),
+        # flipping >= 2 cells enters an improving basin where more active cells improve S21.
+        free = ((0, 1), (0, 2), (0, 3), (1, 1), (1, 2), (1, 3), (3, 1), (3, 2), (3, 3), (4, 1), (4, 2), (4, 3))
+
+        class TrapOracle(SyntheticOracle):
+            def _eval(self, mask):
+                count = sum(bool(mask[c]) for c in free)
+                stop_db = -25. if count == 0 else (-21. if count == 1 else -24. - 2. * count)
+                return sample_s(stop_db)
+
+            def current_result(self):
+                return self._eval(self.mask)
+
+            def propose_flip(self, *cell):
+                mask = self.mask.copy()
+                mask[cell] ^= True
+                return mask, self._eval(mask)
+
+            def propose_group(self, cells):
+                mask = self.mask.copy()
+                for cell in cells:
+                    mask[cell] ^= True
+                return mask, self._eval(mask)
+
+        plain = search(TrapOracle(base_mask()), TOPO, FREQS, replace(self.cfg, enhancement='dbs'), free)
+        self.assertEqual(plain['accepted_moves'], 0)
+        self.assertEqual(plain['best']['worst_stop_s21_db'], -25.)
+
+        two_stage = search(TrapOracle(base_mask()), TOPO, FREQS,
+                           replace(self.cfg, enhancement='dbs_two_stage', dbs_symmetry='none'), free)
+        self.assertEqual(two_stage['accepted_moves'], 0)
+
+        events = []
+        iterated = search(
+            TrapOracle(base_mask()), TOPO, FREQS,
+            replace(self.cfg, enhancement='dbs_restart', dbs_symmetry='none',
+                    dbs_restart_patience=2, dbs_restart_candidates=2, seed=7),
+            free, observe=events.append)
+        self.assertEqual(iterated['stop_reason'], 'converged')
+        self.assertGreaterEqual(iterated['dbs_restarts'], 1)
+        self.assertEqual(iterated['dbs_stale_restarts'], 2)
+        self.assertTrue(all(iterated['best_mask'][c] for c in free))
+        self.assertLess(iterated['best']['rank'], plain['best']['rank'])
+        self.assertTrue(any(e.get('action') == 'perturbation' for e in events))
+
+    def test_dbs_restart_real_pngf_session_and_target_editor(self):
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from PySide6.QtWidgets import QApplication
+        from desktop.app import MainWindow
+        from desktop.target_editor import TargetEditor
+
+        g, table, grid = tiny_setup(self.root)
+        app = QApplication.instance() or QApplication([])
+        w = MainWindow(g, initial_grid=grid, output_root=self.root/'runs', table=table)
+        try:
+            w.method.setCurrentIndex(w.method.findData('dbs_restart'))
+            self.assertEqual(w._control_config().enhancement, 'dbs_restart')
+            self.assertIn('扰动重启', w.dbs_symmetry.text())
+            dlg = TargetEditor(w._control_config(), w)
+            try:
+                self.assertTrue(dlg.params['dbs_restart_patience'].isEnabled())
+                self.assertTrue(dlg.params['dbs_restart_candidates'].isEnabled())
+                dlg.params['dbs_restart_patience'].setValue(2)
+                dlg.params['dbs_restart_candidates'].setValue(2)
+                updated = dlg.config(w._control_config())
+                self.assertEqual(updated.dbs_restart_patience, 2)
+                self.assertEqual(updated.dbs_restart_candidates, 2)
+            finally:
+                dlg.close()
+
+            cfg = SearchConfig(enhancement='dbs_restart', dbs_symmetry='ud',
+                               dbs_restart_patience=1, dbs_restart_candidates=2,
+                               evaluation_budget=18, seed=11)
+            run_dir, summary = run_task(grid, FREQS, cfg, RunControl(), lambda _: None,
+                                        output_root=self.root/'runs', table=table, geometry=g,
+                                        cells=((1, 1), (3, 1), (1, 3), (3, 3)))
+            self.assertIn('PNGF_DBS_重启扰动', str(run_dir))
+            self.assertGreaterEqual(summary['dbs_restarts'], 1)
+            doc = (run_dir/'目标与参数说明.md').read_text(encoding='utf-8')
+            self.assertIn('连续无改善上限 1 轮', doc)
+            _, loaded_summary, _, session = read_finished_run(run_dir, (5, 5), g)
+            self.assertEqual(loaded_summary['best']['rank'], list(session.best.metrics['rank']))
+            w.open_finished_run(run_dir)
+            self.assertEqual(w.method.currentData(), 'dbs_restart')
+        finally:
+            w.close()
+            app.processEvents()

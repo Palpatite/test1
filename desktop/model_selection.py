@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Callable
 import numpy as np
 
-from optimization.pngf_dbs_search import DBS_METHODS
+from optimization.pngf_dbs_search import DBS_METHODS, MULTISCALE
 from desktop.run_storage import resolve_path
 from simulation.positioned_bv_model import PositionedBVModel,LegacyDesktopBVModel
 from simulation.multi_bv_pngf import settings_from_seed
@@ -43,7 +43,7 @@ STRUCTURES = {
     'four_corner_41x40_v1': Structure('四角分频', '_LC4', _corners, resonators=True,
                                      connected_only=True, local_only=True),
 }
-LOCAL_METHODS = ('none', 'tabu', 'anneal', *DBS_METHODS)
+LOCAL_METHODS = ('none', 'tabu', 'anneal') + tuple(m for m in DBS_METHODS if m != MULTISCALE)
 
 
 def structure_for(settings):

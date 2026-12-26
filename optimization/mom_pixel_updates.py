@@ -196,7 +196,8 @@ class PixelNetwork:
         ids = self.store.ids(mask)
         states = []
         for state in self.states:
-            restored = FrequencyState(state.table, ids, state.refresh_every)
+            state_cls = type(state)
+            restored = state_cls(state.table, ids, state.refresh_every)
             restored.version = state.version+1
             states.append(restored)
         self.mask, self.states = mask, states

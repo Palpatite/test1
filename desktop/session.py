@@ -9,7 +9,7 @@ import traceback
 import numpy as np
 
 from geometry.pixel_design import load_geometry, baseline_directory, geometry_tag
-from optimization.pngf_dbs_search import DBS_METHODS
+from optimization.pngf_dbs_search import DBS_METHODS, MULTISCALE
 from optimization.mom_search import search_mom
 from optimization.filter_target import target_from
 from optimization.pixel_topology import connection_requirement, path_policy
@@ -513,6 +513,8 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
              table=None, geometry=None, cells=None, model=None, supplement=None):
     """Run the existing search and persist only inside a new, uniquely named run."""
     g = load_geometry() if geometry is None else geometry
+    if model is not None and config.enhancement == MULTISCALE:
+        raise ValueError('自适应多尺度 DBS 仅支持普通像素版图')
     if config.tune_lc and (model is None or not {'fixed_lc_pair','four_corner_lc'}.intersection(model.features)):
         raise ValueError('谐振器联合优化需要 41×40 双支路或四角版图')
     if model is not None:
@@ -717,9 +719,9 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
                                                                     target=asdict(config.target),
                                                                     model_settings=settings)),
                                             requires_model_features=np.asarray(features,dtype=str))
-                    if 'sample_plans' in manifest and 'sample_ghz' in session.history[0].metrics and len(
-                            session.history[0].metrics['sample_ghz'])!=len(manifest['sample_plans'][0]):
-                        export_images(run,snapshot_path(run,0),run/INITIAL)
+                if ('sample_plans' in manifest and session.history
+                        and list(session.history[0].metrics.get('sample_ghz', ())) != manifest['sample_plans'][0]):
+                    export_images(run, snapshot_path(run, 0), run/INITIAL)
                 _json(run/PROCESS/'trials.json', result['history'])
                 _json(run/PROCESS/'restart_events.json', result['restart_events'])
                 _json(run/PROCESS/'runtime_parameters.json', result['genetic_patience_changes'])
@@ -769,6 +771,8 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
                            effective_genetic_patience=result['effective_genetic_patience'],
                            genetic_patience_changes=result['genetic_patience_changes'],
                            population_min_pixel_distance=result['population_min_pixel_distance'])
+                if 'multiscale' in result:
+                    end['multiscale'] = result['multiscale']
                 if 'learning' in result:
                     end.update(learning=result['learning'],sampling=result['sampling'])
                 end.update({k: v for k, v in result.items() if k.startswith(('paper_', 'dbs_')) and k != 'paper_population'})

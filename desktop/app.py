@@ -23,7 +23,8 @@ from desktop.plots import CurveLegend, CurvePlot, LayoutPlot
 from desktop.session import DEFAULT_FREQS, SOURCE, Session, extrema, load_mask
 from desktop.session import (best_checkpoint, population_file, parent_population, parse_frequencies, read_finished_run, read_initial_response,
                              recent_best_checkpoints)
-from optimization.pngf_dbs_search import DBS_METHODS, SYMMETRIES, TEMPLATES, automatic_symmetry
+from optimization.pngf_dbs_search import (DBS_METHODS, MULTISCALE, RESTART_METHODS,
+                                          SYMMETRIES, TEMPLATES, automatic_symmetry)
 from desktop.session import dbs_start_mask
 from desktop.worker import InitialResponseWorker, SearchWorker
 from desktop.result_files import results_directory
@@ -283,9 +284,18 @@ class MainWindow(QMainWindow):
                            ('map_elites', 'MAP-Elites 多样性 + 结构重建'),
                            ('dbs', '论文 PNGF · DBS（收敛停止）'),
                            ('dbs_two_stage', 'DBS · 先对称后单像素'),
+                           ('dbs_restart', 'DBS · 重启扰动跳出'),
+                           (MULTISCALE, '自适应多尺度 DBS'),
                            ('paper_ga_128', f"论文式 GA · {PAPER_PRESET['paper_population']} 个体 × {PAPER_PRESET['paper_generations']} 代"),
                            ('paper_ga', '论文式 GA · 自定义')):
             self.method.addItem(label, key)
+        self.method.setItemData(self.method.findData(MULTISCALE),
+                                '仅支持普通平面像素和综合指标。多起点筛选后分块粗搜，单、双像素精修，补频并自适应扰动重启。',
+                                Qt.ItemDataRole.ToolTipRole)
+        self.method.setItemData(self.method.findData('dbs_restart'),
+                                '对称（若兼容）与单像素 DBS 收敛后，从历史最佳版随机扰动 4–40 格跳出单像素死胡同并再次收敛；'
+                                '历史最佳严格保护不退化，连续多轮重启无改善或达安全上限后停止。',
+                                Qt.ItemDataRole.ToolTipRole)
         self.method.setItemData(self.method.findData('paper_ga_128'),
                                 '8 选 2，保留 2 个精英，按行交叉，全图变异率 10% → 0，三种起点共用繁殖规则。'
                                 '默认逐图抽取 40%–70% 的金属概率，按代数结束，试算次数不限。保留设计目标和直通约束。',
@@ -636,10 +646,19 @@ class MainWindow(QMainWindow):
                 return 'none'
         settings = self.model.settings if self.model is not None else None
         mode, reason = automatic_symmetry(self.geometry, settings, mask)
-        two_stage = self._method_key() == 'dbs_two_stage' and mode == 'ud'
+        method = self._method_key()
+        two_stage = method in ('dbs_two_stage', *RESTART_METHODS) and mode == 'ud'
         if two_stage:
             reason += ' 对称扫描收敛后，从当前最优版图继续单像素搜索，共用试算上限。'
-        self.dbs_symmetry.setText('上下对称 → 单像素' if two_stage else '自动 · ' + SYMMETRIES[mode])
+        if method == MULTISCALE:
+            reason += ' 分块粗搜后依次进行单像素与双像素搜索，各阶段共用安全上限。'
+            label = '上下对称 → 单、双像素' if two_stage else '无对称 · 单、双像素'
+        elif method == 'dbs_restart':
+            reason += (f' 单像素收敛后自动从历史最优多像素扰动重启（连续 {self.settings.dbs_restart_patience} 轮无改善停止）。')
+            label = '上下对称 → 单像素 → 扰动重启' if two_stage else '自动 · ' + SYMMETRIES[mode] + ' → 扰动重启'
+        else:
+            label = '上下对称 → 单像素' if two_stage else '自动 · ' + SYMMETRIES[mode]
+        self.dbs_symmetry.setText(label)
         self.dbs_symmetry.setToolTip(reason)
         return mode
 
@@ -651,12 +670,16 @@ class MainWindow(QMainWindow):
         for i in range(self.method.count()):
             item = self.method.model().item(i)
             allowed = not local or self.method.itemData(i) in LOCAL_METHODS
+            if self.method.itemData(i) == MULTISCALE:
+                allowed = self.model is None
             if item.isEnabled() != allowed:
                 item.setEnabled(allowed)
         if local and self.method.currentData() not in LOCAL_METHODS:
             self.method.setCurrentIndex(self.method.findData('tabu'))
         method = self._method_key()
         paper = method == 'paper_ga'
+        if method == MULTISCALE:
+            self.scoring.setCurrentIndex(self.scoring.findData('all'))
         dbs = method in DBS_METHODS
         if dbs:
             self._dbs_mode()
@@ -676,8 +699,8 @@ class MainWindow(QMainWindow):
         self.open_run.setEnabled(free)
         self.result_button.setEnabled(free and state in ('finished', 'error') and
                                       self.run_directory is not None and self.run_directory.is_dir())
-        for widget in (self.path, self.browse, self.method, self.seed, self.budget,
-                       self.scoring, self.target_button):
+        self.scoring.setEnabled(free and method != MULTISCALE)
+        for widget in (self.path, self.browse, self.method, self.seed, self.budget, self.target_button):
             widget.setEnabled(free)
         random_start = self._random_start()
         self.start_mode.setVisible(paper and not self._is_lc())
@@ -1187,6 +1210,7 @@ class MainWindow(QMainWindow):
         if self._random_start():
             preset = dict(preset, genetic_external_seeds=False)
         return replace(self.settings, **preset, paper_inherit=self._inherit(),
+                       matching_focus=method != MULTISCALE and self.settings.matching_focus,
                        paper_random_start=method == 'paper_ga' and self._random_start(),
                        dbs_template=self._dbs_template(),
                        dbs_random_start=method in DBS_METHODS and self._random_start() and not self._dbs_template(),
@@ -1199,7 +1223,7 @@ class MainWindow(QMainWindow):
                        genetic_on_stall=method in LOCAL_METHODS and self.genetic.isChecked(),
                        scoring_mode=scoring, dc_path_policy=self._path_choice(),
                        tune_lc=self._is_lc() and self.tune_lc.isChecked(),
-                       lc_pass_priority=self._is_lc() and self._can_protect and
+                       lc_pass_priority=method != MULTISCALE and self._is_lc() and self._can_protect and
                                         scoring == 'all' and self.lc_priority.isChecked(),
                        protect_other_metrics=scoring != 'all' and self.protect.isChecked(),
                        bounded_exploration=scoring == 'lower_stop_s21' and self.bounded.isChecked())
@@ -1347,8 +1371,19 @@ class MainWindow(QMainWindow):
         self.final_elapsed = summary.get('elapsed_seconds', 0.)
         self._counts(summary)
         self._refresh()
+        self._state('finished', label + ' · ' + self._stop_description(summary))
+
+    def _stop_description(self, summary):
         reason = summary['stop_reason']
-        self._state('finished', label + ' · ' + STOPS.get(reason, reason))
+        message = STOPS.get(reason, reason)
+        method = self._method_key()
+        if method in RESTART_METHODS and reason == 'converged':
+            stale = summary.get('dbs_stale_restarts')
+            if stale:
+                message = f'连续 {stale} 轮扰动未刷新最佳，已收敛'
+        if method in DBS_METHODS and 'feasible' in (summary.get('best') or {}):
+            message += ' · 采样达标' if summary['best']['feasible'] else ' · 采样未达标'
+        return message
 
     def _start(self):
         if self.worker is not None or self.preview_worker is not None:
@@ -1363,6 +1398,8 @@ class MainWindow(QMainWindow):
             preview_table = self.table_path
             if self.auto_models and not random_start:
                 self._adopt_model(resolve_model(path,self.geometry))
+            if self._method_key() == MULTISCALE and self.model is not None:
+                raise ValueError('自适应多尺度 DBS 仅支持普通平面像素，请选择无 BV、无固定支路的版图。')
             if self.model is None and self.worker_factory is SearchWorker:
                 files = ['manifest.json', *(name+'.npy' for name in TERMS)]
                 missing = [name for name in files if not (self.table_path/name).is_file()]
@@ -1569,7 +1606,10 @@ class MainWindow(QMainWindow):
                      'NSGA-II 多目标遗传' if event['phase'] == 'genetic'
                      and event.get('genetic_selection') == 'nsga2' else PHASES[event['phase']])
             if event['phase'] == 'dbs':
-                phase += ' · ' + SYMMETRIES[event.get('dbs_active_symmetry', 'none')]
+                phase += ' · ' + (event.get('dbs_stage') or SYMMETRIES[event.get('dbs_active_symmetry', 'none')])
+                if event.get('dbs_restarts'):
+                    phase += (f" · 重启 {event['dbs_restarts']}"
+                              f"（未刷新 {event.get('dbs_stale_restarts', 0)}/{self.settings.dbs_restart_patience}）")
                 phase += f" · 第 {event['dbs_sweep']} 轮 · 扫描 {event['dbs_scanned']}/{event['dbs_groups']} 组"
             elif event.get('genetic_selection') == 'map_elites':
                 phase += f' · 版图库 {event.get("archive_count", 0)}/{event.get("archive_capacity", 0)}'
@@ -1596,7 +1636,7 @@ class MainWindow(QMainWindow):
                 self.location.setText('本轮未完成，已保留结果。')
             message = ('已停止 · 本轮未保存' if event.get('discarded') else
                        ('未完成 · ' if event.get('incomplete') else '') +
-                       '停止原因：' + STOPS.get(event['stop_reason'], event['stop_reason']))
+                       '停止原因：' + self._stop_description(event))
             if self.automatic and self.session.best:
                 message += {0: ' · 采样达标', 1: ' · 设计未达标', 2: ' · 保护未满足'}.get(
                     self.session.best.metrics.get('stage'), '')
@@ -1608,6 +1648,8 @@ class MainWindow(QMainWindow):
         start = '初始版' if snap.step == 0 else f'接受 {snap.step}'
         if snap.action=='resample_best':
             start += ' · 补频后重新择优'
+        if snap.action == 'screen_start':
+            start += ' · 多起点筛选'
         if snap.action in ('resonator', 'lc', 'lc_pixel'):
             start += ' · 谐振器'
         if snap.action in ('rollback', 'perturbation'):

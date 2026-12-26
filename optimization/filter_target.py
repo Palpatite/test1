@@ -83,9 +83,13 @@ class FilterTarget:
     def sample_plan(self, base=(.5, *range(1, 21))):
         a, b = self.span
         values = {*self.endpoints, *(f for f in base if a <= f <= b and f > 0)}
-        if self.kind == 'multiband':
+        if self.kind in ('bandpass', 'multiband'):
             values.update(round(x+(y-x)*q, 12) for x, y in self.pass_intervals for q in (.25, .5, .75))
-            if a == 0:
+            if self.kind == 'bandpass':
+                x, y = self.passband
+                values.update(round(.5*k, 12) for k in range(math.floor(x*2)+1, math.ceil(y*2))
+                              if x < .5*k < y)
+            elif a == 0:
                 values.add(min(.1, self.pass_intervals[0][1]/4))
         return tuple(sorted(values))
 

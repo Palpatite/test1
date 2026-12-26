@@ -9,7 +9,7 @@ from time import sleep
 
 import numpy as np
 
-from optimization.pngf_dbs_search import DBS_METHODS
+from optimization.pngf_dbs_search import DBS_METHODS, RESTART_METHODS, MULTISCALE
 from optimization.mom_pixel_updates import PixelNetwork
 from optimization.genetic import BottleneckWatch, Population
 from optimization.objective import PASSBAND_GHZ, PASS_S11_MAX_DB, SCORING_MODES, score as rf_score
@@ -83,10 +83,15 @@ class SearchConfig:
     dbs_workers: int = 1
     dbs_random_start: bool = False
     dbs_template: str = ''
+    dbs_restart_patience: int = 5
+    dbs_restart_candidates: int = 4
+    dbs_starts: int = 4
+    dbs_pairs: int = 2000
+    dbs_refine_points: int = 4
 
     @property
     def network_mode(self):
-        if self.enhancement in DBS_METHODS and self.dbs_symmetry != 'none':
+        if self.enhancement in DBS_METHODS and (self.dbs_symmetry != 'none' or self.enhancement in RESTART_METHODS):
             return 'dbs'
         return self.enhancement == 'adaptive'
 
@@ -97,10 +102,22 @@ class SearchConfig:
             object.__setattr__(self, 'evaluation_budget', None if self.enhancement in DBS_METHODS else 1000)
         if self.enhancement in DBS_METHODS:
             from optimization.pngf_dbs_search import SYMMETRIES, TEMPLATES
+            if self.enhancement == MULTISCALE:
+                if self.scoring_mode != 'all' or self.matching_focus or self.lc_pass_priority:
+                    raise ValueError('自适应多尺度 DBS 需要综合指标')
+                if self.dbs_symmetry not in ('none', 'ud'):
+                    raise ValueError('自适应多尺度 DBS 仅支持上下对称或单像素')
+                for value, lo, hi in ((self.dbs_starts, 1, 32), (self.dbs_pairs, 1, 10000),
+                                      (self.dbs_refine_points, 0, 16)):
+                    if type(value) is not int or not lo <= value <= hi:
+                        raise ValueError('自适应多尺度 DBS 参数越界')
             if self.dbs_template and (self.dbs_template not in TEMPLATES or self.dbs_random_start):
                 raise ValueError('DBS 起点配置冲突')
             if self.dbs_symmetry not in SYMMETRIES or type(self.dbs_workers) is not int or not 1 <= self.dbs_workers <= 64:
                 raise ValueError('Invalid DBS symmetry or frequency worker count')
+            if (type(self.dbs_restart_patience) is not int or not 1 <= self.dbs_restart_patience <= 100
+                    or type(self.dbs_restart_candidates) is not int or not 1 <= self.dbs_restart_candidates <= 32):
+                raise ValueError('Invalid DBS restart patience or candidate count')
             if self.evaluation_budget is not None and (type(self.evaluation_budget) is not int or self.evaluation_budget < 1):
                 raise ValueError('DBS 安全上限须为正整数或留空')
             for key in ('genetic_on_stall', 'genetic_external_seeds', 'regional_groups', 'restart_enabled',
@@ -322,6 +339,8 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
         raise ValueError('Search cells must be distinct and inside the pixel grid')
     start_topology = topology.validate(oracle.mask)
     if config.enhancement in DBS_METHODS:
+        if config.enhancement == MULTISCALE and topology.has_bv:
+            raise ValueError('自适应多尺度 DBS 仅支持普通像素版图')
         from optimization.pngf_dbs_search import search_dbs
         return search_dbs(oracle, topology, frequencies_ghz, config, cells, checkpoint, observe, can_continue)
     if config.enhancement == 'adaptive':

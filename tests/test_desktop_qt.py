@@ -620,7 +620,8 @@ class DesktopQtTests(unittest.TestCase):
             window._set_frequencies(local_frequencies)
             dialog = TargetEditor(current, window, frequencies=local_frequencies)
             expected = replace(current, target=config.target)
-            expected_frequencies = tuple(sorted(set((*local_frequencies, *config.target.endpoints))))
+            # Retain local samples and include the automatic bandpass quartiles and half-GHz grid.
+            expected_frequencies = (.5, 2.25, 5.8, 7, 7.35, 7.5, 7.7, 8, 8.05, 8.4, 9.6, 10, 20)
             try:
                 dialog.import_file(path)
                 self.assertEqual(dialog.config(current), expected)

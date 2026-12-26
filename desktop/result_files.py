@@ -11,7 +11,7 @@ import shutil
 import numpy as np
 
 from geometry.pixel_design import ROOT, export
-from optimization.pngf_dbs_search import DBS_METHODS
+from optimization.pngf_dbs_search import DBS_METHODS, MULTISCALE
 from optimization.filter_target import target_from
 from optimization.objective import SCORING_MODES
 from optimization.pixel_topology import PATH_POLICIES
@@ -20,7 +20,10 @@ RESULT_ROOT = ROOT/'optimization_results'
 INITIAL = '起始版图及S参数'
 PROCESS = '中间过程'
 BEST = '最优版图及S参数'
-ALGORITHMS = dict(dbs='PNGF_DBS', dbs_two_stage='PNGF_DBS_先对称后单像素', adaptive='自适应NSGAII_极小极大_精修', none='贪心', tabu='贪心_禁忌', anneal='贪心_退火', genetic='直接遗传_精修', nsga2='NSGAII_精修', map_elites='MAPElites_结构探索', paper_ga='论文式_代际遗传')
+ALGORITHMS = dict(dbs='PNGF_DBS', dbs_two_stage='PNGF_DBS_先对称后单像素', dbs_restart='PNGF_DBS_重启扰动',
+                  dbs_multiscale='PNGF_DBS_自适应多尺度', adaptive='自适应NSGAII_极小极大_精修', none='贪心',
+                  tabu='贪心_禁忌', anneal='贪心_退火', genetic='直接遗传_精修', nsga2='NSGAII_精修',
+                  map_elites='MAPElites_结构探索', paper_ga='论文式_代际遗传')
 
 
 def results_directory(geometry):
@@ -113,6 +116,10 @@ def save_target_description(run, manifest, summary=None):
     selection = (config.get('enhancement') if config.get('enhancement') in ('nsga2', 'map_elites', 'paper_ga') else 'scalar'
                  if config.get('enhancement') == 'genetic' else config.get('genetic_selection', 'scalar'))
     adaptive = config.get('enhancement') == 'adaptive'
+    multiscale = config.get('enhancement') == MULTISCALE
+    if multiscale:
+        rule = ('未达标时按均方超标 60% 和最差点超标平方 40% 评分，各段阻带等权。'
+                '全部达标后继续压低最差阻带 S21。')
     if config.get('enhancement') in DBS_METHODS:
         selection = '未启用'
     if adaptive:
@@ -228,6 +235,11 @@ def save_target_description(run, manifest, summary=None):
         'genetic_selection': '接力遗传选择', 'map_bins': 'MAP-Elites每轴分箱数',
         'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
         'dbs_workers': 'DBS 频点线程数',
+        'dbs_starts': '多尺度起点数（含原始起点）',
+        'dbs_pairs': '每轮双像素候选上限',
+        'dbs_refine_points': '补频点数上限',
+        'dbs_restart_patience': 'DBS 连续无改善重启上限',
+        'dbs_restart_candidates': 'DBS 每次重启扰动候选数',
         'paper_workers': '论文式GA普通像素候选进程数（1 为频点线程模式）',
         'paper_population': '论文式GA种群规模', 'paper_generations': '论文式GA计划繁殖代数',
         'paper_tournament': '论文式GA锦标赛规模（其中选最好两个）', 'paper_elites': '论文式GA每代精英数',
@@ -323,15 +335,26 @@ def save_target_description(run, manifest, summary=None):
                  f'- 保护上限（dB，loss 为正插损） {summary.get("guard_limits")}',
                  '- 稳态 NSGA-II、结构变异、交叉与精修。种群可保留非最佳候选。',
                  '- 保存前沿与已接受步骤，不能恢复随机数和求解器状态。', '']
-    if config.get('enhancement') in DBS_METHODS:
+    if multiscale:
+        text += ['', '## 自适应多尺度 DBS', '',
+                 '多起点择优后分块粗搜，符合上下对称条件时先做对称精修，再进行单像素和双像素搜索。'
+                 '补频后以新频点集合重新排名。连续扰动重启无改善或达到安全上限时停止。',
+                 '准静态 PEEC 筛选，未经 ADS 全波校准。']
+        details = summary.get('multiscale')
+        if details:
+            added = '、'.join(f'{f:g}' for f in details['added_ghz'])
+            text += [f"- 实际起点 {details['starts']} 个，双像素 {details['pair_trials']} 次，重启 {summary.get('dbs_restarts', 0)} 次。",
+                     '- 补频 ' + (added + ' GHz' if added else '未新增频点'),
+                     '- 各阶段试算次数 ' + '、'.join(f'{name} {n}' for name, n in details['stages'].items())]
+    elif config.get('enhancement') in DBS_METHODS:
         text += ['', '## PNGF · DBS', '',
                  '每轮无放回随机扫描。合法、通过保护且排名严格改善才提交，接受后重新打乱。最后阶段完整一轮无改善即收敛。',
                  '镜像组整体翻转，遇锁定区跳过整组。固定谐振支路，仅调整像素。准静态 PEEC 筛选，未经 ADS 全波校准。',
                  f"- 最后扫描轮次 {summary.get('dbs_sweep', 0)}，进度 {summary.get('dbs_scanned', 0)}/{summary.get('dbs_groups', 0)} 组",
                  f"- 保护淘汰 {summary.get('dbs_guard_rejections', 0)} 次，收敛状态 {'已收敛' if summary.get('dbs_converged') else '未确认收敛'}"]
-        if config.get('enhancement') == 'dbs_two_stage' and config.get('dbs_symmetry') == 'none':
+        if config.get('enhancement') in ('dbs_two_stage', 'dbs_restart') and config.get('dbs_symmetry') == 'none':
             text.append('- 起点或固定结构不满足上下对称条件，直接进行单像素搜索。')
-        if config.get('enhancement') == 'dbs_two_stage' and config.get('dbs_symmetry') == 'ud':
+        if config.get('enhancement') in ('dbs_two_stage', 'dbs_restart') and config.get('dbs_symmetry') == 'ud':
             text.append('- 上下对称扫描无改善后自动解除对称，沿用最优版、保护底线和剩余试算预算。')
             release = summary.get('dbs_release')
             if release:
@@ -341,6 +364,12 @@ def save_target_description(run, manifest, summary=None):
                             f"接受 {summary['accepted_moves']-release['accepted_moves']} 步。")
             elif 'dbs_release' in summary:
                 text.append('- 未进入单像素阶段。')
+        if config.get('enhancement') == 'dbs_restart':
+            text.append(f"- 单像素收敛后从历史最优版随机多像素扰动跳出（连续无改善上限 {config.get('dbs_restart_patience', 5)} 轮，"
+                        f"每次择优 {config.get('dbs_restart_candidates', 4)} 张候选）；"
+                        f"实际触发重启 {summary.get('dbs_restarts', 0)} 次，"
+                        f"扰动试算 {summary.get('restart_evaluations', 0)} 次，"
+                        f"结束时连续未刷新最佳 {summary.get('dbs_stale_restarts', 0)} 轮。")
     if config.get('enhancement') == 'paper_ga':
         text += [f'- 论文式GA已完整完成代数：{summary.get("paper_completed_generations", "尚未结束")} / {config.get("paper_generations")}',
                  f'- 初始种群实际填充数：{summary.get("paper_initial_population_size", "尚未结束")}',
@@ -384,6 +413,8 @@ def save_target_description(run, manifest, summary=None):
                   paper_ga={key: value for key, value in summary.items() if key.startswith('paper_')},
                   model_settings=manifest.get('model_settings'),
                   source='manifest.json', inferred_default='target' not in config)
+    if multiscale and 'multiscale' in summary:
+        record['multiscale'] = summary['multiscale']
     if manifest.get('cooperation'):
         record['cooperation'] = manifest['cooperation']
         record['cooperation_result'] = (summary.get('learning') or {}).get('cooperation')

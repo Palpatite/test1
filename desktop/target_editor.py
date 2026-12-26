@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QFileDialog, QLineEdit, QMessageBox, QPushButton)
 from PySide6.QtWidgets import QScrollArea
 
-from optimization.pngf_dbs_search import DBS_METHODS
+from optimization.pngf_dbs_search import DBS_METHODS, MULTISCALE, RESTART_METHODS
 from optimization.filter_target import FilterTarget
 from optimization.objective import SCORING_MODES
 from optimization.pixel_topology import PATH_POLICIES, path_policy, connection_requirement
@@ -35,8 +35,18 @@ def set_path_choices(combo, kind, connected, structure):
 
 
 PARAMETER_HELP = {
+    'dbs_starts': ('多尺度起点数', '含原始起点，逐一比较合法候选，择优进入粗搜。',
+                   '设为 1 只用原始起点。额外候选占用总试算预算。'),
+    'dbs_pairs': ('双像素候选上限', '限制每轮双像素扫描的候选组数。',
+                  '上限越大，单像素停滞后可尝试的组合越多，扫描也越慢。'),
+    'dbs_refine_points': ('补频点数上限', '在通带或阻带内部探测相邻采样点的中点，优先补入风险高的频点。',
+                          '设为 0 关闭补频。补频后在新频率集合上重算排名，后续每次试算的开销会增加。'),
     'dbs_workers': ('DBS 频点线程数', '1 为串行。其他值在同一张版图上并行计算不同频点。',
                     '线程会增加调度和内存开销。小网格建议保留 1。'),
+    'dbs_restart_patience': ('DBS 连续无改善重启上限', '局部搜索停滞后，连续多少轮扰动重启与精修仍未刷新历史最佳才停止。',
+                             '默认 5 轮。调大可尝试更多不同局部极小盆地，但总试算时间更长；历史最佳始终严格保护不退化。'),
+    'dbs_restart_candidates': ('DBS 每次重启扰动候选数', '每次重启从历史最佳生成并评估多像素扰动候选，择优进入下一轮精修。',
+                               '默认 4 张。增加候选可扩大选择范围，也会消耗更多试算预算。多尺度模式利用近期试算收益引导扰动。'),
     'bounded_exploration': ('有限退让探索', '仅用于带通低侧阻带S21。候选允许其他三项在起点基础上有限退让；正式最佳仍使用零余量保护。', '不改变最终指标。NSGA-II保留低侧、通带与高侧之间的折中候选；预算结束时可能仍返回起点。'),
     'explore_pass_s21_db': ('通带S21退让 / dB', '相对起点的通带最低S21最多允许下降多少。', '越大越容易探索，但候选插损可能更差；正式最佳不使用此余量。'),
     'explore_pass_s11_db': ('通带S11退让 / dB', '相对起点的通带最差S11最多允许升高多少。', '越大越允许暂时失配；正式最佳不使用此余量。'),
@@ -247,11 +257,18 @@ class TargetEditor(QDialog):
         self.params = {}
         self.dbs = config.enhancement in DBS_METHODS
         if self.dbs:
-            workers = QSpinBox()
-            workers.setRange(1, 64)
-            workers.setValue(config.dbs_workers)
-            self.params['dbs_workers'] = workers
-            fields.addRow('DBS · 频点线程数', workers)
+            limits = [('dbs_workers', 1, 64), ('dbs_restart_patience', 1, 100),
+                      ('dbs_restart_candidates', 1, 32)]
+            if config.enhancement == MULTISCALE:
+                self.scoring.setEnabled(False)
+                limits.extend([('dbs_starts', 1, 32), ('dbs_pairs', 1, 10000), ('dbs_refine_points', 0, 16)])
+            for key, lo, hi in limits:
+                box = QSpinBox()
+                box.setRange(lo, hi)
+                box.setValue(getattr(config, key))
+                box.setEnabled(key == 'dbs_workers' or config.enhancement in RESTART_METHODS)
+                self.params[key] = box
+                fields.addRow(PARAMETER_HELP[key][0], box)
         for key, name in (('explore_pass_s21_db', '通带S21最多下降 / dB'),
                           ('explore_pass_s11_db', '通带S11最多升高 / dB'),
                           ('explore_upper_stop_db', '高侧S21最多升高 / dB')):
@@ -350,6 +367,11 @@ class TargetEditor(QDialog):
             note.setText('DBS 每次只接受严格改善，随后重新随机扫描。安全上限为 0 时运行至收敛。镜像组触及锁定区时整组跳过。')
         if method == 'dbs_two_stage':
             note.setText('上下对称搜索收敛后沿用最优版继续单像素 DBS。不满足对称条件时直接单像素。两阶段共用安全上限，0 表示不限。')
+        if method == 'dbs_restart':
+            note.setText('单像素 DBS 收敛后不立即停止：从历史最佳版做多像素成块/平移扰动跳出死胡同并再次运行单像素 DBS，连续指定轮数未刷新最佳或达到安全上限才停止。')
+        if method == MULTISCALE:
+            note.setText('仅用综合指标，未达标时按均方超标 60% 和最差点超标平方 40% 评分。'
+                         '多起点筛选、分块粗搜、单像素与双像素精修、补频和扰动重启共用安全上限。')
         if method == 'adaptive':
             scroll.hide()
             self.setWindowTitle('设计目标与采样')
