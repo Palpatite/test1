@@ -95,7 +95,7 @@
 | [`optimization/pixel_topology.py`](../optimization/pixel_topology.py) | 按滤波器类型和 BV 结构解析本轮直通选项；检查端口接触，统计或禁止单格和多格浮置岛，识别两种对角接触，清理自动生成图案中的对角接触和浮置分量。 |
 | [`optimization/pngf_core.py`](../optimization/pngf_core.py) | 通用 PNGF 投影、响应和低秩更新代数。 |
 | [`optimization/pngf_dbs.py`](../optimization/pngf_dbs.py) | 通用分组二值搜索代数原型。 |
-| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、重启恢复与多尺度调度、自动对称判断、无放回扫描、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
+| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、重启恢复与多尺度调度、四种对称策略与解除判断、无放回扫描、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
 | [`optimization/random_seed.py`](../optimization/random_seed.py) | 生成指定连通、指定不连通或不限直通的全图随机起点，保留浮置金属并导出拓扑摘要。 |
 | [`optimization/regional_moves.py`](../optimization/regional_moves.py) | 构造共享边的成组候选，并在 5×5 区域间轮流选取。 |
 | [`optimization/restart_moves.py`](../optimization/restart_moves.py) | Qt无关的混合翻转、小步翻转、片区平移与局部重生成。 |

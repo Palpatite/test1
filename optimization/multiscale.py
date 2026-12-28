@@ -113,7 +113,8 @@ class Multiscale:
         counts[self.stage] = counts.get(self.stage, 0) + 1
 
     def report(self):
-        return dict(self.summary, pair_trials=self.summary['stages'].get('双像素', 0))
+        return dict(self.summary, pair_trials=sum(self.summary['stages'].get(name, 0)
+                                                   for name in ('双像素', '对称双组')))
 
     def learn(self, group, delta, accepted):
         update_heat(self.heat, group, delta, accepted)

@@ -24,7 +24,7 @@ from desktop.session import DEFAULT_FREQS, SOURCE, Session, extrema, load_mask
 from desktop.session import (best_checkpoint, population_file, parent_population, parse_frequencies, read_finished_run, read_initial_response,
                              recent_best_checkpoints)
 from optimization.pngf_dbs_search import (DBS_METHODS, MULTISCALE, RESTART_METHODS,
-                                          SYMMETRIES, TEMPLATES, automatic_symmetry)
+                                          SYMMETRIES, SYMMETRY_POLICIES, TEMPLATES, automatic_symmetry, releases_symmetry)
 from desktop.session import dbs_start_mask
 from desktop.worker import InitialResponseWorker, SearchWorker
 from desktop.result_files import results_directory
@@ -256,6 +256,13 @@ class MainWindow(QMainWindow):
             self.dbs_start.addItem(label, key)
         self.dbs_start.setToolTip('空白只留两端接触格。极简沿中心行等长延伸并留两格缝。含 BV 时补接地支线。')
         files.addWidget(self.dbs_start)
+        self.dbs_policy = QComboBox()
+        self.dbs_policy.setAccessibleName('对称策略')
+        for key, label in SYMMETRY_POLICIES.items():
+            self.dbs_policy.addItem('对称策略 · ' + label, key)
+        self.dbs_policy.setToolTip('完全自由从第一步独立搜索。自动判断沿用算法原有规则。先对称后自由在镜像收敛后解除，'
+                                   '不兼容时直接自由搜索。强制对称要求结构和起点兼容，重启也保持镜像。')
+        files.addWidget(self.dbs_policy)
         self.random_size = QPushButton('尺寸与 BV…')
         self.random_size.clicked.connect(self._choose_random_size)
         files.addWidget(self.random_size)
@@ -567,6 +574,7 @@ class MainWindow(QMainWindow):
             signal.connect(self._sync_controls)
         self.start_mode.currentIndexChanged.connect(self._sync_controls)
         self.dbs_start.currentIndexChanged.connect(self._sync_controls)
+        self.dbs_policy.currentIndexChanged.connect(self._sync_controls)
         if random_start:
             self.method.setCurrentIndex(self.method.findData('paper_ga_128'))
             self._refresh_choices()
@@ -655,19 +663,27 @@ class MainWindow(QMainWindow):
                 self.dbs_symmetry.setToolTip('选择起点后自动判断翻转方式')
                 return 'none'
         settings = self.model.settings if self.model is not None else None
-        mode, reason = automatic_symmetry(self.geometry, settings, mask)
-        method = self._method_key()
-        two_stage = method in ('dbs_two_stage', *RESTART_METHODS) and mode == 'ud'
-        if two_stage:
-            reason += ' 对称扫描收敛后，从当前最优版图继续单像素搜索，共用试算上限。'
-        if method == MULTISCALE:
-            reason += ' 分块粗搜后依次进行单像素与双像素搜索，各阶段共用安全上限。'
-            label = '上下对称 → 单、双像素' if two_stage else '无对称 · 单、双像素'
-        elif method == 'dbs_restart':
-            reason += (f' 单像素收敛后自动从历史最优多像素扰动重启（连续 {self.settings.dbs_restart_patience} 轮无改善停止）。')
-            label = '上下对称 → 单像素 → 扰动重启' if two_stage else '自动 · ' + SYMMETRIES[mode] + ' → 扰动重启'
+        policy = self.dbs_policy.currentData()
+        if policy == 'free':
+            mode, reason = 'none', '全随机逐格独立抽样，从第一步就不绑定镜像像素。'
         else:
-            label = '上下对称 → 单像素' if two_stage else '自动 · ' + SYMMETRIES[mode]
+            mode, reason = automatic_symmetry(self.geometry, settings, mask)
+        method = self._method_key()
+        if policy == 'force' and mode != 'ud':
+            label = '强制对称不可用'
+        elif policy == 'force':
+            label = '全程上下对称'
+        else:
+            two_stage = mode == 'ud' and releases_symmetry(method, policy)
+            if two_stage:
+                reason += ' 对称扫描收敛后沿用当前最优版和剩余预算，解除镜像。'
+            fine = '单、双像素' if method == MULTISCALE else '单像素'
+            label = '上下对称 → ' + fine if two_stage else (fine if mode == 'none' else SYMMETRIES[mode])
+        if method == MULTISCALE:
+            reason += ' 多起点、分块粗搜和精修共用安全上限。'
+        if method in RESTART_METHODS:
+            label += ' → 扰动重启'
+            reason += f' 连续 {self.settings.dbs_restart_patience} 轮无改善停止。'
         self.dbs_symmetry.setText(label)
         self.dbs_symmetry.setToolTip(reason)
         return mode
@@ -694,7 +710,7 @@ class MainWindow(QMainWindow):
         if dbs:
             self._dbs_mode()
         relay = not local and not dbs and method in LOCAL_METHODS
-        for widget in (self.dbs_start, self.dbs_cap, self.dbs_symmetry):
+        for widget in (self.dbs_start, self.dbs_policy, self.dbs_cap, self.dbs_symmetry):
             widget.setVisible(dbs and (widget is not self.dbs_start or not self._is_lc()))
             widget.setEnabled(dbs and free)
         self.budget_label.setText('安全上限' if dbs else '试算预算')
@@ -1228,6 +1244,7 @@ class MainWindow(QMainWindow):
                        paper_random_start=method == 'paper_ga' and self._random_start(),
                        dbs_template=self._dbs_template(),
                        dbs_random_start=method in DBS_METHODS and self._random_start() and not self._dbs_template(),
+                       dbs_symmetry_policy=self.dbs_policy.currentData() if method in DBS_METHODS else 'free',
                        dbs_symmetry=self._dbs_mode(mask) if method in DBS_METHODS else 'none',
                        restart_enabled=self.restart_enabled.isChecked(),
                        genetic_patience=self.genetic_patience.value(), restart_patience=self.restart_patience.value(),
@@ -1245,7 +1262,11 @@ class MainWindow(QMainWindow):
     def _edit_target(self):
         if not self.target_button.isEnabled():
             return
-        current = self._control_config()
+        try:
+            current = self._control_config()
+        except ValueError as exc:
+            self._state('error', f'无法配置：{exc}')
+            return
         lc = self._is_lc()
         dialog = TargetEditor(current, self, frequencies=self._search_frequencies() if lc else self.frequency_plan,
                               preset_root=self.preset_root, structure=self.structure,
@@ -1349,6 +1370,7 @@ class MainWindow(QMainWindow):
         self.start_mode.setCurrentIndex(2 if self.settings.paper_inherit else 0 if self.settings.paper_random_start else 1)
         self.method.setCurrentIndex(self.method.findData(self.settings.enhancement))
         self.seed.setValue(self.settings.seed)
+        self.dbs_policy.setCurrentIndex(self.dbs_policy.findData(self.settings.dbs_symmetry_policy))
         self.dbs_start.setCurrentIndex(self.dbs_start.findData(self.settings.dbs_template)
                                        if self.settings.dbs_template else int(self.settings.dbs_random_start))
         if self.settings.enhancement in DBS_METHODS:

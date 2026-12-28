@@ -8,6 +8,13 @@ from optimization.restart_moves import RANGES, perturb
 MULTISCALE = 'dbs_multiscale'
 RESTART_METHODS = ('dbs_restart', MULTISCALE)
 DBS_METHODS = ('dbs', 'dbs_two_stage', *RESTART_METHODS)
+SYMMETRY_POLICIES = {'free': '完全自由', 'auto': '自动判断', 'staged': '先对称后自由', 'force': '强制对称'}
+
+
+def releases_symmetry(method, policy):
+    return policy == 'staged' or (policy == 'auto' and method in ('dbs_two_stage', *RESTART_METHODS))
+
+
 SYMMETRIES = {'none': '单像素', 'ud': '上下对称（y=0）', 'lr': '左右镜像', 'quad': '四象限镜像'}
 
 
@@ -92,6 +99,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
 
     mode = config.dbs_symmetry
     groups = fine_groups = flip_groups(topology.shape, cells, mode)
+    forced = config.dbs_symmetry_policy == 'force'
+    if forced and not np.array_equal(oracle.mask, oracle.mask[::-1]):
+        raise ValueError('强制对称要求起点上下对称')
+    orbits = {cell: group for group in fine_groups for cell in group} if forced else {}
+
+    def mirror_move(move):
+        if not all(cell in orbits for cell in move):
+            return ()
+        return tuple(sorted({p for cell in move for p in orbits[cell]}))
+
     release = None
     rng = np.random.default_rng(config.seed)
     policy = None
@@ -270,13 +287,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 if policy:
                     batch_level = level
                     move = policy.perturb(best_mask, level)
+                else:
+                    cand_mask, move = perturb(best_mask, cells, rng, batch_level, style)
+                if forced and move:
+                    move = mirror_move(move)
+                if not move:
+                    continue
+                if policy or forced:
                     cand_mask = best_mask.copy()
                     for cell in move:
                         cand_mask[cell] ^= True
-                else:
-                    cand_mask, move = perturb(best_mask, cells, rng, batch_level, style)
-                if not move:
-                    continue
                 key = np.packbits(cand_mask).tobytes()
                 if key in seen_perturbations or key in seen_basins:
                     continue
@@ -407,7 +427,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 reason = 'evaluation_budget'
             elif policy and policy.scale in (2, 4):
                 next_scale()
-            elif config.enhancement in ('dbs_two_stage', *RESTART_METHODS) and mode == 'ud':
+            elif mode == 'ud' and releases_symmetry(config.enhancement, config.dbs_symmetry_policy):
                 if budget_exhausted():
                     reason = 'evaluation_budget'
                 elif can_continue is not None and not can_continue():
@@ -422,6 +442,10 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                         policy.stage = '单像素'
             elif policy and policy.scale == 1:
                 groups = policy.pairs(oracle.mask)
+                if forced:
+                    policy.stage = '对称双组'
+                    pairs = (mirror_move(pair) for pair in groups)
+                    groups = list(dict.fromkeys(g for g in pairs if g and g != orbits[g[0]]))
                 scanned = 0
                 notify('progress', dbs_stage_changed=True)
             elif policy and not policy.refined:

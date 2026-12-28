@@ -41,6 +41,8 @@ class DBSTests(unittest.TestCase):
                 mask[cell] ^= True
                 return mask, sample_s(-32 if mask[pair[0]] and not mask[pair[1]] else -26)
 
+        staged = replace(self.cfg, dbs_symmetry='ud', dbs_symmetry_policy='staged')
+        self.assertIsNotNone(search(Oracle(base_mask()), TOPO, FREQS, staged, pair)['dbs_release'])
         original = search(Oracle(base_mask()), TOPO, FREQS, replace(self.cfg, dbs_symmetry='ud'), pair)
         self.assertEqual(original['accepted_moves'], 1)
         self.assertIsNone(original['dbs_release'])
@@ -317,6 +319,7 @@ class DBSTests(unittest.TestCase):
         self.assertFalse((self.root/'blocked').exists())
 
     def test_gui_real_worker_converges(self):
+        from optimization.paper_ga import random_first
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
         from PySide6.QtWidgets import QApplication
         from PySide6.QtTest import QTest
@@ -338,6 +341,33 @@ class DBSTests(unittest.TestCase):
             w.dbs_start.setCurrentIndex(1)
             self.assertTrue(w._control_config().dbs_random_start)
             w.dbs_start.setCurrentIndex(0)
+            for method in ('dbs', 'dbs_two_stage', 'dbs_restart', 'dbs_multiscale'):
+                w.method.setCurrentIndex(w.method.findData(method))
+                for start in (0, 1, 2):
+                    w.dbs_start.setCurrentIndex(start)
+                    cfg = w._control_config()
+                    self.assertEqual(cfg.dbs_symmetry, 'none')
+                    self.assertEqual(cfg.dbs_symmetry_policy, 'free')
+                    if start == 1:
+                        mask, _ = random_first(cfg, TOPO, (), lambda: True, symmetry=cfg.dbs_symmetry)
+                        self.assertFalse(np.array_equal(mask, mask[::-1]))
+                for key in ('auto', 'staged', 'force'):
+                    w.dbs_policy.setCurrentIndex(w.dbs_policy.findData(key))
+                    w.dbs_start.setCurrentIndex(1)
+                    cfg = w._control_config()
+                    self.assertEqual(cfg.dbs_symmetry_policy, key)
+                    self.assertEqual(cfg.dbs_symmetry, 'ud')
+                w.dbs_policy.setCurrentIndex(0)
+            w.method.setCurrentIndex(w.method.findData('dbs'))
+            w.dbs_start.setCurrentIndex(0)
+            w.dbs_policy.setCurrentIndex(w.dbs_policy.findData('force'))
+            asymmetric = base_mask()
+            asymmetric[1, 2] = True
+            with self.assertRaisesRegex(ValueError, '强制对称'):
+                w._control_config(asymmetric)
+            for key in ('staged', 'auto'):
+                w.dbs_policy.setCurrentIndex(w.dbs_policy.findData(key))
+                self.assertEqual(w._control_config(asymmetric).dbs_symmetry, 'none')
             self.assertEqual(w._control_config().dbs_symmetry, 'ud')
             self.assertNotIn('→', w.dbs_symmetry.text())
             w.method.setCurrentIndex(w.method.findData('dbs_two_stage'))
@@ -365,7 +395,9 @@ class DBSTests(unittest.TestCase):
                 self.assertIsNotNone(data['dbs_release'])
                 self.assertEqual(data['dbs_active_symmetry'], 'none')
                 self.assertEqual(data['dbs_scanned'], data['dbs_groups'])
+            w.dbs_policy.setCurrentIndex(0)
             w.open_finished_run(root)
+            self.assertEqual(w.dbs_policy.currentData(), 'auto')
             self.assertEqual(w.settings.dbs_symmetry, 'ud')
             self.assertIn('随后单像素试算', (root/'目标与参数说明.md').read_text(encoding='utf8'))
             self.assertIsNotNone(w.session.best)

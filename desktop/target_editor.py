@@ -374,6 +374,13 @@ class TargetEditor(QDialog):
         if method == MULTISCALE:
             note.setText('仅用综合指标，未达标时按均方超标 60% 和最差点超标平方 40% 评分。'
                          '多起点筛选、分块粗搜、单像素与双像素精修、补频和扰动重启共用安全上限。')
+        if self.dbs:
+            if config.dbs_symmetry_policy == 'force':
+                note.setText('全程上下对称。镜像组触及锁定区时整组跳过，联合搜索和重启也保持对称。')
+            elif config.dbs_symmetry_policy == 'staged' and method == 'dbs':
+                note.setText('兼容时先上下对称扫描，整轮无改善后解除镜像。两阶段共用安全上限。')
+            elif config.dbs_symmetry == 'none' and method == 'dbs_two_stage':
+                note.setText('当前直接进行自由单像素搜索。如需先对称再解除，请选择“先对称后自由”和兼容起点。')
         if method == 'adaptive':
             scroll.hide()
             self.setWindowTitle('设计目标与采样')

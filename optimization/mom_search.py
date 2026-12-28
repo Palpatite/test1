@@ -90,6 +90,7 @@ class SearchConfig:
     dbs_refine_points: int = 4
     allow_islands: bool = True
     forbid_diagonal: bool = False
+    dbs_symmetry_policy: str = 'free'
 
     @property
     def network_mode(self):
@@ -107,7 +108,14 @@ class SearchConfig:
         if isinstance(self.evaluation_budget, _DefaultBudget):
             object.__setattr__(self, 'evaluation_budget', None if self.enhancement in DBS_METHODS else 1000)
         if self.enhancement in DBS_METHODS:
-            from optimization.pngf_dbs_search import SYMMETRIES, TEMPLATES
+            from optimization.pngf_dbs_search import SYMMETRIES, SYMMETRY_POLICIES, TEMPLATES
+            if self.dbs_symmetry_policy not in SYMMETRY_POLICIES:
+                raise ValueError('未知 DBS 对称策略')
+            if self.dbs_symmetry_policy == 'force' and self.dbs_symmetry != 'ud':
+                raise ValueError('强制对称要求起点和结构均上下对称')
+            # Historical callers supply the resolved mirror mode directly.
+            if self.dbs_symmetry_policy == 'free' and self.dbs_symmetry != 'none':
+                object.__setattr__(self, 'dbs_symmetry_policy', 'auto')
             if self.enhancement == MULTISCALE:
                 if self.scoring_mode != 'all' or self.matching_focus or self.lc_pass_priority:
                     raise ValueError('自适应多尺度 DBS 需要综合指标')

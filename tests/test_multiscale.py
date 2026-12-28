@@ -27,6 +27,23 @@ class MultiscaleTests(unittest.TestCase):
         self.cfg = SearchConfig(enhancement='dbs_multiscale', dbs_starts=1, dbs_refine_points=0,
                                 dbs_restart_patience=1, dbs_restart_candidates=2)
 
+    def test_forced_mirror_survives_pairs_and_restarts(self):
+        for method in ('dbs', 'dbs_two_stage', 'dbs_restart', 'dbs_multiscale'):
+            cfg = replace(self.cfg, enhancement=method, dbs_symmetry='ud',
+                          dbs_symmetry_policy='force', evaluation_budget=500)
+            editable = tuple((r, c) for r in (0, 1, 3, 4) for c in range(7))
+            result = search(PairTrap(base_mask()), TOPO, FREQS, cfg, editable)
+            self.assertTrue(result['history'])
+            if method in ('dbs_restart', 'dbs_multiscale'):
+                self.assertGreater(result['dbs_restarts'], 0)
+            if method == 'dbs_multiscale':
+                self.assertGreater(result['multiscale']['pair_trials'], 0)
+            self.assertIsNone(result['dbs_release'])
+            self.assertEqual(result['dbs_active_symmetry'], 'ud')
+            for row in result['history']:
+                cells = set(row['cells'])
+                self.assertEqual(cells, {(TOPO.shape[0]-1-r,c) for r,c in cells})
+
     def test_settings_and_legacy_isolation(self):
         self.assertEqual(self.cfg.network_mode, 'dbs')
         self.assertFalse(self.cfg.genetic_on_stall)

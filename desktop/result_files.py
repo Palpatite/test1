@@ -240,6 +240,7 @@ def save_target_description(run, manifest, summary=None):
         'restart_candidates': '每批回退候选数', 'restart_batches': '回退最大重试批数',
         'genetic_selection': '接力遗传选择', 'map_bins': 'MAP-Elites每轴分箱数',
         'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
+        'dbs_symmetry_policy': 'DBS 对称策略',
         'dbs_workers': 'DBS 频点线程数',
         'dbs_starts': '多尺度起点数（含原始起点）',
         'dbs_pairs': '每轮双像素候选上限',
@@ -261,6 +262,9 @@ def save_target_description(run, manifest, summary=None):
         if key == 'dbs_template':
             from optimization.pngf_dbs_search import TEMPLATES
             return TEMPLATES.get(value, '未启用')
+        if key == 'dbs_symmetry_policy':
+            from optimization.pngf_dbs_search import SYMMETRY_POLICIES
+            return SYMMETRY_POLICIES[value]
         if key == 'dbs_symmetry':
             from optimization.pngf_dbs_search import SYMMETRIES
             return SYMMETRIES[value]
@@ -343,13 +347,14 @@ def save_target_description(run, manifest, summary=None):
                  '- 保存前沿与已接受步骤，不能恢复随机数和求解器状态。', '']
     if multiscale:
         text += ['', '## 自适应多尺度 DBS', '',
-                 '多起点择优后分块粗搜，符合上下对称条件时先做对称精修，再进行单像素和双像素搜索。'
+                 '多起点择优后分块粗搜，按所选对称策略精修，再联合翻转两组像素。'
                  '补频后以新频点集合重新排名。连续扰动重启无改善或达到安全上限时停止。',
                  '准静态 PEEC 筛选，未经 ADS 全波校准。']
         details = summary.get('multiscale')
         if details:
             added = '、'.join(f'{f:g}' for f in details['added_ghz'])
-            text += [f"- 实际起点 {details['starts']} 个，双像素 {details['pair_trials']} 次，重启 {summary.get('dbs_restarts', 0)} 次。",
+            pair_label = '对称双组' if config.get('dbs_symmetry_policy') == 'force' else '双像素'
+            text += [f"- 实际起点 {details['starts']} 个，{pair_label} {details['pair_trials']} 次，重启 {summary.get('dbs_restarts', 0)} 次。",
                      '- 补频 ' + (added + ' GHz' if added else '未新增频点'),
                      '- 各阶段试算次数 ' + '、'.join(f'{name} {n}' for name, n in details['stages'].items())]
     elif config.get('enhancement') in DBS_METHODS:
@@ -358,9 +363,13 @@ def save_target_description(run, manifest, summary=None):
                  '镜像组整体翻转，遇锁定区跳过整组。固定谐振支路，仅调整像素。准静态 PEEC 筛选，未经 ADS 全波校准。',
                  f"- 最后扫描轮次 {summary.get('dbs_sweep', 0)}，进度 {summary.get('dbs_scanned', 0)}/{summary.get('dbs_groups', 0)} 组",
                  f"- 保护淘汰 {summary.get('dbs_guard_rejections', 0)} 次，收敛状态 {'已收敛' if summary.get('dbs_converged') else '未确认收敛'}"]
-        if config.get('enhancement') in ('dbs_two_stage', 'dbs_restart') and config.get('dbs_symmetry') == 'none':
-            text.append('- 起点或固定结构不满足上下对称条件，直接进行单像素搜索。')
-        if config.get('enhancement') in ('dbs_two_stage', 'dbs_restart') and config.get('dbs_symmetry') == 'ud':
+        from optimization.pngf_dbs_search import releases_symmetry
+        policy = config.get('dbs_symmetry_policy', 'auto')
+        if config.get('dbs_symmetry') == 'none':
+            text.append('- 从第一步开始不绑定镜像像素。')
+        elif policy == 'force':
+            text.append('- 全程保持上下对称，包括联合翻转和扰动重启。')
+        elif config.get('dbs_symmetry') == 'ud' and releases_symmetry(config.get('enhancement'), policy):
             text.append('- 上下对称扫描无改善后自动解除对称，沿用最优版、保护底线和剩余试算预算。')
             release = summary.get('dbs_release')
             if release:
@@ -371,7 +380,7 @@ def save_target_description(run, manifest, summary=None):
             elif 'dbs_release' in summary:
                 text.append('- 未进入单像素阶段。')
         if config.get('enhancement') == 'dbs_restart':
-            text.append(f"- 单像素收敛后从历史最优版随机多像素扰动跳出（连续无改善上限 {config.get('dbs_restart_patience', 5)} 轮，"
+            text.append(f"- 局部收敛后从历史最优版随机多像素扰动跳出（连续无改善上限 {config.get('dbs_restart_patience', 5)} 轮，"
                         f"每次择优 {config.get('dbs_restart_candidates', 4)} 张候选）；"
                         f"实际触发重启 {summary.get('dbs_restarts', 0)} 次，"
                         f"扰动试算 {summary.get('restart_evaluations', 0)} 次，"
