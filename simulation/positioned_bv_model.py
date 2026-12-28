@@ -80,10 +80,12 @@ class PositionedTopology(PixelTopology):
                 sizes[root]+=1
         return BVTopologyResult(bool(left&right),sum(n==1 for n in sizes.values()),len(sizes),
             sum(sizes.values()),self.require_connected,bool(left and right and taps_ok and clear),
-            bool(ground) and all(bool(group&attached) for group in ground),True)
+            bool(ground) and all(bool(group&attached) for group in ground),True, allow_islands=self.allow_islands,
+            diagonal_conflicts=self.diagonal_count(a))
 
     def validate(self,mask):
         result=self.inspect(mask)
+        result.check_geometry()
         if not result.valid:
             raise ValueError('版图不满足所选M1直通约束，或有BV未通过M1接入端口信号网络；背面地不算M1直通路径')
         return result

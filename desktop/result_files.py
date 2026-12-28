@@ -132,8 +132,11 @@ def save_target_description(run, manifest, summary=None):
                      '分区峰值、按频宽积分的超标面积、超标带宽、反弹与通带缺口。')
         if manifest.get('sample_plans'):
             rule += f" 本轮由 {len(manifest['sample_plans'][0])} 点增至 {len(frequencies)} 点，补频记录见中间过程 learning.json。"
-    else:
+    elif config.get('allow_islands', True):
         rule += '浮置岛罚分仍计入总分。'
+    if not config.get('allow_islands', True):
+        islands = '禁止浮置孤岛（包括单格），已接地分量除外，违规候选在电磁求解前淘汰'
+        rule = rule.replace('浮置岛数参与排序。', '').replace('和浮置岛罚分', '')
     topology = dict(disconnected='禁止两端连续金属直通；两端各自接触设计区，允许耦合传输',
                     unrestricted='允许两端直通或不直通；优化中可建立或打断直通路径',
                     connected='两端须通过共边金属连通', not_recorded='历史运行未记录，不能按新规则推断')[policy]
@@ -145,6 +148,7 @@ def save_target_description(run, manifest, summary=None):
         f'- 类型：{target_folder(target)}',
         f'- 导通拓扑：{topology}',
         f'- 孤岛规则：{islands}',
+        '- 像素对角接触：' + ('禁止，仅角点相接的金属像素对会被淘汰' if config.get('forbid_diagonal') else '允许'),
         f'- 评分模式：{SCORING_MODES[mode]}',
         f'- 通带：{" / ".join(bands(b) for b in target.pass_intervals)}',
         f'- 通带 S11 ≤ {target.pass_s11_max_db:g} dB',
@@ -157,7 +161,8 @@ def save_target_description(run, manifest, summary=None):
         f'- 低侧零点有限退让：{"开启" if bounded else "关闭"}；相对本轮起点，通带最低S21可下降{config.get("explore_pass_s21_db", .3):g} dB，通带最差S11可升高{config.get("explore_pass_s11_db", 2.):g} dB，高侧最高S21可升高{config.get("explore_upper_stop_db", 1.):g} dB。仅放行探索候选；正式最佳的上述三项仍不可差于起点，最终设计阈值不变。',
         f'- 保护底线（dB）：{json.dumps(summary.get("guard_limits"), ensure_ascii=False) if summary.get("guard_limits") is not None else "未启用或待初始仿真确定"}',
         f'- S11 专项模式：{"开启" if config.get("matching_focus") else "关闭"}',
-        f'- 每个浮置岛罚分：{config.get("island_weight", .1):g}',
+        (f'- 每个浮置岛罚分：{config.get("island_weight", .1):g}' if config.get('allow_islands', True)
+         else '- 浮置岛罚分不适用，已启用硬约束'),
         f'- 遗传选择：{selection}；初始遗传停滞阈值 {config.get("genetic_patience", 250)} 次（运行中修改另记日志）',
         f'- MAP-Elites每轴分箱：{config.get("map_bins", 6)}；容量上限 {config.get("map_bins", 6)**2}（仅该方法生效）',
         f'- 停滞回退扰动：{"开启" if config.get("restart_enabled", False) else "关闭或历史未记录"}；'
@@ -216,7 +221,8 @@ def save_target_description(run, manifest, summary=None):
     labels = {
         'seed': '随机数种子', 'enhancement': '搜索算法', 'evaluation_budget': '整轮候选试算预算',
         'tabu_tenure': '禁忌期限（接受步）', 'escape_steps': '跳出接受步预算',
-        'max_excursion': '相对历史最佳的最大允许变差', 'island_weight': '每个浮置岛罚分',
+        'max_excursion': '相对历史最佳的最大允许变差', 'island_weight': '每个浮置岛罚分', 'allow_islands': '允许孤岛',
+        'forbid_diagonal': '禁止对角接触',
         'temperature': '退火初温', 'cooling': '退火冷却比例', 'regional_groups': '全图分区与组翻转',
         'matching_focus': '旧S11专项保护', 'pass_s21_guard_db': '旧专项通带S21保护余量（dB）',
         'stop_s21_guard_db': '旧专项阻带S21保护余量（dB）', 'genetic_on_stall': '停滞后遗传接力',
@@ -389,6 +395,7 @@ def save_target_description(run, manifest, summary=None):
              '```json', json.dumps(dict(config=config, geometry=manifest.get('geometry')),
                                    ensure_ascii=False, indent=2), '```', '']
     record = dict(target=asdict(target), frequencies_ghz=frequencies,
+                  forbid_diagonal=config.get('forbid_diagonal', False),
                   scoring_mode=mode, island_policy=manifest.get('island_policy', 'not_recorded'),
                   protect_other_metrics=config.get('protect_other_metrics', False) if adaptive else protection, guard_limits=summary.get('guard_limits'),
                   bounded_exploration=bounded,

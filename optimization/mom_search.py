@@ -88,6 +88,8 @@ class SearchConfig:
     dbs_starts: int = 4
     dbs_pairs: int = 2000
     dbs_refine_points: int = 4
+    allow_islands: bool = True
+    forbid_diagonal: bool = False
 
     @property
     def network_mode(self):
@@ -97,6 +99,10 @@ class SearchConfig:
 
     def __post_init__(self):
         object.__setattr__(self, 'target', target_from(self.target))
+        if type(self.forbid_diagonal) is not bool:
+            raise ValueError('禁止对角接触必须是布尔值')
+        if type(self.allow_islands) is not bool:
+            raise ValueError('允许孤岛必须是布尔值')
         connection_requirement(self.target, self.dc_path_policy)
         if isinstance(self.evaluation_budget, _DefaultBudget):
             object.__setattr__(self, 'evaluation_budget', None if self.enhancement in DBS_METHODS else 1000)
@@ -288,7 +294,7 @@ def _save_best(path, mask, scattering, ghz, metrics, config, evaluation, geometr
     summary = json.dumps(dict(best=metrics, config=asdict(config), evaluation=evaluation, geometry=geometry,
                               dc_path_policy=path_policy(config.target, config.dc_path_policy,
                                                          has_bv=bool((geometry or {}).get('model_settings'))),
-                              island_policy='allow_all_penalized'))
+                              island_policy='allow_all_penalized' if config.allow_islands else 'forbid_floating'))
 
     def write(target):
         with target.open('wb') as f:
@@ -326,7 +332,8 @@ def search(oracle, topology, frequencies_ghz, config=SearchConfig(), cells=None,
     Optional callbacks observe safe states and stop cooperatively between operations.
     """
     frequencies_ghz = tuple(frequencies_ghz)
-    topology = replace(topology, require_connected=connection_requirement(
+    topology = replace(topology, allow_islands=config.allow_islands, forbid_diagonal=config.forbid_diagonal,
+                       require_connected=connection_requirement(
         config.target, config.dc_path_policy, has_bv=topology.has_bv))
     store = getattr(oracle,'store',None)
     model_geometry = getattr(store,'checkpoint_geometry',getattr(store,'geometry',None))
@@ -892,7 +899,7 @@ def search_mom(store, frequencies_ghz, initial_mask, config, cells=None, checkpo
     """Explicit entry point for a future real run; there is intentionally no CLI."""
     frequencies_ghz = tuple(frequencies_ghz)
     topology = PixelTopology.from_layout(store.layout, connection_requirement(config.target, config.dc_path_policy))
-    topology.validate(initial_mask)
+    replace(topology, allow_islands=config.allow_islands, forbid_diagonal=config.forbid_diagonal).validate(initial_mask)
     if config.enhancement == 'paper_ga' and config.paper_workers > 1:
         from optimization.paper_processes import population_network
         with population_network(store, np.asarray(frequencies_ghz)*1e9, initial_mask,

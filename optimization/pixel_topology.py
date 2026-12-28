@@ -1,8 +1,41 @@
 """Shared-edge constraints and floating-island measurements for pixel masks."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.ndimage import label
+
+
+def diagonal_windows(mask):
+    """Find 2x2 checkerboards in either orientation, without wrapping edges."""
+    a, b = mask[:-1, :-1], mask[:-1, 1:]
+    c, d = mask[1:, :-1], mask[1:, 1:]
+    return (a == d) & (b == c) & (a != b)
+
+
+def clean_generated(mask, topology, config, rng, symmetry='none'):
+    """Repair generated patterns only. Imported layouts and DBS trials stay untouched."""
+    if config.forbid_diagonal:
+        mask = mask.copy()
+        # Filling preserves connected paths. Removing cannot bridge separate ports.
+        fill = topology.require_connected is True
+        while True:
+            y, x = np.nonzero(diagonal_windows(mask))
+            if not len(y):
+                break
+            # Mirror the choice of column across symmetric windows. Each pass
+            # changes at least one bit monotonically, including central windows.
+            width = mask.shape[1]
+            right = rng.integers(2, size=width-1)
+            if symmetry in ('lr', 'quad'):
+                half = (width-1)//2
+                if half:
+                    right[-half:] = 1-right[:half][::-1]
+            col = x + right[x]
+            row = y + (mask[y, col] == fill)
+            mask[row, col] = fill
+            if symmetry in ('lr', 'quad'):
+                mask[row, width-1-col] = fill
+    return mask if config.allow_islands else topology.prune_random(mask)
 
 
 PATH_POLICIES = {'auto': '按类型默认', 'connected': '必须直通',
@@ -37,11 +70,21 @@ class TopologyResult:
     floating_pixels: int
     require_connected: bool | None = True
     ports_attached: bool = True
+    allow_islands: bool = field(default=True, kw_only=True)
+
+    diagonal_conflicts: int = field(default=0, kw_only=True)
+
+    def check_geometry(self):
+        if self.diagonal_conflicts:
+            raise ValueError(f'起点含 {self.diagonal_conflicts} 处像素对角接触，请更换起点或取消「禁止对角接触」')
+        if not self.allow_islands and self.floating_islands:
+            raise ValueError(f'起点含 {self.floating_islands} 个浮置孤岛（{self.floating_pixels} 格），'
+                             '请更换起点或勾选「允许孤岛」')
 
     @property
     def valid(self):
         return ((self.require_connected is None or self.connected == self.require_connected)
-                and self.ports_attached)
+                and not self.diagonal_conflicts and self.ports_attached and (self.allow_islands or not self.floating_islands))
 
 
 @dataclass(frozen=True)
@@ -51,6 +94,21 @@ class PixelTopology:
     left: tuple
     right: tuple
     require_connected: bool | None = True
+
+    allow_islands: bool = field(default=True, kw_only=True)
+
+    forbid_diagonal: bool = field(default=False, kw_only=True)
+
+    def diagonal_count(self, mask):
+        return int(np.count_nonzero(diagonal_windows(mask))) if self.forbid_diagonal else 0
+
+    def prune_random(self, mask):
+        """Remove floating components from a generated draw only, retaining BV contacts."""
+        labs, _ = label(mask)
+        anchors = [*self.left, *self.right, *getattr(self, 'ground_pixels', ())]
+        for group in getattr(self, 'contact_groups', ()):
+            anchors.extend(group)
+        return mask & np.isin(labs, labs.ravel()[anchors])
 
     @classmethod
     def from_layout(cls, layout, require_connected=True):
@@ -80,10 +138,12 @@ class PixelTopology:
         floating = set(range(1, count+1)) - left - right
         return TopologyResult(connected, sum(int(sizes[i] == 1) for i in floating),
                               len(floating), sum(int(sizes[i]) for i in floating),
-                              self.require_connected, bool(left and right))
+                              self.require_connected, bool(left and right), allow_islands=self.allow_islands,
+                              diagonal_conflicts=self.diagonal_count(mask))
 
     def validate(self, mask):
         result = self.inspect(mask)
+        result.check_geometry()
         if not result.valid:
             path = ('两端连通状态不限' if self.require_connected is None else
                     'P1–P2 必须共边连通' if self.require_connected else

@@ -8,7 +8,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，多尺度 DBS 启动、阶段显示、停止原因与采样达标状态、顶部衬底与尺寸切换、自定义尺寸入口、BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
+| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，多尺度 DBS 启动、阶段显示、停止原因与采样达标状态、孤岛与对角接触开关、顶部衬底与尺寸切换、自定义尺寸入口、BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
 | [`desktop/archive.py`](../desktop/archive.py) | 读取衬底材料，兼容新旧树形目录，删除前检查目录范围和存档状态，扫描存档和随机网格（含 100 μm 边缘 BV 库）、解析设计规格和起点、按本轮频点计划验证各步快照并计算分频段采样极值。 |
 | [`desktop/batch.py`](../desktop/batch.py) | 同频点运行多个起点，保留并标注中断子运行，停止后不再启动其他种子，兼容排除旧discarded记录。 |
 | [`desktop/bv_launcher.py`](../desktop/bv_launcher.py) | 独立41×40 BV带通准备、代数核查及桌面启动入口。 |
@@ -92,7 +92,7 @@
 | [`optimization/online_learning.py`](../optimization/online_learning.py) | 曲线诊断、通带门槛、自动保护、频率建议、区域信用与折扣 UCB 变异选择。 |
 | [`optimization/paper_ga.py`](../optimization/paper_ga.py) | 独立论文式代际遗传，历史种群差异选取与局部变异、按图抽取金属概率、随机首图拓扑检查及供 DBS 选用的对称抽样、锦标赛最优双亲、行切交叉、全图独立递减变异、精英整代保留、代内预取、按序提交、按代终止、实际试算缓存及协作停止。 |
 | [`optimization/paper_processes.py`](../optimization/paper_processes.py) | 普通像素代际遗传的子进程启动、PNGF 只读加载、整图求解和进程回收。 |
-| [`optimization/pixel_topology.py`](../optimization/pixel_topology.py) | 按滤波器类型和 BV 结构解析本轮直通选项；检查端口接触、统计允许保留的单格/多格浮置岛。 |
+| [`optimization/pixel_topology.py`](../optimization/pixel_topology.py) | 按滤波器类型和 BV 结构解析本轮直通选项；检查端口接触，统计或禁止单格和多格浮置岛，识别两种对角接触，清理自动生成图案中的对角接触和浮置分量。 |
 | [`optimization/pngf_core.py`](../optimization/pngf_core.py) | 通用 PNGF 投影、响应和低秩更新代数。 |
 | [`optimization/pngf_dbs.py`](../optimization/pngf_dbs.py) | 通用分组二值搜索代数原型。 |
 | [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、重启恢复与多尺度调度、自动对称判断、无放回扫描、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
@@ -181,6 +181,8 @@
 | [`tests/test_initial_target.py`](../tests/test_initial_target.py) | 验证结果/独立检查点/复制网格的目标继承、缺失和推断值忽略、冲突/部分字段拒绝、旧路径和采样边界。 |
 | [`tests/test_launcher.py`](../tests/test_launcher.py) | 验证启动入口单次调用、日志输出、依赖导入失败的回溯与明确通知。 |
 | [`tests/test_library_maintenance.py`](../tests/test_library_maintenance.py) | 目录和文件改名、历史来源解析、目标去重及重复整理测试。 |
+| [`tests/test_diagonal_policy.py`](../tests/test_diagonal_policy.py) | 检查所有 2×2 图案、BV 与普通版、候选过滤、对称起点和窗口回读。 |
+| [`tests/test_island_policy.py`](../tests/test_island_policy.py) | 普通与 BV 孤岛判定、随机首图、候选预检和桌面归档回读。 |
 | [`tests/test_library_view.py`](../tests/test_library_view.py) | 右键菜单、取消与后台删除、选中邻项、保留展开与衬底筛选、运行中保护、手动与自动入口切换、未指定目标的随机起点分组与无曲线显示、目标与尺寸分组、时间倒序、来源定位、频带边界、多通带、缺样、目录跳转、悬停读数与清除、指标切换及 ADS 叠加隔离测试。 |
 | [`tests/test_map_elites.py`](../tests/test_map_elites.py) | 验证类别保留、多尺度操作/固定区域/可复现性、真实MoM档案与带通拓扑、预算及停止保留。 |
 | [`tests/test_model_validation.py`](../tests/test_model_validation.py) | 检查ADS不一致识别、真实小模型多网格输出、数据来源及拒绝覆盖已有输出。 |

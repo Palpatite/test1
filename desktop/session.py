@@ -538,7 +538,8 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
         required = connection_requirement(config.target, config.dc_path_policy, has_bv=model is not None)
         if required:
             raise ValueError('空白和极简起点要求两端断开，请更换起点或调整直通约束')
-        _start_topology(g, model, False).validate(mask)
+        replace(_start_topology(g, model, False), allow_islands=config.allow_islands,
+                forbid_diagonal=config.forbid_diagonal).validate(mask)
     run, layout, started_at = new_run(output_root, grid, g, asdict(config),
                                     model_settings=None if model is None else model.settings, source_root=profile_root)
     for name in (INITIAL, PROCESS, BEST):
@@ -561,6 +562,8 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
     if model is not None:
         manifest.update(model_settings=model.settings, requires_model_features=list(features),
                         island_policy='allow_floating_penalized_grounded_not_penalized')
+    if not config.allow_islands:
+        manifest['island_policy'] = 'forbid_floating'
     if 'four_corner_lc' in features:
         from optimization.corner_moves import WINDOWS
         manifest['corner_windows'] = WINDOWS
@@ -648,7 +651,8 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
         if control.boundary(status):
             if random_start and not template:
                 from optimization.paper_ga import random_first
-                topology = _start_topology(g, model, requirement)
+                topology = replace(_start_topology(g, model, requirement), allow_islands=config.allow_islands,
+                                   forbid_diagonal=config.forbid_diagonal)
                 mask, manifest['random_first'] = random_first(
                     config, topology, model.locked_cells(g) if model else (), lambda: control.boundary(status),
                     symmetry=config.dbs_symmetry if config.enhancement in DBS_METHODS else 'none')

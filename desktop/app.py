@@ -342,6 +342,16 @@ class MainWindow(QMainWindow):
             controls.addWidget(label)
             controls.addWidget(field)
             controls.addSpacing(2)
+        self.allow_islands = QCheckBox('允许孤岛')
+        self.allow_islands.setChecked(self.settings.allow_islands)
+        self.allow_islands.setToolTip('孤岛指未通过共边接入任一端口或 BV 接地的金属块，含单格。'
+                                     '取消勾选后禁止孤岛，不改写导入版图。')
+        controls.addWidget(self.allow_islands)
+        self.forbid_diagonal = QCheckBox('禁止对角接触')
+        self.forbid_diagonal.setChecked(self.settings.forbid_diagonal)
+        self.forbid_diagonal.setToolTip('禁止 2×2 区域仅有两个对角金属像素。允许共边、L 形转角和实心块。'
+                                        '与直通、孤岛选项独立，不改写导入版图。')
+        controls.addWidget(self.forbid_diagonal)
         controls.addWidget(self.paper_limit)
         self.dbs_cap = QSpinBox()
         self.dbs_cap.setRange(0, 100000000)
@@ -737,6 +747,8 @@ class MainWindow(QMainWindow):
             preset = self.method.currentData() == 'paper_ga_128'
             generations = PAPER_PRESET['paper_generations'] if preset else self.settings.paper_generations
             self.paper_limit.setText(f'计划 {generations} 代 · 试算不限')
+        self.allow_islands.setEnabled(free)
+        self.forbid_diagonal.setEnabled(free)
         self.connection.setEnabled(free and not self.structure.connected_only)
         self.regional.setEnabled(free and not paper and not dbs)
         self.genetic.setEnabled(free and relay)
@@ -1194,9 +1206,11 @@ class MainWindow(QMainWindow):
         return 'paper_ga' if key == 'paper_ga_128' else key
 
     def _control_config(self, mask=None):
+        geometry_rules = dict(allow_islands=self.allow_islands.isChecked(),
+                              forbid_diagonal=self.forbid_diagonal.isChecked())
         if self.automatic:
             lc = self._is_lc()
-            return replace(self.settings, enhancement='adaptive', seed=self.seed.value(),
+            return replace(self.settings, enhancement='adaptive', seed=self.seed.value(), **geometry_rules,
                            evaluation_budget=self.budget.value(), dc_path_policy=self._path_choice(),
                            scoring_mode='all', bounded_exploration=False, genetic_selection='nsga2',
                            genetic_population=12, regional_groups=True, hybrid_refinement=True,
@@ -1209,7 +1223,7 @@ class MainWindow(QMainWindow):
         preset = PAPER_PRESET if self.method.currentData() == 'paper_ga_128' else {}
         if self._random_start():
             preset = dict(preset, genetic_external_seeds=False)
-        return replace(self.settings, **preset, paper_inherit=self._inherit(),
+        return replace(self.settings, **preset, **geometry_rules, paper_inherit=self._inherit(),
                        matching_focus=method != MULTISCALE and self.settings.matching_focus,
                        paper_random_start=method == 'paper_ga' and self._random_start(),
                        dbs_template=self._dbs_template(),
@@ -1325,6 +1339,8 @@ class MainWindow(QMainWindow):
         if self.auto_models:
             self._adopt_model(selected_model)
         self.settings = SearchConfig(**manifest['config'])
+        self.allow_islands.setChecked(self.settings.allow_islands)
+        self.forbid_diagonal.setChecked(self.settings.forbid_diagonal)
         self.settings = replace(self.settings, genetic_patience=(
             summary.get('effective_genetic_patience') or self.settings.genetic_patience))
         self.target = self.settings.target
@@ -1416,7 +1432,8 @@ class MainWindow(QMainWindow):
                 if (self.target.kind == 'bandpass' and self.model is None and self._path_choice() == 'auto'
                         and topology.inspect(mask).connected):
                     raise ValueError('无 BV 带通默认禁止直通。请选择不直通起点，或手动改为允许直通。')
-                topology.validate(mask)
+                replace(topology, allow_islands=self.allow_islands.isChecked(),
+                        forbid_diagonal=self.forbid_diagonal.isChecked()).validate(mask)
             frequencies = self._search_frequencies()
             cfg = self._control_config(mask)
             if cfg.dbs_template and connection_requirement(self.target, self._path_choice(), has_bv=self.model is not None):

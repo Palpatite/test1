@@ -9,6 +9,8 @@ from collections import deque
 
 import numpy as np
 
+from optimization.pixel_topology import clean_generated
+
 
 def random_individual(config, rng, shape):
     low = config.paper_initial_density
@@ -36,6 +38,10 @@ def random_first(config, topology, locked, can_continue, *, symmetry='none'):
             mask[cell] = True
         if symmetry != 'none':
             mask = mask[rows, cols]
+        if config.forbid_diagonal or not config.allow_islands:
+            mask = clean_generated(mask, topology, config, rng, symmetry)
+            if any(not mask[cell] for cell in locked):
+                continue
         if topology.inspect(mask).valid:
             return mask, dict(probability=probability, attempts=attempt, metal_fraction=float(mask.mean()))
     raise ValueError('随机起点连续 10000 次未通过拓扑检查，请调整金属概率或直通要求')
@@ -261,6 +267,9 @@ def search_generations(oracle, topology, ghz, config, cells, checkpoint=None, *,
                     and len(members) + len(pending) < config.paper_population):
                 attempts += 1
                 mask, metadata = draw_candidate(len(members) + len(pending))
+                if (config.forbid_diagonal or not config.allow_islands) and metadata['operator'] in (
+                        'independent_initialization', 'row_cut+independent_mutation', 'inherited_local'):
+                    mask = np.where(allowed_cells, clean_generated(mask, topology, config, rng), fixed)
                 key = np.packbits(mask).tobytes()
                 if not generation and (key in initial_keys or key in inflight):
                     cache_hits += 1

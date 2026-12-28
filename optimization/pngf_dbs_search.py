@@ -167,13 +167,23 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
 
     def screen_starts():
         from optimization.multiscale import start_masks
+        from optimization.pixel_topology import clean_generated
         nonlocal reason, current, best, best_mask, scattering, best_scattering, moves, rejected
         if config.dbs_starts == 1:
             return
+        editable = {p for group in groups for p in group}
+        screened = {np.packbits(best_mask).tobytes()}
         for mask in start_masks(best_mask, groups, rng, config.dbs_starts):
             if can_continue and not can_continue():
                 reason = 'user_stop'
                 return
+            if config.forbid_diagonal or not config.allow_islands:
+                cleaned = clean_generated(mask, topology, config, rng, mode)
+                key = np.packbits(cleaned).tobytes()
+                if key in screened or any(tuple(p) not in editable for p in np.argwhere(cleaned != mask)):
+                    continue
+                screened.add(key)
+                mask = cleaned
             topo = topology.inspect(mask)
             if not topo.valid:
                 rejected += 1

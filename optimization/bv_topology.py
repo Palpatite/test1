@@ -42,10 +42,12 @@ class BVTopology(PixelTopology):
         return BVTopologyResult(bool(left & right), int(sum(sizes[i] == 1 for i in floating)),
                                 len(floating), sum(int(sizes[i]) for i in floating),
                                 self.require_connected, bool(left and right), grounded_signal,
-                                self.require_ground_connection)
+                                self.require_ground_connection, allow_islands=self.allow_islands,
+            diagonal_conflicts=self.diagonal_count(a))
 
     def validate(self, mask):
         result = self.inspect(mask)
+        result.check_geometry()
         if not result.valid:
             raise ValueError('BV版图不满足所选P1–P2直通约束，或BV落点未通过M1接入端口信号网络')
         return result

@@ -318,6 +318,8 @@ class TargetEditor(QDialog):
                           ('paper_density_max', '论文GA · 金属概率上限')):
             box = QDoubleSpinBox()
             box.setDecimals(4)
+            if key == 'island_weight':
+                box.setEnabled(config.allow_islands)
             box.setRange(.0001 if key in ('temperature', 'cooling', 'paper_initial_density') else 0,
                          1 if key == 'cooling' or key.startswith('paper_') else 1000)
             value = getattr(config, key)
