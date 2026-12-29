@@ -87,7 +87,7 @@
 | [`optimization/map_elites.py`](../optimization/map_elites.py) | 金属密度/上下跨度分箱、类别精英保留、均匀抽亲本及多尺度重画/槽线/支路/平移/交换。 |
 | [`optimization/mom_pixel_updates.py`](../optimization/mom_pixel_updates.py) | 缓存观测矩阵与逆矩阵的乘积、共享混合增删预览、DBS 可选频点并行，全图试算按频点有序并行，多频点低秩预览和接受，自适应与重启扰动流程保持原状态类型原子恢复掩码并使旧预览失效。 |
 | [`optimization/mom_search.py`](../optimization/mom_search.py) | 校验 DBS 起点并分派四种 DBS（原版、两阶段、重启扰动、多尺度）、自适应多目标和旧版搜索、遗传/NSGA-II/MAP-Elites、回退和实时阈值，校验种群继承配置、分派独立论文式GA并为普通像素选择候选进程池或频点线程池，共享评分、单项指标保护、可选 4 GHz 保护与通带优先、历史最佳。 |
-| [`optimization/multiscale.py`](../optimization/multiscale.py) | 多起点、分块调度、混合评分、频点探测与扩展、阶段统计。 |
+| [`optimization/multiscale.py`](../optimization/multiscale.py) | 双端随机生长、多起点、分块调度、混合评分、频点探测与扩展、阶段统计。 |
 | [`optimization/multiscale_moves.py`](../optimization/multiscale_moves.py) | 对称分块、联合候选、灵敏度更新与自适应扰动。 |
 | [`optimization/nsga2.py`](../optimization/nsga2.py) | 复用遗传变异，实现非支配分层、拥挤度生存选择、锦标赛亲本和有限Pareto集合。 |
 | [`optimization/objective.py`](../optimization/objective.py) | 综合通阻带电气评分及可选评分模式名称。 |
@@ -202,7 +202,7 @@
 | [`tests/test_paper_ga.py`](../tests/test_paper_ga.py) | 验证历史种群继承、去重补缺、无版图起步与概率范围、按代终止、旧预算忽略、多进程与串行跨代一致性、界面预设与自定义切换、论文式选择/交叉/变异、代际与精英/预算/停止、可复现性、真实PNGF保存和Qt手动启动。 |
 | [`tests/test_pngf.py`](../tests/test_pngf.py) | 验证通用 PNGF 和低秩更新与直接求解一致。 |
 | [`tests/test_pngf_dbs.py`](../tests/test_pngf_dbs.py) | 验证 DBS 搜索和已选图案的直接重解。 |
-| [`tests/test_multiscale.py`](../tests/test_multiscale.py) | 多尺度预算、联合跳出、重启回退、补频、归档及复数 S 复算。 |
+| [`tests/test_multiscale.py`](../tests/test_multiscale.py) | 双端生长及筛选、多尺度预算、联合跳出、重启回退、补频、归档及复数 S 复算。 |
 | [`tests/test_multiscale_moves.py`](../tests/test_multiscale_moves.py) | 对称、锁定、双格去重、反馈与随机重复性。 |
 | [`tests/test_multiscale_ui.py`](../tests/test_multiscale_ui.py) | 第四入口、参数往返、进度、模型限制和中英文归档字段。 |
 | [`tests/test_pngf_dbs_search.py`](../tests/test_pngf_dbs_search.py) | DBS 阶段切换与原版隔离、重启扰动跳出单像素死胡同与最佳保护、空白和极简模板归档、随机尺寸切换与结果目录检查、DBS 复数精度、对称、拓扑、收敛、保护、固定 BV、停止、回看与离屏工作线程测试。 |

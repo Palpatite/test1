@@ -301,7 +301,8 @@ def layout_metadata(root, manifest, grid, fallback=None, records=(), directory=N
         source = dict(kind='generated', label=TEMPLATES[manifest['config']['dbs_template']])
     elif grid is None and (manifest['config'].get('paper_random_start') or manifest['config'].get('dbs_random_start')):
         seed = manifest['config']['seed']
-        source = dict(kind='generated', label=f'全随机_种子{seed}', seed=seed)
+        label = '双端随机生长' if manifest['config'].get('dbs_dual_growth') else '全随机'
+        source = dict(kind='generated', label=f'{label}_种子{seed}', seed=seed)
     else:
         source=source_info(source_root or root, grid, manifest.get('geometry', {}), fallback, records)
     if count:

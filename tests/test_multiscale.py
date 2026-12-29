@@ -153,3 +153,42 @@ class MultiscaleTests(unittest.TestCase):
                 np.testing.assert_array_equal(data['frequencies_ghz'], ghz)
                 exact = PixelNetwork(Store(table, g), np.array(ghz)*1e9, data['mask']).current_result()
                 np.testing.assert_allclose(data['scattering'], exact, atol=1e-8)
+
+
+class DualGrowthTests(unittest.TestCase):
+    def test_balanced_reproducible(self):
+        from optimization.multiscale import dual_growth
+        from optimization.pixel_topology import PixelTopology
+        from scipy.ndimage import label
+        for h,w in [(51,50),(20,31),(5,5)]:
+            top = PixelTopology((h,w), ((h//2)*w,), ((h//2+1)*w-1,), False,
+                                allow_islands=False, forbid_diagonal=True)
+            for mode in ('none','ud'):
+                for seed in range(5):
+                    m = dual_growth(top,np.random.default_rng(seed),mode)
+                    top.validate(m)
+                    np.testing.assert_array_equal(m,dual_growth(top,np.random.default_rng(seed),mode))
+                    if mode=='ud':
+                        np.testing.assert_array_equal(m,m[::-1])
+                    sizes = np.bincount(label(m)[0].ravel())[1:]
+                    self.assertEqual(len(sizes),2)
+                    self.assertGreaterEqual(min(sizes)/sum(sizes),.25)
+                    if h >= 20:
+                        self.assertTrue(.15 <= m.mean() <= .4)
+                connected = replace(top,require_connected=True)
+                connected.validate(dual_growth(connected,np.random.default_rng(42),mode))
+
+    def test_dual_session(self):
+        import json
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            g,table,_ = tiny_setup(root)
+            cfg = SearchConfig(enhancement='dbs_multiscale',dbs_random_start=True,
+                               dbs_dual_growth=True,dbs_starts=4,dc_path_policy='disconnected',
+                               forbid_diagonal=True,allow_islands=False,evaluation_budget=5)
+            folder,end = run_task(None,FREQS,cfg,RunControl(),lambda e:None,geometry=g,
+                                  table=table,output_root=root/'runs')
+            self.assertIn('双端随机生长',str(folder))
+            self.assertEqual(end['multiscale']['starts'],4)
+            self.assertEqual(end['evaluations'],5)
+            self.assertEqual(json.loads((folder/'manifest.json').read_text('utf8'))['random_first']['mode'],'dual')

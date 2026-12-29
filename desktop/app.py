@@ -256,7 +256,8 @@ class MainWindow(QMainWindow):
         self.dbs_start.addItems(['指定版图', '全随机'])
         for key, label in TEMPLATES.items():
             self.dbs_start.addItem(label, key)
-        self.dbs_start.setToolTip('空白只留两端接触格。极简沿中心行等长延伸并留两格缝。含 BV 时补接地支线。')
+        self.dbs_start.addItem('双端随机生长', 'dual')
+        self.dbs_start.setToolTip('双端随机生长从两端分别延伸随机支节，仅用于多尺度 DBS。空白只留两端接触格。极简沿中心行等长延伸并留两格缝。含 BV 时补接地支线。')
         files.addWidget(self.dbs_start)
         self.dbs_policy = QComboBox()
         self.dbs_policy.setAccessibleName('对称策略')
@@ -653,7 +654,7 @@ class MainWindow(QMainWindow):
 
     def _dbs_template(self):
         if self._method_key() in DBS_METHODS and not self._is_lc():
-            return self.dbs_start.currentData() or ''
+            return self.dbs_start.currentData() if self.dbs_start.currentData() in TEMPLATES else ''
         return ''
 
     def _random_start(self):
@@ -716,6 +717,11 @@ class MainWindow(QMainWindow):
             self.method.setCurrentIndex(self.method.findData('tabu'))
         method = self._method_key()
         paper = method == 'paper_ga'
+        dual = self.dbs_start.findData('dual')
+        self.dbs_start.model().item(dual).setEnabled(method == MULTISCALE)
+        if method != MULTISCALE and self.dbs_start.currentIndex() == dual:
+            with QSignalBlocker(self.dbs_start):
+                self.dbs_start.setCurrentIndex(1)
         if method == MULTISCALE:
             self.scoring.setCurrentIndex(self.scoring.findData('all'))
         dbs = method in DBS_METHODS
@@ -759,6 +765,8 @@ class MainWindow(QMainWindow):
             high = self.settings.paper_density_max or low
             bv = len(bv_entries(self.model.settings)) if self.model is not None else 0
             detail = f'金属概率 {low:.2%}–{high:.2%}'
+            if self.dbs_start.currentData() == 'dual' and method == MULTISCALE:
+                detail = '双端独立生长 · 筛选同类起点'
             if self._dbs_template():
                 arm = 1 if self._dbs_template() == 'empty' else (self.shape[1]-1)//2
                 detail = f'每侧 {arm} 格 · 中间空 {self.shape[1]-2*arm} 格'
@@ -1063,7 +1071,7 @@ class MainWindow(QMainWindow):
         self._refresh_choices()
         if self.run_state == 'idle':
             if self._random_start():
-                self.setWindowTitle(self.window_label + ' · ' + TEMPLATES.get(self._dbs_template(), '全随机'))
+                self.setWindowTitle(self.window_label + ' · ' + (self.dbs_start.currentText() if self._method_key() in DBS_METHODS else '全随机'))
                 self.state.setText('起点预览 · 两端断开' if self._dbs_template() else
                                    '点击开始生成随机起点' if self._method_key() in DBS_METHODS else '点击开始生成初始种群')
             else:
@@ -1291,7 +1299,7 @@ class MainWindow(QMainWindow):
         if self.automatic:
             lc = self._is_lc()
             return replace(self.settings, enhancement='adaptive', seed=self.seed.value(), **geometry_rules,
-                           dbs_template='', dbs_random_start=False, dbs_symmetry='none',
+                           dbs_template='', dbs_random_start=False, dbs_dual_growth=False, dbs_symmetry='none',
                            dbs_symmetry_policy='free', paper_inherit=False, paper_random_start=False,
                            evaluation_budget=self.budget.value(), dc_path_policy=self._path_choice(),
                            scoring_mode='all', bounded_exploration=False, genetic_selection='nsga2',
@@ -1309,6 +1317,7 @@ class MainWindow(QMainWindow):
                        matching_focus=method != MULTISCALE and self.settings.matching_focus,
                        paper_random_start=method == 'paper_ga' and self._random_start(),
                        dbs_template=self._dbs_template(),
+                       dbs_dual_growth=method == MULTISCALE and self.dbs_start.currentData() == 'dual' and not self._is_lc(),
                        dbs_random_start=method in DBS_METHODS and self._random_start() and not self._dbs_template(),
                        dbs_symmetry_policy=self.dbs_policy.currentData() if method in DBS_METHODS else 'free',
                        dbs_symmetry=self._dbs_mode(mask) if method in DBS_METHODS else 'none',
@@ -1442,7 +1451,8 @@ class MainWindow(QMainWindow):
         self.method.setCurrentIndex(method_index if method_index >= 0 else self.method.findData('none'))
         self.seed.setValue(self.settings.seed)
         self.dbs_policy.setCurrentIndex(self.dbs_policy.findData(self.settings.dbs_symmetry_policy))
-        self.dbs_start.setCurrentIndex(self.dbs_start.findData(self.settings.dbs_template)
+        self.dbs_start.setCurrentIndex(self.dbs_start.findData('dual') if self.settings.dbs_dual_growth else
+                                       self.dbs_start.findData(self.settings.dbs_template)
                                        if self.settings.dbs_template else int(self.settings.dbs_random_start))
         if self.settings.enhancement in DBS_METHODS:
             self.dbs_cap.setValue(self.settings.evaluation_budget or 0)

@@ -351,7 +351,7 @@ class TargetEditor(QDialog):
             fields.addRow(name, box)
             if key.startswith('paper_'):
                 density = key in ('paper_initial_density', 'paper_density_max')
-                box.setEnabled(config.enhancement == 'paper_ga' or (self.dbs and density and config.dbs_random_start))
+                box.setEnabled(config.enhancement == 'paper_ga' or (self.dbs and density and config.dbs_random_start and not config.dbs_dual_growth))
                 if self.dbs and density:
                     fields.labelForField(box).setText(name.replace('论文GA', '随机起点'))
         local = structure.local_search(config.tune_lc)

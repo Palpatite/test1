@@ -196,18 +196,23 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     reason = None
 
     def screen_starts():
-        from optimization.multiscale import start_masks
+        from optimization.multiscale import dual_candidates, start_masks
         from optimization.pixel_topology import clean_generated
         nonlocal reason, current, best, best_mask, scattering, best_scattering, moves, rejected
         if config.dbs_starts == 1 or (config.dbs_strict_start and not config.dbs_random_start):
             return
         editable = {p for group in groups for p in group}
         screened = {np.packbits(best_mask).tobytes()}
-        for mask in start_masks(best_mask, groups, rng, config.dbs_starts):
+        starts = (dual_candidates(topology, rng, mode, config.dbs_starts, can_continue)
+                  if config.dbs_dual_growth else start_masks(best_mask, groups, rng, config.dbs_starts))
+        for mask in starts:
+            if config.dbs_dual_growth and (np.packbits(mask).tobytes() in screened or
+                    any(tuple(p) not in editable for p in np.argwhere(mask != best_mask))):
+                continue
             if can_continue and not can_continue():
                 reason = 'user_stop'
                 return
-            if config.forbid_diagonal or not config.allow_islands:
+            if not config.dbs_dual_growth and (config.forbid_diagonal or not config.allow_islands):
                 cleaned = clean_generated(mask, topology, config, rng, mode)
                 key = np.packbits(cleaned).tobytes()
                 if key in screened or any(tuple(p) not in editable for p in np.argwhere(cleaned != mask)):

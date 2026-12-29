@@ -239,7 +239,7 @@ def save_target_description(run, manifest, summary=None):
         'restart_enabled': '停滞后回退', 'restart_patience': '回退前停滞试算数',
         'restart_candidates': '每批回退候选数', 'restart_batches': '回退最大重试批数',
         'genetic_selection': '接力遗传选择', 'map_bins': 'MAP-Elites每轴分箱数',
-        'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
+        'dbs_dual_growth': '双端随机生长', 'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
         'dbs_symmetry_policy': 'DBS 对称策略',
         'dbs_workers': 'DBS 频点线程数',
         'dbs_active': '主动探索',

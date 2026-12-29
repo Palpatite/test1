@@ -34,6 +34,72 @@ def blended_score(metrics, target, s22=None):
         metrics.update(score=score, total=total, rank=(1, total))
 
 
+def dual_growth(topology, rng, mode):
+    """Grow two port-rooted trees, leaving a gap unless a DC path is required."""
+    h,w = topology.shape
+    left = divmod(topology.left[len(topology.left)//2], w)
+    right = divmod(topology.right[len(topology.right)//2], w)
+    span = right[1]-left[1]+1
+    connected = topology.require_connected is True
+    if span < (2 if connected else 3):
+        raise ValueError('双端生长需要足够的端口间距，请更换尺寸或起点')
+    gap = 0 if connected else int(rng.integers(1,min(3,span-2)+1))
+    length = span-gap
+    split = left[1] + int(np.clip(round(length*rng.uniform(.38,.62)),1,length-1))
+    row = (left[0]+right[0])//2
+    if mode == 'none' and h >= 9 and span >= 12:
+        row = int(rng.integers(h//3, h-h//3))
+    density = rng.uniform(.18,.36)
+    parts = []
+    for (y,x), end, lo, hi in ((left,split-1,0,split),(right,split+gap,split+gap,w)):
+        mask = np.zeros((h,w),bool)
+        bend = x
+        if y != row and abs(end-x) >= 3:
+            bend += (1 if end > x else -1)*int(rng.integers(1,abs(end-x)))
+        mask[y,min(x,bend):max(x,bend)+1] = True
+        mask[min(y,row):max(y,row)+1,bend] = True
+        mask[row,min(bend,end):max(bend,end)+1] = True
+        if mode == 'ud':
+            mask |= mask[::-1]
+        target = max(int(mask.sum()), round(density*h*w*rng.uniform(.43,.57)))
+        # Random axial strokes start on existing copper, never in free space.
+        for _ in range(4*target):
+            remaining = target-int(mask.sum())
+            if remaining <= 0:
+                break
+            pixels = np.flatnonzero(mask)
+            r,c = divmod(int(rng.choice(pixels)),w)
+            dy,dx = ((1,0),(-1,0),(0,1),(0,-1))[rng.integers(4)]
+            trial = mask.copy()
+            for i in range(1,int(rng.integers(3,21))+1):
+                a,b = r+i*dy,c+i*dx
+                if not (0 <= a < h and lo <= b < hi):
+                    break
+                remaining -= int(not trial[a,b])
+                trial[a,b] = True
+                if mode == 'ud':
+                    remaining -= int(not trial[h-1-a,b])
+                    trial[h-1-a,b] = True
+                if remaining <= 0:
+                    break
+            if not topology.diagonal_count(trial | parts[0] if connected and parts else trial):
+                mask = trial
+        parts.append(mask)
+    return parts[0] | parts[1]
+
+
+def dual_candidates(topology, rng, mode, count, running):
+    seen = set()
+    for _ in range(20*count):
+        if running and not running():
+            return
+        mask = dual_growth(topology, rng, mode)
+        key = np.packbits(mask).tobytes()
+        if key not in seen and topology.inspect(mask).valid:
+            seen.add(key)
+            yield mask
+
+
 def start_masks(origin, groups, rng, count):
     """Alternate independent patterns with local changes to the supplied seed."""
     seen = {np.packbits(origin).tobytes()}

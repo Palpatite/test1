@@ -82,6 +82,7 @@ class SearchConfig:
     dbs_symmetry: str = 'none'
     dbs_workers: int = 1
     dbs_random_start: bool = False
+    dbs_dual_growth: bool = False
     dbs_template: str = ''
     dbs_restart_patience: int = 5
     dbs_restart_candidates: int = 4
@@ -133,6 +134,8 @@ class SearchConfig:
                                       (self.dbs_refine_points, 0, 16)):
                     if type(value) is not int or not lo <= value <= hi:
                         raise ValueError('自适应多尺度 DBS 参数越界')
+            if self.dbs_dual_growth and (self.enhancement != MULTISCALE or not self.dbs_random_start):
+                raise ValueError('双端随机生长仅用于自适应多尺度 DBS 随机起点')
             if self.dbs_template and (self.dbs_template not in TEMPLATES or self.dbs_random_start):
                 raise ValueError('DBS 起点配置冲突')
             if self.dbs_symmetry not in SYMMETRIES or type(self.dbs_workers) is not int or not 1 <= self.dbs_workers <= 64:
