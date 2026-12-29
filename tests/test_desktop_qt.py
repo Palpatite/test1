@@ -30,6 +30,61 @@ class DesktopQtTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def test_multiscale_to_greedy_uses_saved_best(self):
+        from desktop.app import MainWindow
+        from desktop.session import best_checkpoint
+        from tests.test_desktop_session import tiny_setup
+        from optimization.filter_target import FilterTarget
+        import numpy as np
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            g, table, grid = tiny_setup(root)
+            target = FilterTarget('bandpass', (6, 10), ((.5, 4), (12, 20)))
+            w = MainWindow(g, initial_grid=grid, target=target, table=table, output_root=root/'runs')
+            try:
+                w.method.setCurrentIndex(w.method.findData('dbs_multiscale'))
+                w.dbs_start.setCurrentIndex(w.dbs_start.findData('empty'))
+                w.allow_islands.setChecked(False)
+                w.forbid_diagonal.setChecked(True)
+                w.dbs_cap.setValue(3)
+                w._set_frequencies(target.endpoints)
+                w.start.click()
+                self.wait_for(lambda: w.worker is None, timeout=30)
+                self.assertEqual(w.run_state, 'finished', w.state.text())
+                best = best_checkpoint(w.run_directory)
+                original = w.session.best.mask.copy()
+                auto = MainWindow(g, initial_grid=best, table=table, automatic=True, output_root=root/'auto')
+                try:
+                    auto.open_finished_run(w.run_directory)
+                    self.assertFalse(auto._random_start())
+                    self.assertEqual(auto._control_config().dbs_template, '')
+                    self.assertEqual(auto._control_config().enhancement, 'adaptive')
+                    self.assertEqual(Path(auto.path.text()), best)
+                finally:
+                    auto.close()
+                other = MainWindow(g, initial_grid=best, table=table, output_root=root/'reuse')
+                try:
+                    other.method.setCurrentIndex(other.method.findData('none'))
+                    self.assertFalse(other.allow_islands.isChecked())
+                    self.assertTrue(other.forbid_diagonal.isChecked())
+                    self.assertTrue(other.start.isEnabled(), other.constraint_hint.text())
+                finally:
+                    other.close()
+                w.method.setCurrentIndex(w.method.findData('none'))
+                self.assertEqual(Path(w.path.text()), best)
+                w.budget.setValue(2)
+                w.start.click()
+                self.wait_for(lambda: w.worker is None, timeout=30)
+                self.assertEqual(w.run_state, 'finished', w.state.text())
+                np.testing.assert_array_equal(w.session.history[0].mask, original)
+                manifest = json.loads((w.run_directory/'manifest.json').read_text(encoding='utf8'))
+                self.assertEqual(manifest['config']['enhancement'], 'none')
+                self.assertFalse(manifest['config']['allow_islands'])
+                self.assertTrue(manifest['config']['forbid_diagonal'])
+                self.assertEqual(manifest['dc_path_policy'], 'disconnected')
+            finally:
+                w.close()
+
     def test_missing_plain_table_stops_before_creating_run(self):
         from desktop.app import MainWindow
         from geometry.pixel_design import load_geometry, initial_grid
@@ -352,13 +407,15 @@ class DesktopQtTests(unittest.TestCase):
                 self.assertIn('禁止直通', window.connection.currentText())
                 self.assertFalse(window.connection.model().item(window.connection.currentIndex()).isEnabled())
                 self.assertFalse(hasattr(window, 'random_start'))
+                self.assertFalse(window.start.isEnabled())
+                self.assertIn('无连续金属直通', window.constraint_hint.text())
                 window.start.click()
                 self.assertIsNone(window.worker)
-                self.assertEqual(window.run_state, 'error')
-                self.assertIn('无连续金属直通', window.state.text())
                 self.assertFalse((Path(temp)/'runs').exists())
                 window.connection.setCurrentIndex(window.connection.findData('unrestricted'))
                 self.assertIn('允许直通或不直通', window.connection.currentText())
+                self.assertTrue(window.start.isEnabled())
+                self.assertFalse(window.constraint_hint.text())
             finally:
                 window.close()
 

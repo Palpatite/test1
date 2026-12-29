@@ -8,12 +8,12 @@
 
 | 文件 | 作用 |
 |---|---|
-| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，多尺度 DBS 启动、阶段显示、停止原因与采样达标状态、孤岛与对角接触开关、顶部衬底与尺寸切换、自定义尺寸入口、BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
+| [`desktop/app.py`](../desktop/app.py) | 「全波逆向」主窗口，跨算法最佳版图交接与起点冲突提示，多尺度 DBS 启动、阶段显示、停止原因与采样达标状态、孤岛与对角接触开关、顶部衬底与尺寸切换、自定义尺寸入口、BV 切换、DBS 空白和极简起点预览、自动翻转方式与阶段提示、安全上限与扫描进度，统一归档目录浏览与上轮最优起点加载、数字框自适应宽度、选图与预览、普通 PNGF 文件预检、在线诊断、种群与低侧分区展示和热图控制、论文式 GA 起点模式与补充种群选择、预设与按代显示、手动选算法与自动优化、结构约束、运行控制、总用时与平均每版用时、自适应指标表、版图和接受历史分栏回看。 |
 | [`desktop/archive.py`](../desktop/archive.py) | 读取衬底材料，兼容新旧树形目录，删除前检查目录范围和存档状态，扫描存档和随机网格（含 100 μm 边缘 BV 库）、解析设计规格和起点、按本轮频点计划验证各步快照并计算分频段采样极值。 |
 | [`desktop/batch.py`](../desktop/batch.py) | 同频点运行多个起点，保留并标注中断子运行，停止后不再启动其他种子，兼容排除旧discarded记录。 |
 | [`desktop/bv_launcher.py`](../desktop/bv_launcher.py) | 独立41×40 BV带通准备、代数核查及桌面启动入口。 |
 | [`desktop/fine_screen.py`](../desktop/fine_screen.py) | PNGF 候选初筛，细网格三点护栏及全通阻带复核；可独立试算 5–8 格支路变异。 |
-| [`desktop/initial_target.py`](../desktop/initial_target.py) | 跳过随机起点的目标导入，解析历史结果目标、显式字段/多记录一致性校验与采样边界补齐；不继承算法，不猜填历史目标。 |
+| [`desktop/initial_target.py`](../desktop/initial_target.py) | 跳过随机起点的目标导入，解析历史结果目标和来源几何约束、显式字段/多记录一致性校验与采样边界补齐；不继承算法，不猜填历史目标。 |
 | [`desktop/launcher.py`](../desktop/launcher.py) | 桌面无控制台启动包装，记录启动日志和异常回溯，失败时弹出原因与日志路径。 |
 | [`desktop/library.py`](../desktop/library.py) | 显示同名目标的参数差异、按衬底和动态尺寸筛选、后台移到回收站并保留树的展开与邻近选中项、全随机新建、目标下的随机起点分支和优化结果时间树，最优版检索、来源回溯、指标与曲线参考来源联动、双版及 ADS 对比、最优版再利用、手动与自动优化入口。 |
 | [`desktop/library_maintenance.py`](../desktop/library_maintenance.py) | 显式简化现有随机版图目录及配套文件名称、保留历史路径映射、集中去重纯设计目标并记录迁移。 |
@@ -30,7 +30,7 @@
 | [`desktop/random_start.py`](../desktop/random_start.py) | 版图库与优化窗口共用的起点衬底、自定义及预设尺寸选择及按尺寸查找已验证 BV 孔位。 |
 | [`desktop/result_files.py`](../desktop/result_files.py) | DBS 两阶段与重启扰动统计、起点、收敛与设置说明、实验路径/命名、快照导出、种群继承来源及构成、候选进程数和按代停止说明、在线诊断与分区面积说明、核验身份后删除指定运行，以及完整设置/保护底线/结束说明；具体目录由run_storage管理。 |
 | [`desktop/run_storage.py`](../desktop/run_storage.py) | Qt 无关的目标规格说明/尺寸/日期/方法/来源目录、旧版 SiC 统一归档与独立衬底根目录隔离、标记预设起点，按四种 DBS 收敛、计划代数或试算预算命名、全随机种子标记、随机编号与父级归档识别、结束归档与空父目录安全清理、旧路径解析、结果索引及带哈希预检的历史迁移CLI。 |
-| [`desktop/session.py`](../desktop/session.py) | Qt 无关的会话与协作控制，DBS 随机和预设起点、统一起点拓扑构造与预检、阶段切换、补频重算与多尺度统计，历史种群及已接受快照读取、直接来源补充与模型验证、全随机首图生成和归档，从统一目录和旧目录按尺寸和时间查找已保存的最佳检查点，保存分步采样快照、学习统计、协同调度配置和专项版，处理停止保存和放弃，维护索引及说明。 |
+| [`desktop/session.py`](../desktop/session.py) | Qt 无关的会话与协作控制，DBS 随机和预设起点、统一起点拓扑构造、界面和后台共用的指定版图及模板预检、阶段切换、补频重算与多尺度统计，历史种群及已接受快照读取、直接来源补充与模型验证、全随机首图生成和归档，从统一目录和旧目录按尺寸和时间查找已保存的最佳检查点，保存分步采样快照、学习统计、协同调度配置和专项版，处理停止保存和放弃，维护索引及说明。 |
 | [`desktop/sparameter_report.py`](../desktop/sparameter_report.py) | 从实际复数样点分别汇总每段通带/阻带的最差值/频率及裕量，输出曲线、CSV、JSON和中文说明，明确未求解DC。 |
 | [`desktop/target_editor.py`](../desktop/target_editor.py) | 目标与采样弹窗、四种 DBS 的线程、重启和多尺度参数联动、论文式 GA 金属概率范围和候选进程设置、自动补频提示、悬停说明和纯目标保存导入，保留旧入口参数编辑。 |
 | [`desktop/worker.py`](../desktop/worker.py) | 用后台 QThread 和信号连接界面与现有搜索流程，支持首次建表和单张起点 S 参数预览。 |
@@ -170,7 +170,7 @@
 | [`tests/test_corner_lc_pair.py`](../tests/test_corner_lc_pair.py) | 验证镜像版图接线与折线面积，并在小版图上核对奇偶模和双 BV 完整矩阵结果。 |
 | [`tests/test_desktop_bv_models.py`](../tests/test_desktop_bv_models.py) | 普通/BV自动切换及标题孔数、缺失元数据/缓存拒绝、背面地拓扑、随机策略、真实worker与结果/检查点回读。 |
 | [`tests/test_desktop_cleanup.py`](../tests/test_desktop_cleanup.py) | 验证四尺寸控件布局、路径缩写与复制、数字框可见位数、上轮最优载入和基线回退、左右分栏、试算平均用时、跨结构切换与目标导入。 |
-| [`tests/test_desktop_qt.py`](../tests/test_desktop_qt.py) | 验证专用表缺失拦截、Qt 运行控制、目标继承、带通补点导入与历史切换、所选掩码预览、指标行高、样点和悬停行为，运行真实 5×5 MoM 后台任务。 |
+| [`tests/test_desktop_qt.py`](../tests/test_desktop_qt.py) | 验证多尺度 DBS 转贪心首图、历史约束继承、专用表缺失拦截、Qt 运行控制、目标继承、带通补点导入与历史切换、所选掩码预览、指标行高、样点和悬停行为，运行真实 5×5 MoM 后台任务。 |
 | [`tests/test_desktop_session.py`](../tests/test_desktop_session.py) | 验证树形归档、暂停/停止保留、导出时停止/异常、未完成回看、旧删除边界兼容、批量排名及结果隔离。 |
 | [`tests/test_discard_stop.py`](../tests/test_discard_stop.py) | 验证不保存请求、初始化前/真实试算后/导图及归档时停止、仅删除本轮、删除失败明报及旧路径索引清理。 |
 | [`tests/test_custom_size.py`](../tests/test_custom_size.py) | 隔离测试自定义尺寸、建表与校验、预览、手动启动、指纹拒绝和版图库回读。 |

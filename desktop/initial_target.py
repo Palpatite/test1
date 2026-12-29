@@ -15,6 +15,9 @@ class InitialTarget:
     target: FilterTarget | None
     source: Path | None
     is_result: bool
+    dc_path_policy: str | None = None
+    allow_islands: bool | None = None
+    forbid_diagonal: bool | None = None
 
 
 def read_initial_target(path):
@@ -28,6 +31,16 @@ def read_initial_target(path):
     if '随机初始版图' in path.parts:
         return InitialTarget(None, None, False)
     candidates = []
+    rules = {}
+
+    def add_rules(config):
+        policy = config.get('dc_path_policy')
+        if policy in ('connected', 'disconnected', 'unrestricted', 'auto'):
+            rules.setdefault('dc_path_policy', policy)
+        for name in ('allow_islands', 'forbid_diagonal'):
+            if type(config.get(name)) is bool:
+                rules.setdefault(name, config[name])
+
     result = False
 
     def add(target, source):
@@ -50,6 +63,7 @@ def read_initial_target(path):
             config = data.get('config')
             if isinstance(config, dict):
                 result = True
+                add_rules(config)
                 add(config.get('target'), manifest)
                 break
 
@@ -64,6 +78,7 @@ def read_initial_target(path):
                 config = summary.get('config', {})
                 if not isinstance(config, dict):
                     raise ValueError(f'检查点config不是对象：{file}')
+                add_rules(config)
                 add(config.get('target'), file)
                 add(summary.get('target'), file)
 
@@ -98,7 +113,7 @@ def read_initial_target(path):
     if any(t != target for t, _ in candidates[1:]):
         files = '；'.join(str(p) for _, p in candidates)
         raise ValueError(f'来源目标记录不一致，未自动导入：{files}')
-    return InitialTarget(target, source, True)
+    return InitialTarget(target, source, True, **rules)
 
 
 def align_frequencies(text, target):

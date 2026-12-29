@@ -509,6 +509,19 @@ def dbs_start_mask(g, model, template):
     return template_mask(g, template, centres, model.locked_cells(g) if model else ())
 
 
+def validate_start(g, model, config, mask):
+    """Shared preflight for imported layouts, saved bests and deterministic templates."""
+    required = connection_requirement(config.target, config.dc_path_policy, has_bv=model is not None)
+    topology = replace(_start_topology(g, model, required), allow_islands=config.allow_islands,
+                       forbid_diagonal=config.forbid_diagonal)
+    if config.enhancement in DBS_METHODS and config.dbs_template and required:
+        raise ValueError('空白和极简起点要求两端断开，请更换起点或调整直通约束')
+    if (config.target.kind == 'bandpass' and model is None and config.dc_path_policy == 'auto'
+            and topology.inspect(mask).connected):
+        raise ValueError('无 BV 带通默认禁止直通。请选择不直通起点，或手动改为允许直通。')
+    return topology.validate(mask)
+
+
 def run_task(grid, frequencies, config, control, emit, *, output_root=None,
              table=None, geometry=None, cells=None, model=None, supplement=None):
     """Run the existing search and persist only inside a new, uniquely named run."""
@@ -535,11 +548,7 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
         grid = None
     if template:
         mask = dbs_start_mask(g, model, template)
-        required = connection_requirement(config.target, config.dc_path_policy, has_bv=model is not None)
-        if required:
-            raise ValueError('空白和极简起点要求两端断开，请更换起点或调整直通约束')
-        replace(_start_topology(g, model, False), allow_islands=config.allow_islands,
-                forbid_diagonal=config.forbid_diagonal).validate(mask)
+        validate_start(g, model, config, mask)
     run, layout, started_at = new_run(output_root, grid, g, asdict(config),
                                     model_settings=None if model is None else model.settings, source_root=profile_root)
     for name in (INITIAL, PROCESS, BEST):
@@ -658,6 +667,7 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
                     symmetry=config.dbs_symmetry if config.enhancement in DBS_METHODS else 'none')
             elif not template:
                 mask = load_mask(grid, (g['rows_y'], g['columns_x']), g, supported_model_features=features)
+                validate_start(g, model, config, mask)
             store = Store(table, g) if model is None else model.open_store(table,g)
             manifest['model_identity'] = store.manifest['identity']
             if inherit:

@@ -46,7 +46,7 @@ $py = '.\tools\python313\tools\python.exe'
 | 要做的事 | 先读这些文件 |
 |---|---|
 | 版图库、起点、回看和 ADS 曲线 | [library.py](desktop/library.py) · [archive.py](desktop/archive.py) · [profiles.py](desktop/profiles.py) · [random_start.py](desktop/random_start.py) · [plots.py](desktop/plots.py) |
-| 运行控制、目标和参数 | [app.py](desktop/app.py) · [target_editor.py](desktop/target_editor.py) · [presets.py](desktop/presets.py) |
+| 运行控制、起点约束、目标和参数 | [app.py](desktop/app.py) · [initial_target.py](desktop/initial_target.py) · [target_editor.py](desktop/target_editor.py) · [presets.py](desktop/presets.py) |
 | 模型识别、后台任务、暂停和停止 | [model_selection.py](desktop/model_selection.py) · [worker.py](desktop/worker.py) · [session.py](desktop/session.py) |
 | 几何、馈点、基线绘图 | [pixel_design.py](geometry/pixel_design.py) · [mom_layout.py](geometry/mom_layout.py) · [plot_actual_copper.py](picture/plot_actual_copper.py) |
 | 频带、评分、连通约束 | [filter_target.py](optimization/filter_target.py) · [objective.py](optimization/objective.py) · [pixel_topology.py](optimization/pixel_topology.py) |
@@ -123,6 +123,8 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 验证与维护
 
+桌面、目标导入、版图库、多尺度界面及孤岛和对角约束共 42 项回归通过。5×5 隔离测试从空白起点运行多尺度 DBS，再切到仅贪心，逐格核对首图和上轮最佳。另从已有的 51×50 普通像素和双 BV 最佳版图分别直接启动贪心，各完成 1 次 PNGF 试算。仅验证启动与交接，未做正式优化或全波验证。
+
 [主动探索测试](tests/test_active_dbs.py) 验证持续小幅改善时主动切换、临时退让后刷新最佳、停机隔离、强制镜像、锁定与端口限制。9×9、80 μm 临时模型验证试算、归档及最佳和档案中全部版图的复数 S 复算，绝对误差容限 1e-8。合成评分验证搜索机制，不能据此推断实际滤波性能。
 
 **多尺度空间探索**　算法与运行管理等 91 项、桌面与目标预设等 48 项回归通过。[专项测试](tests/test_spatial_dbs.py) 用种子 42 复现 51×50 的 6 格和 80 格双端起点。相同的 12 次合成评分试算中，触及左侧前 4 列的候选由 1 次增至 7 次。这只验证候选分布。另在 5×5 临时建表并进行 PNGF 试算，检查两端试算、归档覆盖计数、通带 S22 和最佳图复算，复数 S 绝对误差容限 1e-8。独立抽查 84 组几何与约束组合，1,100 个空间候选均通过对应拓扑检查。未启动正式优化或全波仿真。
@@ -131,6 +133,7 @@ $py = '.\tools\python313\tools\python.exe'
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'offscreen'
+& $py -B -m unittest tests.test_desktop_qt.DesktopQtTests.test_multiscale_to_greedy_uses_saved_best tests.test_initial_target -q
 & $py -B -m unittest tests.test_island_policy tests.test_diagonal_policy -q
 & $py -B -m unittest tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
 & $py -B -m unittest tests.test_custom_size tests.test_experiment_profiles -q

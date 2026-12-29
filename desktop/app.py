@@ -25,7 +25,7 @@ from desktop.session import (best_checkpoint, population_file, parent_population
                              recent_best_checkpoints)
 from optimization.pngf_dbs_search import (DBS_METHODS, MULTISCALE, RESTART_METHODS,
                                           SYMMETRIES, SYMMETRY_POLICIES, TEMPLATES, automatic_symmetry, releases_symmetry)
-from desktop.session import dbs_start_mask
+from desktop.session import dbs_start_mask, validate_start
 from desktop.worker import InitialResponseWorker, SearchWorker
 from desktop.result_files import results_directory
 from desktop.run_storage import archive_root, resolve_path
@@ -185,6 +185,8 @@ class MainWindow(QMainWindow):
         self.preview_mask = None
         self.preview_response = None
         self.preview_worker = None
+        self._loading_start = True
+        self._carry_best = None
         self._preview_path = None
         self.zoom_views = {}
         self.ghz = self.target.sample_plan(DEFAULT_FREQS)
@@ -445,6 +447,11 @@ class MainWindow(QMainWindow):
         self.counts.setStyleSheet('background: #e7eff8; color: #244660; padding: 5px 9px; border-radius: 4px')
         v.addWidget(self.counts)
         self.learning = None
+        self.constraint_hint = QLabel()
+        self.constraint_hint.setStyleSheet('color:#a04e00; font-weight:600')
+        self.constraint_hint.setWordWrap(True)
+        self.constraint_hint.hide()
+        v.addWidget(self.constraint_hint)
         self.diagnostic = QPushButton()
         self.diagnostic.setStyleSheet('text-align:left; background:#e7f6f2; color:#15564a; padding:5px')
         self.diagnostic.clicked.connect(self._show_learning)
@@ -583,8 +590,13 @@ class MainWindow(QMainWindow):
             self._refresh()
         else:
             self._load_starting_grid(initial_grid, import_target=target is None)
+        self._loading_start = False
         self.path.textChanged.connect(self._path_changed)
+        self.method.currentIndexChanged.connect(self._continue_best)
         self.method.currentIndexChanged.connect(self._clear_computed_response)
+        for signal in (self.allow_islands.toggled, self.forbid_diagonal.toggled,
+                       self.connection.currentIndexChanged, self.path.textChanged):
+            signal.connect(self._check_start_constraints)
         for signal in (self.method.currentIndexChanged, self.start_mode.currentIndexChanged, self.dbs_start.currentIndexChanged):
             signal.connect(self._start_mode_changed)
         self.genetic.toggled.connect(self._clear_computed_response)
@@ -717,7 +729,6 @@ class MainWindow(QMainWindow):
         if local:
             self.genetic.setChecked(False)
             self.restart_enabled.setChecked(False)
-        self.start.setEnabled(free)
         self.tune_lc.setEnabled(free and self._is_lc() and not dbs)
         self.tune_lc.setVisible(self._is_lc() and not dbs)
         self.lc_priority.setEnabled(free and self._is_lc() and self._can_protect and
@@ -781,6 +792,45 @@ class MainWindow(QMainWindow):
         self.resume.setEnabled(self.worker is not None and state in ('pausing', 'paused'))
         self.stop.setEnabled(self.worker is not None and state not in ('stopping', 'finished', 'error'))
         self.discard_stop.setEnabled(self.stop.isEnabled())
+        self._check_start_constraints()
+
+    def _continue_best(self, *_):
+        if self.run_state != 'finished' or self.worker is not None or self._carry_best is None:
+            return
+        best = self._carry_best
+        if not best.is_file():
+            return
+        self._carry_best = None
+        with QSignalBlocker(self.dbs_start), QSignalBlocker(self.start_mode):
+            self.dbs_start.setCurrentIndex(0)
+            self.start_mode.setCurrentIndex(1)
+        self._set_initial_grid(best, import_target=False)
+        if self._preview_path:
+            self.location.setText('已切换至上轮最优版图，保留目标及几何约束')
+
+    def _check_start_constraints(self, *_):
+        free = (self.run_state in ('idle', 'finished', 'error') and self.worker is None
+                and self.preview_worker is None)
+        message = ''
+        if free:
+            try:
+                if self._method_key() == MULTISCALE and self.model is not None:
+                    raise ValueError('自适应多尺度 DBS 仅支持普通平面像素，请切换算法或版图。')
+                mask = None
+                if self._dbs_template():
+                    mask = dbs_start_mask(self.geometry, self.model, self._dbs_template())
+                elif not self._random_start() and self._preview_path == self.path.text().strip():
+                    mask = self.preview_mask if self.preview_mask is not None else (
+                        self.session.best.mask if self.session.best else None)
+                if mask is not None or self._random_start():
+                    cfg = self._control_config(mask)
+                    if mask is not None:
+                        validate_start(self.geometry, self.model, cfg, mask)
+            except (ValueError, TypeError, KeyError, OSError) as exc:
+                message = str(exc)
+        self.constraint_hint.setText(message)
+        self.constraint_hint.setVisible(bool(message))
+        self.start.setEnabled(free and not message)
 
     def _open_result(self):
         if not self.result_button.isEnabled() or self.run_directory is None:
@@ -1108,6 +1158,19 @@ class MainWindow(QMainWindow):
             self._adopt_model(selected_model)
             if import_target or self.structure != previous:
                 self._layout_defaults(previous)
+        # On first load only. Later choices belong to the user, not the source run.
+        if self._loading_start and origin and origin.is_result and not structure.resonators:
+            inherited = False
+            for box, value in ((self.allow_islands, origin.allow_islands),
+                               (self.forbid_diagonal, origin.forbid_diagonal)):
+                if value is not None:
+                    box.setChecked(value)
+                    inherited = True
+            if origin.dc_path_policy is not None:
+                self.connection.setCurrentIndex(self.connection.findData(origin.dc_path_policy))
+                inherited = True
+            if inherited:
+                message += ' · 已沿用来源版图的几何约束'
         previous_policy = self._path_choice()
         self._refresh_choices()
         if self._path_choice() != previous_policy:
@@ -1151,6 +1214,7 @@ class MainWindow(QMainWindow):
         return frequencies
 
     def _path_changed(self):
+        self._carry_best = None
         if self.path.text().strip() != self._preview_path:
             self._preview_path = None
             self.legend.compute_preview.hide()
@@ -1227,6 +1291,8 @@ class MainWindow(QMainWindow):
         if self.automatic:
             lc = self._is_lc()
             return replace(self.settings, enhancement='adaptive', seed=self.seed.value(), **geometry_rules,
+                           dbs_template='', dbs_random_start=False, dbs_symmetry='none',
+                           dbs_symmetry_policy='free', paper_inherit=False, paper_random_start=False,
                            evaluation_budget=self.budget.value(), dc_path_policy=self._path_choice(),
                            scoring_mode='all', bounded_exploration=False, genetic_selection='nsga2',
                            genetic_population=12, regional_groups=True, hybrid_refinement=True,
@@ -1340,6 +1406,7 @@ class MainWindow(QMainWindow):
         directory = resolve_path(directory)
         if self.worker is not None or self.preview_worker is not None:
             raise ValueError('请先结束正在运行的优化')
+        self._carry_best = None
         stored = json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
         if (self.auto_models and not self.custom_table
                 and stored.get('geometry') in active_geometries(load_geometry)
@@ -1371,7 +1438,8 @@ class MainWindow(QMainWindow):
         self._can_protect = True
         self.tune_lc.setChecked(self.settings.tune_lc)
         self.start_mode.setCurrentIndex(2 if self.settings.paper_inherit else 0 if self.settings.paper_random_start else 1)
-        self.method.setCurrentIndex(self.method.findData(self.settings.enhancement))
+        method_index = self.method.findData('adaptive' if self.automatic else self.settings.enhancement)
+        self.method.setCurrentIndex(method_index if method_index >= 0 else self.method.findData('none'))
         self.seed.setValue(self.settings.seed)
         self.dbs_policy.setCurrentIndex(self.dbs_policy.findData(self.settings.dbs_symmetry_policy))
         self.dbs_start.setCurrentIndex(self.dbs_start.findData(self.settings.dbs_template)
@@ -1398,6 +1466,7 @@ class MainWindow(QMainWindow):
         self.run_directory = directory
         best = best_checkpoint(directory)
         self.path.setText(str(best if best.is_file() else manifest.get('initial_grid', '')))
+        self._carry_best = best if best.is_file() else None
         self._preview_path = self.path.text().strip()
         self.selected = None
         self.history.clear()
@@ -1451,18 +1520,12 @@ class MainWindow(QMainWindow):
             mask = None
             if not random_start:
                 mask = load_mask(path, self.shape, self.geometry, supported_model_features=self.model_features)
-                required = connection_requirement(self.target, self._path_choice(), has_bv=self.model is not None)
-                topology = (PixelTopology.from_layout(build_layout(self.geometry), required) if self.model is None
-                            else replace(self.model.topology(self.geometry), require_connected=required))
-                if (self.target.kind == 'bandpass' and self.model is None and self._path_choice() == 'auto'
-                        and topology.inspect(mask).connected):
-                    raise ValueError('无 BV 带通默认禁止直通。请选择不直通起点，或手动改为允许直通。')
-                replace(topology, allow_islands=self.allow_islands.isChecked(),
-                        forbid_diagonal=self.forbid_diagonal.isChecked()).validate(mask)
             frequencies = self._search_frequencies()
             cfg = self._control_config(mask)
-            if cfg.dbs_template and connection_requirement(self.target, self._path_choice(), has_bv=self.model is not None):
-                raise ValueError('空白和极简起点的两端断开，与必须直通冲突。请更换起点或调整直通要求。')
+            if cfg.enhancement in DBS_METHODS and cfg.dbs_template:
+                validate_start(self.geometry, self.model, cfg, dbs_start_mask(self.geometry, self.model, cfg.dbs_template))
+            elif mask is not None:
+                validate_start(self.geometry, self.model, cfg, mask)
             if self.model is not None:
                 self.model.validate_config(cfg)
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -1677,6 +1740,9 @@ class MainWindow(QMainWindow):
             self.final_elapsed = event['elapsed_seconds']
             if event.get('directory'):
                 self.run_directory = Path(event['directory'])
+            self._carry_best = None
+            if self.run_directory and self.session.best and not event.get('discarded'):
+                self._carry_best = best_checkpoint(self.run_directory, summary=event)
             if event.get('discarded'):
                 self.run_directory = None
                 self.location.setText('用户停止：本轮临时结果已删除，未保存；目标参数预设仍保留。')
