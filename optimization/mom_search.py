@@ -86,6 +86,12 @@ class SearchConfig:
     dbs_restart_patience: int = 5
     dbs_restart_candidates: int = 4
     dbs_starts: int = 4
+    dbs_strict_start: bool = True
+    dbs_spatial: bool = True
+    dbs_s22: bool = False
+    dbs_loss_pct: int = 5
+    dbs_active: bool = True
+    dbs_interval: int = 20
     dbs_pairs: int = 2000
     dbs_refine_points: int = 4
     allow_islands: bool = True
@@ -121,7 +127,9 @@ class SearchConfig:
                     raise ValueError('自适应多尺度 DBS 需要综合指标')
                 if self.dbs_symmetry not in ('none', 'ud'):
                     raise ValueError('自适应多尺度 DBS 仅支持上下对称或单像素')
-                for value, lo, hi in ((self.dbs_starts, 1, 32), (self.dbs_pairs, 1, 10000),
+                if any(type(v) is not bool for v in (self.dbs_strict_start, self.dbs_spatial, self.dbs_s22, self.dbs_active)):
+                    raise ValueError('多尺度策略开关必须是布尔值')
+                for value, lo, hi in ((self.dbs_interval, 1, 500), (self.dbs_loss_pct, -1, 100), (self.dbs_starts, 1, 32), (self.dbs_pairs, 1, 10000),
                                       (self.dbs_refine_points, 0, 16)):
                     if type(value) is not int or not lo <= value <= hi:
                         raise ValueError('自适应多尺度 DBS 参数越界')

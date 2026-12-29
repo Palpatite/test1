@@ -131,6 +131,7 @@ def algorithm(config):
     try:
         return algorithm_folder(SimpleNamespace(
             enhancement=config.get('enhancement', 'none'),
+            dbs_active=config.get('dbs_active', False),
             genetic_on_stall=config.get('genetic_on_stall', False),
             genetic_selection=config.get('genetic_selection', 'scalar'),
             scoring_mode=config.get('scoring_mode', 'all'),

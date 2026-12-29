@@ -297,7 +297,7 @@ class MainWindow(QMainWindow):
                            ('paper_ga', '论文式 GA · 自定义')):
             self.method.addItem(label, key)
         self.method.setItemData(self.method.findData(MULTISCALE),
-                                '仅支持普通平面像素和综合指标。多起点筛选后分块粗搜，单、双像素精修，补频并自适应扰动重启。',
+                                '仅支持普通平面像素和综合指标。默认保留指定或模板起点，沿边界分块与生长，精修后补频和重启。',
                                 Qt.ItemDataRole.ToolTipRole)
         self.method.setItemData(self.method.findData('dbs_restart'),
                                 '对称（若兼容）与单像素 DBS 收敛后，从历史最佳版随机扰动 4–40 格跳出单像素死胡同并再次收敛；'
@@ -1359,7 +1359,10 @@ class MainWindow(QMainWindow):
         self.preview_mask = None
         if self.auto_models:
             self._adopt_model(selected_model)
-        self.settings = SearchConfig(**manifest['config'])
+        saved_config = dict(manifest['config'])
+        if saved_config.get('enhancement') == MULTISCALE:
+            saved_config.setdefault('dbs_active', False)
+        self.settings = SearchConfig(**saved_config)
         self.allow_islands.setChecked(self.settings.allow_islands)
         self.forbid_diagonal.setChecked(self.settings.forbid_diagonal)
         self.settings = replace(self.settings, genetic_patience=(
@@ -1646,6 +1649,12 @@ class MainWindow(QMainWindow):
                      and event.get('genetic_selection') == 'nsga2' else PHASES[event['phase']])
             if event['phase'] == 'dbs':
                 phase += ' · ' + (event.get('dbs_stage') or SYMMETRIES[event.get('dbs_active_symmetry', 'none')])
+                if event.get('dbs_active_cycle'):
+                    phase += f" · 分支轮次 {event['dbs_active_cycle']}"
+                ports = event.get('dbs_port_trials', {})
+                if ports:
+                    phase += (f" · 空间 P1/P2/联合 {ports.get('P1', 0)}/{ports.get('P2', 0)}/{ports.get('both', 0)}"
+                              if 'shared' not in ports else f" · 空间试算 {sum(ports.values())}")
                 if event.get('dbs_restarts'):
                     phase += (f" · 重启 {event['dbs_restarts']}"
                               f"（未刷新 {event.get('dbs_stale_restarts', 0)}/{self.settings.dbs_restart_patience}）")
@@ -1687,6 +1696,8 @@ class MainWindow(QMainWindow):
         start = '初始版' if snap.step == 0 else f'接受 {snap.step}'
         if snap.action=='resample_best':
             start += ' · 补频后重新择优'
+        if snap.action == 'active_exploration':
+            start += ' · 主动探索刷新最佳'
         if snap.action == 'screen_start':
             start += ' · 多起点筛选'
         if snap.action in ('resonator', 'lc', 'lc_pixel'):

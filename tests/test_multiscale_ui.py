@@ -49,6 +49,12 @@ class MultiscaleQtTests(unittest.TestCase):
             self.addCleanup(w.close)
             w.scoring.setCurrentIndex(w.scoring.findData('pass_s11'))
             w.method.setCurrentIndex(w.method.findData('dbs_multiscale'))
+            w.dbs_start.setCurrentIndex(2)
+            strict_dialog = TargetEditor(w._control_config(), preset_root=Path(tmp))
+            self.addCleanup(strict_dialog.close)
+            self.assertFalse(strict_dialog.params['dbs_starts'].isEnabled())
+            strict_dialog.multiscale_options['dbs_strict_start'].setChecked(False)
+            self.assertTrue(strict_dialog.params['dbs_starts'].isEnabled())
             w.dbs_start.setCurrentIndex(1)
             self.assertEqual(w.method.currentText(), '自适应多尺度 DBS')
             self.assertFalse(w.scoring.isEnabled())
@@ -58,6 +64,16 @@ class MultiscaleQtTests(unittest.TestCase):
             dialog = TargetEditor(cfg, preset_root=Path(tmp))
             self.addCleanup(dialog.close)
             self.assertFalse(dialog.scoring.isEnabled())
+            self.assertTrue(dialog.multiscale_options['dbs_active'].isChecked())
+            self.assertEqual(dialog.params['dbs_interval'].value(), 20)
+            dialog.params['dbs_interval'].setValue(15)
+            self.assertEqual(dialog.config(cfg).dbs_interval, 15)
+            for key in ('dbs_strict_start', 'dbs_spatial', 'dbs_s22', 'dbs_active'):
+                box = dialog.multiscale_options[key]
+                box.toggle()
+                self.assertEqual(getattr(dialog.config(cfg), key), box.isChecked())
+            dialog.params['dbs_loss_pct'].setValue(8)
+            self.assertEqual(dialog.config(cfg).dbs_loss_pct, 8)
             for key in ('dbs_workers', 'dbs_restart_candidates', 'dbs_restart_patience'):
                 self.assertTrue(dialog.params[key].isEnabled())
             for key, lo, hi, default in (('dbs_starts', 1, 32, 4), ('dbs_pairs', 1, 10000, 2000),

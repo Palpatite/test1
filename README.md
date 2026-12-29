@@ -37,7 +37,7 @@ $py = '.\tools\python313\tools\python.exe'
 
 四种 DBS 共用起点旁的「对称策略」，默认**完全自由**。全随机起点逐格抽样，换种子可生成新起点。要恢复原有行为请选择「自动判断」。另有「先对称后自由」和「强制对称」，详见[策略与兼容条件](docs/algorithms.md#dbs-对称策略)。
 
-**多尺度仅支持普通像素版图和综合评分。** 在「目标与算法参数」调整起点数、双格候选、补频和重启。继承历史版图且不希望换起点时把起点数设为 1。自动多目标、GA、禁忌、退火和 MAP-Elites 等独立入口见[完整算法指南](docs/algorithms.md)。
+**多尺度仅支持普通像素版图和综合评分。** [主动探索](docs/algorithms.md#主动探索)默认开启，可在「目标与算法参数」中关闭以对照上一版。同一窗口可调整起点数、双格候选、补频和重启。「严格使用起点」默认开启，指定版图、空白和极简起点直接搜索。全随机仍按起点数筛选。自动多目标、GA、禁忌、退火和 MAP-Elites 等独立入口见[完整算法指南](docs/algorithms.md)。
 
 ## 当前代码清单
 
@@ -50,7 +50,7 @@ $py = '.\tools\python313\tools\python.exe'
 | 模型识别、后台任务、暂停和停止 | [model_selection.py](desktop/model_selection.py) · [worker.py](desktop/worker.py) · [session.py](desktop/session.py) |
 | 几何、馈点、基线绘图 | [pixel_design.py](geometry/pixel_design.py) · [mom_layout.py](geometry/mom_layout.py) · [plot_actual_copper.py](picture/plot_actual_copper.py) |
 | 频带、评分、连通约束 | [filter_target.py](optimization/filter_target.py) · [objective.py](optimization/objective.py) · [pixel_topology.py](optimization/pixel_topology.py) |
-| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) |
+| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) · [spatial_dbs.py](optimization/spatial_dbs.py) · [active_dbs.py](optimization/active_dbs.py) |
 | 搜索分派与引擎 | [mom_search.py](optimization/mom_search.py) · [pngf_dbs_search.py](optimization/pngf_dbs_search.py) · [paper_ga.py](optimization/paper_ga.py) |
 | 物理表、低秩更新、直接复算 | [mom_global_pngf.py](simulation/mom_global_pngf.py) · [mom_pixel_updates.py](optimization/mom_pixel_updates.py) · [validate_model.py](simulation/validate_model.py) |
 | 固定 BV、双支路、四角 | [positioned_bv_model.py](simulation/positioned_bv_model.py) · [hybrid_search_model.py](simulation/hybrid_search_model.py) · [corner_search_model.py](simulation/corner_search_model.py) |
@@ -61,6 +61,12 @@ $py = '.\tools\python313\tools\python.exe'
 调用顺序为 `MainWindow → SearchWorker → run_task → search_mom / model.search → search → assess`。Qt 交互放在 `desktop/`。计算、评分和优化保持独立于 Qt。改变搜索模式时同时检查配置、界面联动、模型限制、结果命名和回看。
 
 ## 当前状态与限制
+
+**换算法续用版图**　手动优化结束并保存最佳版图后，切换到「仅贪心」等算法会选中上轮最优，保留当前目标与几何约束。若要另选起点，可在切换后重新选图。起点与约束冲突时，页面提示原因并禁用开始按钮。自适应多尺度 DBS 仍限普通平面像素。下一步在实际使用中核对旧归档和特殊结构的兼容性。
+
+**主动探索**　单像素仍有小幅改善时也会定期切换到结构探索。支持分块回升、长路径、绕行重建、分支退让和最多 8 张差异版图。已有运行不自动切换。下一步用相同 51×50 起点、试算上限和采样做多种子对照，比较覆盖、耗时和电气达标率。尚未完成生产规模对比或全波校准。
+
+**自适应多尺度 DBS**　手动窗口「目标与算法参数」新增严格使用起点、空间探索、通带 S22 和重启最大退让。前两项默认开启，S22 默认关闭，重启退让默认 5%。对称、直通、允许孤岛、禁止对角接触仍独立设置。未在生产规模比较达标率和耗时。下一步固定相同首图、种子、频点及试算上限，对比开关空间探索时的覆盖和电气指标。
 
 **四种 DBS 的对称策略已接入手动窗口和归档回看。** 新建任务默认完全自由。尚未比较各策略的达标率与耗时，下一步用相同起点、采样、目标和试算上限做多种子对照。
 
@@ -84,6 +90,12 @@ $py = '.\tools\python313\tools\python.exe'
 - 共边判连通。低通默认必须直通，无 BV 带通默认禁止直通，以当前显式策略和模型约束为准。主窗口「直通约束」旁的「允许孤岛」默认勾选，沿用原评分规则。取消后禁止单格和多格浮置金属，允许两端分别接入的断开结构。固定 BV 按接触区检查接地支路，背面地不算两口间的 M1 通路。
 
 ## 本地 PNGF 实现思路和下一步
+
+切换算法时通过归档的最佳检查点重新预览掩码，清除随机或模板起点选择。自动优化打开历史轮次时按指定版图启动，不沿用原算法的起点模式。从历史结果新开普通像素或 BV 优化窗口时，若有有效目标及配置，读取直通、孤岛、对角接触设置。后续手动换图不重复导入这些开关。界面和后台共用 `desktop.session.validate_start` 校验指定掩码与 DBS 模板，随机起点仍由各自的生成流程检查。PNGF 表和求解方式不变。
+
+主动探索默认在精修累计接受 20 步、累计 40 次精修实算或最近 50 个接受步改善不足 3% 时插入。以历史最佳和多样性档案为候选来源，串行预览各分支相对当前主版的累计差异。临时版图不提交到主网络，仅在分支结束时提交严格刷新最佳的候选。默认 5% 退让可逐轮放宽到 30%。几何约束、显式保护和总预算不变。补频后清空旧网格上的分支档案。
+
+多尺度扫描在原有细网格表上增加移动分块、边界增删、连续路径和双端联合候选。按两端实际试算次数调整顺序，端口已连通时探索共同边界。每个候选先检查几何，再调用原 PNGF 预览。重启可有限退让，历史最佳单独保存。可选 S22 与 S11 共用上限并参与补频。每格试算次数随轮次汇总，不奖励填满空白区域。[算法、约束与归档说明](docs/algorithms.md#空间探索)。
 
 桌面端将对称策略和实际初始翻转方式分别写入运行配置。全随机首图、多起点筛选和分块沿用初始翻转方式。共用扫描器在镜像精修收敛时判断是否解除镜像，强制模式将联合翻转与重启扰动扩展为完整镜像组，跳过受锁定影响的候选。未改变 PNGF 建表或评分模型。
 
@@ -111,12 +123,16 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 验证与维护
 
+[主动探索测试](tests/test_active_dbs.py) 验证持续小幅改善时主动切换、临时退让后刷新最佳、停机隔离、强制镜像、锁定与端口限制。9×9、80 μm 临时模型验证试算、归档及最佳和档案中全部版图的复数 S 复算，绝对误差容限 1e-8。合成评分验证搜索机制，不能据此推断实际滤波性能。
+
+**多尺度空间探索**　算法与运行管理等 91 项、桌面与目标预设等 48 项回归通过。[专项测试](tests/test_spatial_dbs.py) 用种子 42 复现 51×50 的 6 格和 80 格双端起点。相同的 12 次合成评分试算中，触及左侧前 4 列的候选由 1 次增至 7 次。这只验证候选分布。另在 5×5 临时建表并进行 PNGF 试算，检查两端试算、归档覆盖计数、通带 S22 和最佳图复算，复数 S 绝对误差容限 1e-8。独立抽查 84 组几何与约束组合，1,100 个空间候选均通过对应拓扑检查。未启动正式优化或全波仿真。
+
 **对称策略**　DBS、多尺度、界面、运行存储、孤岛与对角接触共 58 项相关测试通过。另在 51×50 禁止直通的普通像素网格上，四种 DBS 各用 10 个种子抽样，每种得到 10 张不同的非对称首图，重复同一种子可复现。仅验证首图生成，未进行该尺寸的正式优化或全波验证。
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'offscreen'
 & $py -B -m unittest tests.test_island_policy tests.test_diagonal_policy -q
-& $py -B -m unittest tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui -q
+& $py -B -m unittest tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
 & $py -B -m unittest tests.test_custom_size tests.test_experiment_profiles -q
 & $py -B -m unittest tests.test_pngf_dbs_search tests.test_library_view tests.test_run_storage -q
 & $py -B -m unittest discover -s tests -q

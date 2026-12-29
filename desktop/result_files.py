@@ -242,6 +242,12 @@ def save_target_description(run, manifest, summary=None):
         'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
         'dbs_symmetry_policy': 'DBS 对称策略',
         'dbs_workers': 'DBS 频点线程数',
+        'dbs_active': '主动探索',
+        'dbs_interval': '主动探索间隔（精修接受步）',
+        'dbs_strict_start': '严格使用指定或模板起点',
+        'dbs_spatial': '多尺度空间探索',
+        'dbs_s22': '通带 S22 与 S11 共用上限',
+        'dbs_loss_pct': '重启最大退让百分比（-1 不限）',
         'dbs_starts': '多尺度起点数（含原始起点）',
         'dbs_pairs': '每轮双像素候选上限',
         'dbs_refine_points': '补频点数上限',
@@ -347,10 +353,25 @@ def save_target_description(run, manifest, summary=None):
                  '- 保存前沿与已接受步骤，不能恢复随机数和求解器状态。', '']
     if multiscale:
         text += ['', '## 自适应多尺度 DBS', '',
-                 '多起点择优后分块粗搜，按所选对称策略精修，再联合翻转两组像素。'
+                 '按起点设置进入分块粗搜，按所选对称策略精修和联合翻转。'
                  '补频后以新频点集合重新排名。连续扰动重启无改善或达到安全上限时停止。',
                  '准静态 PEEC 筛选，未经 ADS 全波校准。']
+        if config.get('dbs_s22'):
+            text.append('- 通带 S22 按 S11 上限参与评分、达标判断与补频。')
         details = summary.get('multiscale')
+        if details and 'active' in details:
+            active = details['active']
+            counts = active['trials']
+            text += [f"- 主动探索 {len(active['cycles'])} 轮，刷新最佳 {sum(c['improved'] for c in active['cycles'])} 轮，"
+                     f"保留 {len(active['archive'])} 个差异版图。",
+                     f"- 调度试算次数：精修 {counts.get('fine', 0)}，分块 {counts.get('blocks', 0)}，"
+                     f"路径 {counts.get('paths', 0)}，重建 {counts.get('rebuild', 0)}，双格 {counts.get('pairs', 0)}。"]
+        if details and 'port_trials' in details:
+            ports = details['port_trials']
+            text.append(f"- 空间候选实算 P1 {ports.get('P1', 0)} 次，P2 {ports.get('P2', 0)} 次，"
+                        f"双端联合 {ports.get('both', 0)} 次，"
+                        f"共用导体 {ports.get('shared', 0)} 次。全部翻转试算覆盖 {details['visited_cells']} 格。"
+                        f"重启退让超限 {details.get('loss_rejections', 0)} 次。")
         if details:
             added = '、'.join(f'{f:g}' for f in details['added_ghz'])
             pair_label = '对称双组' if config.get('dbs_symmetry_policy') == 'force' else '双像素'
@@ -443,6 +464,8 @@ def save_target_description(run, manifest, summary=None):
 
 def algorithm_folder(config):
     name = ALGORITHMS[config.enhancement]
+    if config.enhancement == MULTISCALE and config.dbs_active:
+        name += '_主动探索'
     if config.genetic_on_stall and config.enhancement not in ('genetic', 'nsga2', 'map_elites', 'paper_ga'):
         name += ('_MAPElites接力' if config.genetic_selection == 'map_elites' else
                  '_NSGAII接力' if config.genetic_selection == 'nsga2' else '_遗传接力')

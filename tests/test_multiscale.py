@@ -29,7 +29,7 @@ class MultiscaleTests(unittest.TestCase):
 
     def test_forced_mirror_survives_pairs_and_restarts(self):
         for method in ('dbs', 'dbs_two_stage', 'dbs_restart', 'dbs_multiscale'):
-            cfg = replace(self.cfg, enhancement=method, dbs_symmetry='ud',
+            cfg = replace(self.cfg, enhancement=method, dbs_symmetry='ud', dbs_loss_pct=-1,
                           dbs_symmetry_policy='force', evaluation_budget=500)
             editable = tuple((r, c) for r in (0, 1, 3, 4) for c in range(7))
             result = search(PairTrap(base_mask()), TOPO, FREQS, cfg, editable)
@@ -86,7 +86,9 @@ class MultiscaleTests(unittest.TestCase):
 
         cells = ((1,1),(1,2),(1,3),(1,4))
         events = []
-        cfg = replace(self.cfg, dbs_restart_patience=2, dbs_restart_candidates=1)
+        # Keep this single-basin fixture isolated from the new path removal moves.
+        cfg = replace(self.cfg, dbs_loss_pct=-1, dbs_spatial=False,
+                      dbs_restart_patience=2, dbs_restart_candidates=1)
         result = search(Basin(base_mask()), TOPO, FREQS, cfg, cells, observe=events.append)
         self.assertEqual(result['stop_reason'], 'restart_no_admissible')
         last = [event for event in events if 'mask' in event][-1]
@@ -100,7 +102,7 @@ class MultiscaleTests(unittest.TestCase):
             store = Store(table, g)
             mask = np.zeros((5,5), bool)
             mask[2] = True
-            cfg = replace(self.cfg, dbs_starts=3, dbs_symmetry='ud', evaluation_budget=12)
+            cfg = replace(self.cfg, dbs_strict_start=False, dbs_starts=3, dbs_symmetry='ud', evaluation_budget=12)
             def run(**kw):
                 return search_mom(store, FREQS, mask, cfg, **kw)
             one, two = run(), run()

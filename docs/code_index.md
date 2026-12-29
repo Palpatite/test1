@@ -72,6 +72,7 @@
 
 | 文件 | 作用 |
 |---|---|
+| [`optimization/active_dbs.py`](../optimization/active_dbs.py) | 精修调度、临时分支、局部拆除重建、退让控制与差异档案。 |
 | [`optimization/adaptive.py`](../optimization/adaptive.py) | 带通协同调度、统一约束、分阶段择优、群体及专项版管理、NSGA-II 选择、补频复评和提交。 |
 | [`optimization/bv_disconnected_seeds.py`](../optimization/bv_disconnected_seeds.py) | 沿用已建表的分散BV位置，补充各尺寸不直通随机图；检查真实接触区拓扑、复用缓存并导出完整几何与索引。 |
 | [`optimization/bv_random_seed.py`](../optimization/bv_random_seed.py) | 各尺寸1/2/4个分散BV的随机连通M1起点、间距筛选、精确接触/孔口CSV及总览图；仅生成几何。 |
@@ -99,8 +100,8 @@
 | [`optimization/random_seed.py`](../optimization/random_seed.py) | 生成指定连通、指定不连通或不限直通的全图随机起点，保留浮置金属并导出拓扑摘要。 |
 | [`optimization/regional_moves.py`](../optimization/regional_moves.py) | 构造共享边的成组候选，并在 5×5 区域间轮流选取。 |
 | [`optimization/restart_moves.py`](../optimization/restart_moves.py) | Qt无关的混合翻转、小步翻转、片区平移与局部重生成。 |
-
 | [`optimization/spatial_dbs.py`](../optimization/spatial_dbs.py) | 端口边界、移动分块、连续路径、双端联合候选与试算覆盖统计。 |
+
 ## simulation · 电磁求解与验证
 
 | 文件 | 作用 |
@@ -155,6 +156,7 @@
 | [`tests/benchmark_mom_pngf.py`](../tests/benchmark_mom_pngf.py) | 在实际 50×51 版图上运行多频翻转基准，比对完整求解与低秩试算。 |
 | [`tests/benchmark_paper_processes.py`](../tests/benchmark_paper_processes.py) | 独立测量论文式 GA 的 24 张初始候选，首代繁殖前主动停止，记录多进程吞吐量、内存和数值一致性。 |
 | [`tests/pngf_fixture.py`](../tests/pngf_fixture.py) | 供通用 PNGF/DBS 单元测试使用的独立标量算例。 |
+| [`tests/test_active_dbs.py`](../tests/test_active_dbs.py) | 主动切换、分支隔离、形状生成、预算、停止和档案复算。 |
 | [`tests/test_adaptive_library.py`](../tests/test_adaptive_library.py) | 保护优先级、谐振器合法取值、真实小型试算、归档回溯、自动入口检查。 |
 | [`tests/test_ads_runtime_client.py`](../tests/test_ads_runtime_client.py) | 验证ADS原生任务失败及pending不能被外层成功响应误报为完成。 |
 | [`tests/test_basics.py`](../tests/test_basics.py) | 验证像素操作和滤波指标评分。 |
@@ -211,5 +213,6 @@
 | [`tests/test_separate_stopbands.py`](../tests/test_separate_stopbands.py) | 各段阻带等权、最差值及频率、NSGA-II分轴、过渡带排除与单阻带兼容测试。 |
 | [`tests/test_single_metric_guards.py`](../tests/test_single_metric_guards.py) | 验证单项保护开关、其他指标底线、全部搜索策略共用保护、未达标起点及说明保存。 |
 | [`tests/test_sparameter_report.py`](../tests/test_sparameter_report.py) | 验证S矩阵方向、实际极值频率、三类目标/缺失频带、完整复数CSV及报告一致性。 |
+| [`tests/test_spatial_dbs.py`](../tests/test_spatial_dbs.py) | 分离和共用端口、锁定镜像、局部降级、热度、退让限制、S22 与隔离 PNGF 回读。 |
 | [`tests/test_stopband_modes.py`](../tests/test_stopband_modes.py) | 阻带S21/S11方向、全阻带与过渡带排除、停滞、七类算法保护开关、反射底线及目录/说明保存。 |
 | [`tests/test_tunable_lc.py`](../tests/test_tunable_lc.py) | 检查消元方向、联合搜索次序、实际模型的提案、提交、反向恢复和检查点。 |

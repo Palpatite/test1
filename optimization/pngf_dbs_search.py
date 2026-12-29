@@ -113,12 +113,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     rng = np.random.default_rng(config.seed)
     policy = None
     if config.enhancement == MULTISCALE:
-        from optimization.multiscale import Multiscale, blended_score
+        from optimization.multiscale import Multiscale, blended_score, restart_allowed
         policy = Multiscale(topology.shape, cells, config, rng)
+        if config.dbs_spatial:
+            from optimization.spatial_dbs import SpatialExplorer
+            policy.spatial = SpatialExplorer(topology, cells, rng)
     store = getattr(oracle, 'store', None)
     geometry = getattr(store, 'checkpoint_geometry', getattr(store, 'geometry', None))
     focus = getattr(oracle, 'focus', None) if config.lc_pass_priority else None
     history = []
+    order = groups
     sweep = scanned = moves = rejected = guarded = 0
     restarts = stale_restarts = restart_evals = 0
     restart_events = []
@@ -145,7 +149,10 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         metrics = assess(ghz, s, topo, config.island_weight, config.matching_focus, False,
                          config.target, config.scoring_mode, config.lc_pass_priority)
         if policy:
-            blended_score(metrics, config.target)
+            s22 = None
+            if config.dbs_s22:
+                s22 = s[[config.target.is_passband(f) for f in ghz], 1, 1]
+            blended_score(metrics, config.target, s22)
             metrics['sample_ghz'] = ghz
         if focus is not None:
             focus(metrics, ghz, s, reference)
@@ -155,10 +162,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         if observe is not None:
             if policy:
                 extra['dbs_stage'] = policy.stage
+                if policy.active and policy.stage == '主动探索':
+                    extra['dbs_active_cycle'] = len(policy.active.cycles) + int(extra.get('dbs_stage_changed', False))
+                if policy.spatial:
+                    extra['dbs_port_trials'] = dict(policy.spatial.counts)
             observe(dict(kind=kind, phase='dbs', evaluations=len(history), accepted_moves=moves,
-                         topology_rejections=rejected, restart_count=restarts, archive_count=0, archive_capacity=0,
+                         topology_rejections=rejected, restart_count=restarts,
+                         archive_count=len(policy.active.archive) if policy and policy.active else 0,
+                         archive_capacity=8 if policy and policy.active else 0,
                          genetic_selection=None, dbs_sweep=sweep, dbs_scanned=scanned,
-                         dbs_groups=len(groups), dbs_active_symmetry=mode,
+                         dbs_groups=len(order) if scanned else len(groups), dbs_active_symmetry=mode,
                          dbs_restarts=restarts, dbs_stale_restarts=stale_restarts, **extra))
 
     def publish(kind, *, best_update=None, action='search'):
@@ -186,7 +199,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         from optimization.multiscale import start_masks
         from optimization.pixel_topology import clean_generated
         nonlocal reason, current, best, best_mask, scattering, best_scattering, moves, rejected
-        if config.dbs_starts == 1:
+        if config.dbs_starts == 1 or (config.dbs_strict_start and not config.dbs_random_start):
             return
         editable = {p for group in groups for p in group}
         screened = {np.packbits(best_mask).tobytes()}
@@ -238,7 +251,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             if can_continue and not can_continue():
                 reason = 'user_stop'
                 return
-            margin = probe_margin(oracle, f, config.target)
+            margin = probe_margin(oracle, f, config.target, config.dbs_s22)
             probes.append((margin, f))
             row = dict(evaluation=len(history)+1, move=moves, phase='dbs', operator='frequency_probe',
                        frequency_ghz=f, margin_db=margin, accepted=False, new_best=False)
@@ -262,6 +275,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         scattering = best_scattering = oracle.current_result()
         current = best = score(scattering, topology.validate(oracle.mask))
         policy.heat.fill(0.)
+        if policy.active:
+            policy.active.rebase(best['total'])
         publish('recheck')
 
     def try_restart_perturbation():
@@ -273,6 +288,11 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         ordered_styles = tuple(styles[(restarts + i) % len(styles)] for i in range(len(styles)))
         selected = None
         trials = []
+        guided = []
+        if policy and policy.spatial:
+            batch = policy.spatial.proposals(best_mask, mode, 4)
+            batch = [item for item in batch if len(item[0]) > 1]
+            guided = list(reversed(batch[:(config.dbs_restart_candidates+1)//2]))
         for batch_index, style in enumerate(ordered_styles):
             batch_level = max(0, level - (1 if batch_index == len(ordered_styles) - 1 else 0))
             attempts = 0
@@ -284,9 +304,14 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 attempts += 1
                 if attempts > max_attempts:
                     break
+                side = None
                 if policy:
                     batch_level = level
-                    move = policy.perturb(best_mask, level)
+                    if guided:
+                        move, side, style = guided.pop()
+                    else:
+                        style = 'adaptive'
+                        move = policy.perturb(best_mask, level)
                 else:
                     cand_mask, move = perturb(best_mask, cells, rng, batch_level, style)
                 if forced and move:
@@ -309,11 +334,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 trial = oracle.result(proposal)
                 candidate = score(trial, topo, initial)
                 blocked = violates_protection(candidate, config, limits) or bool(candidate.get('corner_guard'))
+                if policy and not restart_allowed(best, candidate, config.dbs_loss_pct):
+                    blocked = True
+                    policy.summary['loss_rejections'] = policy.summary.get('loss_rejections', 0) + 1
                 guarded += int(blocked)
                 row = dict(evaluation=len(history)+1, move=moves, phase='dbs', operator=style,
                            restart=restarts+1, sweep=sweep, scanned=scanned,
                            dbs_active_symmetry=mode, cells=move, candidate=candidate,
                            guard_rejection=blocked, accepted=False, new_best=False)
+                if side:
+                    row['side'] = side
                 if policy:
                     policy.record(row)
                 history.append(row)
@@ -353,9 +383,80 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             return False
         return True
 
+    def active_step(accepted):
+        nonlocal reason, current, scattering, best, best_mask, best_scattering
+        nonlocal moves, stale_restarts, basin_improved_best
+        if not policy or not policy.active or policy.scale != 1:
+            return False
+        cause = policy.active.tick(accepted, best['total'])
+        if not cause or budget_exhausted():
+            return False
+        from optimization.active_dbs import explore
+
+        def stopped():
+            nonlocal reason
+            if can_continue and not can_continue():
+                reason = 'user_stop'
+            return reason is not None or budget_exhausted()
+
+        winner = None
+
+        def evaluate(mask, kind, side, operator, limit, depth, change):
+            nonlocal winner, rejected, guarded
+            if np.array_equal(mask, oracle.mask):
+                return None
+            topo = topology.inspect(mask)
+            if not topo.valid:
+                rejected += 1
+                return None
+            # Proposals use the same committed network version until the cycle ends.
+            delta = tuple(map(tuple, np.argwhere(mask != oracle.mask).tolist()))
+            proposal = oracle.propose_group(delta)
+            trial = oracle.result(proposal)
+            metrics = score(trial, topo, initial)
+            blocked = (violates_protection(metrics, config, limits) or bool(metrics.get('corner_guard'))
+                       or not restart_allowed(best, metrics, limit))
+            guarded += int(blocked)
+            row = dict(evaluation=len(history)+1, move=moves, phase='dbs', sweep=sweep, scanned=scanned,
+                       branch=kind, operator=operator, branch_depth=depth, branch_change=change,
+                       dbs_active_symmetry=mode, cells=delta, candidate=metrics, guard_rejection=blocked,
+                       accepted=False, new_best=False)
+            if side:
+                row['side'] = side
+            history.append(row)
+            policy.record(row)
+            if not blocked and metrics['rank'] < (winner[2] if winner else best)['rank']:
+                winner = proposal, trial, metrics, row
+            notify('progress')
+            return metrics, blocked, trial
+
+        previous_stage = policy.stage
+        policy.stage = '主动探索'
+        notify('progress', dbs_stage_changed=True)
+        explore(policy.active, policy, mode, best_mask, best, cause, len(history), evaluate, stopped)
+        policy.stage = previous_stage
+        notify('progress', dbs_stage_changed=True)
+        if budget_exhausted() and reason is None:
+            reason = 'evaluation_budget'
+        if winner is None or reason == 'user_stop':
+            return False
+        proposal, trial, metrics, row = winner
+        oracle.accept(proposal)
+        current = best = metrics
+        best_mask = oracle.mask.copy()
+        scattering = best_scattering = trial.copy()
+        moves += 1
+        stale_restarts = 0
+        basin_improved_best = True
+        row.update(accepted=True, new_best=True)
+        publish('accepted', best_update=True, action='active_exploration')
+        return True
+
     def next_scale():
         nonlocal groups, scanned
         groups = policy.next_scale(mode, fine_groups)
+        if policy.active and policy.scale == 1 and not policy.active.recent:
+            policy.active.rebase(best['total'])
         scanned = 0
         notify('progress', dbs_stage_changed=True)
 
@@ -369,11 +470,20 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         scanned = 0
         if release and sweep == release['sweep'] + 1:
             notify('progress', dbs_stage_changed=True)
-        for index in rng.permutation(len(groups)):
+        spatial = {}
+        # Keep the original exhaustive sweep. Refresh fronts after every accepted move.
+        if policy and policy.spatial and policy.scale in (4, 2, None):
+            for group, side, kind in policy.spatial.proposals(oracle.mask, mode, policy.scale or 4):
+                # A full fine sweep just rejected single-orbit moves before pairing.
+                if policy.scale is None and (len(group) == 1 or (forced and group == orbits[group[0]])):
+                    continue
+                spatial[group] = (side, kind)
+        order = list(spatial)
+        order.extend(groups[i] for i in rng.permutation(len(groups)) if groups[i] not in spatial)
+        for group in order:
             if can_continue is not None and not can_continue():
                 reason = 'user_stop'
                 break
-            group = groups[index]
             mask = oracle.mask.copy()
             for cell in group:
                 mask[cell] = not mask[cell]
@@ -390,6 +500,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             guarded += int(blocked)
             row = dict(evaluation=len(history)+1, move=moves, phase='dbs', sweep=sweep, scanned=scanned,
                        dbs_active_symmetry=mode, cells=group, candidate=candidate, guard_rejection=blocked, accepted=False, new_best=False)
+            if group in spatial:
+                row['side'], row['operator'] = spatial[group]
             if restarts:
                 row['restart'] = restarts
             if policy:
@@ -415,11 +527,15 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 publish('accepted', best_update=is_new_best)
                 if policy and policy.scale is None:
                     next_scale()
+                else:
+                    active_step(True)
                 # Every previous rejection referred to a different mask.
                 if budget_exhausted():
                     reason = 'evaluation_budget'
                 break
-            if budget_exhausted() and scanned < len(groups):
+            if active_step(False) or reason is not None:
+                break
+            if budget_exhausted() and scanned < len(order):
                 reason = 'evaluation_budget'
                 break
         else:
@@ -475,16 +591,18 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                         # A failed jump must leave the last published state intact.
                         restore_oracle(before_restart)
 
+    active = policy.active if policy else None
+    archive = active.export(cells, rng) if active else []
     extra = dict(multiscale=policy.report(), frequencies_ghz=ghz) if policy else {}
     return dict(**extra, best_mask=best_mask.copy(), best_scattering=best_scattering.copy(), best=best,
                 final_mask=oracle.mask.copy(), final=current, history=history, evaluations=len(history),
                 accepted_moves=moves, topology_rejections=rejected, stop_reason=reason, seed=config.seed,
                 checkpoint_path=saved, guard_limits=limits, dbs_sweep=sweep, dbs_scanned=scanned,
                 dbs_active_symmetry=mode, dbs_release=release,
-                dbs_groups=len(groups), dbs_guard_rejections=guarded, dbs_converged=reason == 'converged',
+                dbs_groups=len(order), dbs_guard_rejections=guarded, dbs_converged=reason == 'converged',
                 dbs_restarts=restarts, dbs_stale_restarts=stale_restarts,
                 escape_moves=0, restart_events=restart_events, restart_count=restarts, restart_evaluations=restart_evals,
                 genetic_evaluations=0, genetic_trigger=None, genetic_probes_ghz=None, genetic_rounds=0,
                 genetic_selection=None, genetic_patience_changes=[], effective_genetic_patience=None,
-                refinement_evaluations=0, duplicate_proposals=0, pareto_front=[], diversity_archive=[],
-                archive_capacity=0, population_min_pixel_distance=None)
+                refinement_evaluations=0, duplicate_proposals=0, pareto_front=[], diversity_archive=archive,
+                archive_capacity=8 if active else 0, population_min_pixel_distance=None)

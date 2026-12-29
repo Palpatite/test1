@@ -5,12 +5,28 @@ from scipy.linalg import solve
 from optimization.multiscale_moves import adaptive_move, block_groups, pair_groups, update_heat
 
 
-def blended_score(metrics, target):
+def restart_allowed(best, candidate, percent):
+    if percent < 0:
+        return True
+    if best['feasible'] != candidate['feasible']:
+        return candidate['feasible']
+    return candidate['total'] <= best['total'] + max(abs(best['total']), 1.) * percent / 100
+
+
+def blended_score(metrics, target, s22=None):
     """Keep feasibility first and retain the original post-feasibility objective."""
+    if s22 is not None:
+        db = 20*np.log10(np.maximum(np.abs(s22), 1e-15))
+        metrics['worst_s22_db'] = float(db.max())
+        metrics['violation_cost'] += float(np.mean(np.maximum(0., db-target.pass_s11_max_db)**2))
+        if metrics['worst_s22_db'] > target.pass_s11_max_db:
+            metrics['feasible'] = False
     worst = (max(0., metrics['worst_s11_db'] - target.pass_s11_max_db)**2
              + max(0., target.pass_s21_min_db - metrics['worst_pass_s21_db'])**2
              + sum(max(0., band['worst_s21_db'] - target.stop_s21_max_db)**2
                    for band in metrics['stopband_metrics']) / len(target.stopbands))
+    if s22 is not None:
+        worst += max(0., metrics['worst_s22_db'] - target.pass_s11_max_db)**2
     metrics['worst_violation_cost'] = worst
     if not metrics['feasible']:
         score = .6 * metrics['violation_cost'] + .4 * worst
@@ -49,7 +65,7 @@ def midpoints(ghz, target):
             yield mid
 
 
-def probe_margin(oracle, frequency, target):
+def probe_margin(oracle, frequency, target, include_s22=False):
     """Solve only the two RHS for screening. Higher means closer to or over a limit."""
     table = oracle.store.port_table(frequency*1e9)
     ids = oracle.store.ids(oracle.mask)
@@ -60,6 +76,8 @@ def probe_margin(oracle, frequency, target):
         raise ValueError('补频响应存在非有限值')
     s11, s21 = 20*np.log10(np.maximum(np.abs(response[:, 0]), 1e-15))
     if target.is_passband(frequency):
+        if include_s22:
+            s11 = max(s11, 20*np.log10(max(abs(response[1, 1]), 1e-15)))
         return float(max(s11-target.pass_s11_max_db, target.pass_s21_min_db-s21))
     return float(s21-target.stop_s21_max_db)
 
@@ -79,6 +97,11 @@ def expand_grid(oracle, ghz, added, can_continue):
 
 class Multiscale:
     def __init__(self, shape, cells, config, rng):
+        self.active = None
+        if config.dbs_active:
+            from optimization.active_dbs import Schedule
+            self.active = Schedule(config)
+        self.spatial = None
         self.heat = np.zeros(shape)
         self.cells, self.config, self.rng = cells, config, rng
         self.blocks = []
@@ -108,11 +131,22 @@ class Multiscale:
         return pair_groups(mask, self.cells, self.heat, self.config.dbs_pairs, self.rng)
 
     def record(self, row):
-        row['stage'] = self.stage
+        if self.spatial:
+            self.spatial.record(row)
+        stage = self.stage
+        if 'branch' not in row and 'side' in row and self.stage != '自适应扰动':
+            stage = '空间探索'
+        row['stage'] = stage
         counts = self.summary['stages']
-        counts[self.stage] = counts.get(self.stage, 0) + 1
+        counts[stage] = counts.get(stage, 0) + 1
 
     def report(self):
+        if self.active:
+            self.summary['active'] = self.active.report()
+        if self.spatial:
+            self.summary.update(visits=self.spatial.visits.tolist(),
+                                port_trials=dict(self.spatial.counts),
+                                visited_cells=int(np.count_nonzero(self.spatial.visits)))
         return dict(self.summary, pair_trials=sum(self.summary['stages'].get(name, 0)
                                                    for name in ('双像素', '对称双组')))
 

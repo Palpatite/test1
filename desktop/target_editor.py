@@ -35,6 +35,12 @@ def set_path_choices(combo, kind, connected, structure):
 
 
 PARAMETER_HELP = {
+    'dbs_active': ('主动探索', '精修时定期从最佳版图开辟独立分支，允许暂时退让。', '关闭可复现原多尺度调度。开启时按初始退让设置逐级放宽到 30%，0 保持严格，-1 不限。'),
+    'dbs_interval': ('主动探索间隔 / 接受步', '精修累计接受指定步数后探索。连续 40 次精修试算或 50 步改善不足 3% 也会触发。', '调小可更频繁地切换到分块、路径、重建和联合翻转。'),
+    'dbs_strict_start': ('严格使用起点', '指定版图、空白和极简起点直接进入搜索。', '关闭后按起点数筛选。全随机始终允许筛选。'),
+    'dbs_spatial': ('空间探索', '从两端金属边界生成滑动区块、连续路径和联合候选。', '优先试算较少访问的区域，不改变评分或放宽拓扑限制。'),
+    'dbs_s22': ('通带 S22', '输出端反射使用与 S11 相同的通带上限。', '同时加入超标评分、达标判断和补频筛选。'),
+    'dbs_loss_pct': ('重启最大退让 / %', '按历史最佳总分绝对值计算，基数最小为 1。', '0 不接受更差的重启，-1 恢复原有不限退让。开启限制时达标后不得退回未达标。'),
     'dbs_starts': ('多尺度起点数', '含原始起点，逐一比较合法候选，择优进入粗搜。',
                    '设为 1 只用原始起点。额外候选占用总试算预算。'),
     'dbs_pairs': ('双像素候选上限', '限制每轮双像素扫描的候选组数。',
@@ -255,20 +261,37 @@ class TargetEditor(QDialog):
         self.selection.setCurrentIndex(self.selection.findData(config.genetic_selection))
         fields.addRow('接力遗传选择', self.selection)
         self.params = {}
+        self.multiscale_options = {}
         self.dbs = config.enhancement in DBS_METHODS
         if self.dbs:
             limits = [('dbs_workers', 1, 64), ('dbs_restart_patience', 1, 100),
                       ('dbs_restart_candidates', 1, 32)]
             if config.enhancement == MULTISCALE:
                 self.scoring.setEnabled(False)
-                limits.extend([('dbs_starts', 1, 32), ('dbs_pairs', 1, 10000), ('dbs_refine_points', 0, 16)])
+                for key in ('dbs_strict_start', 'dbs_spatial', 'dbs_s22', 'dbs_active'):
+                    option = QCheckBox(PARAMETER_HELP[key][0])
+                    option.setChecked(getattr(config, key))
+                    self.multiscale_options[key] = option
+                    fields.addRow(option)
+                limits.extend([('dbs_interval', 1, 500), ('dbs_loss_pct', -1, 100), ('dbs_starts', 1, 32), ('dbs_pairs', 1, 10000), ('dbs_refine_points', 0, 16)])
             for key, lo, hi in limits:
                 box = QSpinBox()
                 box.setRange(lo, hi)
                 box.setValue(getattr(config, key))
+                if key == 'dbs_loss_pct':
+                    box.setSpecialValueText('不限制')
                 box.setEnabled(key == 'dbs_workers' or config.enhancement in RESTART_METHODS)
                 self.params[key] = box
                 fields.addRow(PARAMETER_HELP[key][0], box)
+            if config.enhancement == MULTISCALE:
+                active = self.multiscale_options['dbs_active']
+                active.toggled.connect(self.params['dbs_interval'].setEnabled)
+                self.params['dbs_interval'].setEnabled(active.isChecked())
+                strict = self.multiscale_options['dbs_strict_start']
+                strict.setEnabled(not config.dbs_random_start)
+                if not config.dbs_random_start:
+                    strict.toggled.connect(self.params['dbs_starts'].setDisabled)
+                    self.params['dbs_starts'].setDisabled(strict.isChecked())
         for key, name in (('explore_pass_s21_db', '通带S21最多下降 / dB'),
                           ('explore_pass_s11_db', '通带S11最多升高 / dB'),
                           ('explore_upper_stop_db', '高侧S21最多升高 / dB')):
@@ -373,7 +396,7 @@ class TargetEditor(QDialog):
             note.setText('单像素 DBS 收敛后不立即停止：从历史最佳版做多像素成块/平移扰动跳出死胡同并再次运行单像素 DBS，连续指定轮数未刷新最佳或达到安全上限才停止。')
         if method == MULTISCALE:
             note.setText('仅用综合指标，未达标时按均方超标 60% 和最差点超标平方 40% 评分。'
-                         '多起点筛选、分块粗搜、单像素与双像素精修、补频和扰动重启共用安全上限。')
+                         '空间探索、粗搜、精修、补频和重启共用安全上限。通带 S22 可选，使用 S11 上限。')
         if self.dbs:
             if config.dbs_symmetry_policy == 'force':
                 note.setText('全程上下对称。镜像组触及锁定区时整组跳过，联合搜索和重启也保持对称。')
@@ -408,7 +431,7 @@ class TargetEditor(QDialog):
                                 dc_path_policy=self.connection,
                                 genetic_selection=self.selection,
                                 restart_enabled=self.restarts,
-                                **self.boxes, **self.params).items():
+                                **self.boxes, **self.params, **self.multiscale_options).items():
             self.help_keys[widget] = key
             title, meaning, effect = PARAMETER_HELP[key]
             widget.setToolTip(f'{title}\n{meaning}\n\n{effect}')
@@ -536,6 +559,7 @@ class TargetEditor(QDialog):
     def config(self, original):
         base = original
         params = {key: box.value() for key, box in self.params.items()}
+        params.update({key: box.isChecked() for key, box in self.multiscale_options.items()})
         if original.paper_density_max is None and params['paper_density_max'] == params['paper_initial_density']:
             params['paper_density_max'] = None
         keep_special = self.target() == FilterTarget()
