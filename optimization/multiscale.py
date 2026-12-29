@@ -104,17 +104,22 @@ class Multiscale:
         self.spatial = None
         self.heat = np.zeros(shape)
         self.cells, self.config, self.rng = cells, config, rng
+        self.shape = shape
+        self.reopen(config.dbs_symmetry)
+        self.stage = '起点筛选'
+        self.refined = not config.dbs_refine_points
+        self.summary = dict(starts=1, added_ghz=[], stages={}, probes=0)
+
+    def reopen(self, mode):
+        """Build a fresh coarse pass with the currently effective orbits."""
         self.blocks = []
         self.scale = None
         for size in (4, 2):
-            groups = block_groups(shape, cells, size, config.dbs_symmetry)
+            groups = block_groups(self.shape, self.cells, size, mode)
             # Reserve one- and two-cell fragments for the fine stages.
             groups = [group for group in groups if len(group) > 2]
             if groups:
                 self.blocks.append((size, groups))
-        self.stage = '起点筛选'
-        self.refined = not config.dbs_refine_points
-        self.summary = dict(starts=1, added_ghz=[], stages={}, probes=0)
 
     def next_scale(self, mode, fine_groups):
         if self.blocks:

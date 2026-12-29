@@ -386,10 +386,13 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     def active_step(accepted):
         nonlocal reason, current, scattering, best, best_mask, best_scattering
         nonlocal moves, stale_restarts, basin_improved_best
-        if not policy or not policy.active or policy.scale != 1:
+        if not policy or not policy.active or policy.scale not in (1, None):
             return False
-        cause = policy.active.tick(accepted, best['total'])
-        if not cause or budget_exhausted():
+        schedule = policy.active
+        trigger = schedule.platform(best['total'])
+        cause = schedule.tick(accepted, best['total']) if policy.scale == 1 else None
+        macro = bool(trigger and policy.spatial)
+        if not (cause or macro) or budget_exhausted():
             return False
         from optimization.active_dbs import explore
 
@@ -415,7 +418,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             trial = oracle.result(proposal)
             metrics = score(trial, topo, initial)
             blocked = (violates_protection(metrics, config, limits) or bool(metrics.get('corner_guard'))
-                       or not restart_allowed(best, metrics, limit))
+                       or not restart_allowed(best, metrics, limit)
+                       or (kind == 'macro' and best['feasible'] and not metrics['feasible']))
             guarded += int(blocked)
             row = dict(evaluation=len(history)+1, move=moves, phase='dbs', sweep=sweep, scanned=scanned,
                        branch=kind, operator=operator, branch_depth=depth, branch_change=change,
@@ -431,14 +435,26 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             return metrics, blocked, trial
 
         previous_stage = policy.stage
-        policy.stage = '主动探索'
+        policy.stage = '宏观调谐' if macro else '主动探索'
         notify('progress', dbs_stage_changed=True)
-        explore(policy.active, policy, mode, best_mask, best, cause, len(history), evaluate, stopped)
+        if macro:
+            from optimization.macro_dbs import tune
+            tune(policy, mode, best_mask, best, trigger, len(history), evaluate, stopped)
+        else:
+            explore(schedule, policy, mode, best_mask, best, cause, len(history), evaluate, stopped)
         policy.stage = previous_stage
         notify('progress', dbs_stage_changed=True)
         if budget_exhausted() and reason is None:
             reason = 'evaluation_budget'
-        if winner is None or reason == 'user_stop':
+        if reason == 'user_stop':
+            return False
+        if winner is None:
+            # Never keep rewinding a complete sweep of the same incumbent.
+            if (macro and trigger != 'probe' and reason is None
+                    and schedule.last_reopen != moves):
+                schedule.last_reopen = moves
+                next_scale(reopen=True)
+                return True
             return False
         proposal, trial, metrics, row = winner
         oracle.accept(proposal)
@@ -450,10 +466,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         basin_improved_best = True
         row.update(accepted=True, new_best=True)
         publish('accepted', best_update=True, action='active_exploration')
+        if macro and reason is None:
+            schedule.last_reopen = moves
+            next_scale(reopen=True)
         return True
 
-    def next_scale():
+    def next_scale(reopen=False):
         nonlocal groups, scanned
+        if reopen:
+            policy.reopen(mode)
+            policy.summary.setdefault('coarse_reentries', []).append(len(history))
         groups = policy.next_scale(mode, fine_groups)
         if policy.active and policy.scale == 1 and not policy.active.recent:
             policy.active.rebase(best['total'])
@@ -525,10 +547,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                     stale_restarts = 0
                     basin_improved_best = True
                 publish('accepted', best_update=is_new_best)
-                if policy and policy.scale is None:
+                if not active_step(True) and policy and policy.scale is None and reason is None:
                     next_scale()
-                else:
-                    active_step(True)
                 # Every previous rejection referred to a different mask.
                 if budget_exhausted():
                     reason = 'evaluation_budget'
@@ -567,7 +587,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             elif policy and not policy.refined:
                 refine_grid()
                 if reason is None:
-                    next_scale()
+                    next_scale(reopen=bool(policy.summary['added_ghz']))
             elif config.enhancement not in RESTART_METHODS:
                 reason = 'converged'
             else:
@@ -586,7 +606,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                     before_restart, prior_moves = oracle.mask.copy(), moves
                     if try_restart_perturbation():
                         if policy:
-                            next_scale()
+                            next_scale(reopen=True)
                     elif moves == prior_moves:
                         # A failed jump must leave the last published state intact.
                         restore_oracle(before_restart)

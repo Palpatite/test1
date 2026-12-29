@@ -18,7 +18,9 @@ class MultiscaleReportTests(unittest.TestCase):
     def test_archive(self):
         config = asdict(SearchConfig(enhancement='dbs_multiscale'))
         self.assertIn('自适应多尺度', algorithm(config))
-        details = dict(starts=3, pair_trials=11, added_ghz=[7.25], stages={'双像素': 11})
+        details = dict(starts=3, pair_trials=11, added_ghz=[7.25], stages={'双像素': 11},
+                       coarse_reentries=[20,40],
+                       macro_cycles=[dict(branches=[dict(removed=3, trials=50)])])
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             save_target_description(root, dict(config=config, frequencies_ghz=[7, 7.25, 8]),
@@ -26,7 +28,8 @@ class MultiscaleReportTests(unittest.TestCase):
             data = json.loads((root/'optimization_target.json').read_text(encoding='utf-8'))
             self.assertEqual(data['multiscale'], details)
             report = (root/'优化目标.md').read_text(encoding='utf-8')
-            for term in ('40%', '60%', '起点 3', '双像素 11', '补频 7.25'):
+            for term in ('40%', '60%', '起点 3', '双像素 11', '补频 7.25',
+                         '宏观调谐 1 轮', '拆旧建新 1 条', '恢复分块粗搜 2 次'):
                 self.assertIn(term, report)
 
 

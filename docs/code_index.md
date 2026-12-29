@@ -72,7 +72,8 @@
 
 | 文件 | 作用 |
 |---|---|
-| [`optimization/active_dbs.py`](../optimization/active_dbs.py) | 精修调度、临时分支、局部拆除重建、退让控制与差异档案。 |
+| [`optimization/macro_dbs.py`](../optimization/macro_dbs.py) | 全图空白区定位、端口支节生长、拆旧建新与独立局部 DBS 调谐。 |
+| [`optimization/active_dbs.py`](../optimization/active_dbs.py) | 精修平台判断、短分支调度、局部拆除重建、退让控制与差异档案。 |
 | [`optimization/adaptive.py`](../optimization/adaptive.py) | 带通协同调度、统一约束、分阶段择优、群体及专项版管理、NSGA-II 选择、补频复评和提交。 |
 | [`optimization/bv_disconnected_seeds.py`](../optimization/bv_disconnected_seeds.py) | 沿用已建表的分散BV位置，补充各尺寸不直通随机图；检查真实接触区拓扑、复用缓存并导出完整几何与索引。 |
 | [`optimization/bv_random_seed.py`](../optimization/bv_random_seed.py) | 各尺寸1/2/4个分散BV的随机连通M1起点、间距筛选、精确接触/孔口CSV及总览图；仅生成几何。 |
@@ -156,6 +157,7 @@
 | [`tests/benchmark_mom_pngf.py`](../tests/benchmark_mom_pngf.py) | 在实际 50×51 版图上运行多频翻转基准，比对完整求解与低秩试算。 |
 | [`tests/benchmark_paper_processes.py`](../tests/benchmark_paper_processes.py) | 独立测量论文式 GA 的 24 张初始候选，首代繁殖前主动停止，记录多进程吞吐量、内存和数值一致性。 |
 | [`tests/pngf_fixture.py`](../tests/pngf_fixture.py) | 供通用 PNGF/DBS 单元测试使用的独立标量算例。 |
+| [`tests/test_macro_dbs.py`](../tests/test_macro_dbs.py) | 粗搜恢复、平台触发、宏观生长和局部调谐、预算停止与 PNGF 复算。 |
 | [`tests/test_active_dbs.py`](../tests/test_active_dbs.py) | 主动切换、分支隔离、形状生成、预算、停止和档案复算。 |
 | [`tests/test_adaptive_library.py`](../tests/test_adaptive_library.py) | 保护优先级、谐振器合法取值、真实小型试算、归档回溯、自动入口检查。 |
 | [`tests/test_ads_runtime_client.py`](../tests/test_ads_runtime_client.py) | 验证ADS原生任务失败及pending不能被外层成功响应误报为完成。 |

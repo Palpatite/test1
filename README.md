@@ -37,7 +37,7 @@ $py = '.\tools\python313\tools\python.exe'
 
 四种 DBS 共用起点旁的「对称策略」，默认**完全自由**。全随机起点逐格抽样，换种子可生成新起点。要恢复原有行为请选择「自动判断」。另有「先对称后自由」和「强制对称」，详见[策略与兼容条件](docs/algorithms.md#dbs-对称策略)。
 
-**多尺度仅支持普通像素版图和综合评分。** [主动探索](docs/algorithms.md#主动探索)默认开启，可在「目标与算法参数」中关闭以对照上一版。同一窗口可调整起点数、双格候选、补频和重启。「严格使用起点」默认开启，指定版图、空白和极简起点直接搜索。全随机仍按起点数筛选。自动多目标、GA、禁忌、退火和 MAP-Elites 等独立入口见[完整算法指南](docs/algorithms.md)。
+**多尺度仅支持普通像素版图和综合评分。** [主动探索](docs/algorithms.md#主动探索)默认开启，可在「目标与算法参数」中关闭短分支与宏观调谐。同一窗口可调整起点数、双格候选、补频和重启。「严格使用起点」默认开启，指定版图、空白和极简起点直接搜索。全随机仍按起点数筛选。自动多目标、GA、禁忌、退火和 MAP-Elites 等独立入口见[完整算法指南](docs/algorithms.md)。
 
 ## 当前代码清单
 
@@ -50,7 +50,7 @@ $py = '.\tools\python313\tools\python.exe'
 | 模型识别、后台任务、暂停和停止 | [model_selection.py](desktop/model_selection.py) · [worker.py](desktop/worker.py) · [session.py](desktop/session.py) |
 | 几何、馈点、基线绘图 | [pixel_design.py](geometry/pixel_design.py) · [mom_layout.py](geometry/mom_layout.py) · [plot_actual_copper.py](picture/plot_actual_copper.py) |
 | 频带、评分、连通约束 | [filter_target.py](optimization/filter_target.py) · [objective.py](optimization/objective.py) · [pixel_topology.py](optimization/pixel_topology.py) |
-| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) · [spatial_dbs.py](optimization/spatial_dbs.py) · [active_dbs.py](optimization/active_dbs.py) |
+| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) · [spatial_dbs.py](optimization/spatial_dbs.py) · [active_dbs.py](optimization/active_dbs.py) · [macro_dbs.py](optimization/macro_dbs.py) |
 | 搜索分派与引擎 | [mom_search.py](optimization/mom_search.py) · [pngf_dbs_search.py](optimization/pngf_dbs_search.py) · [paper_ga.py](optimization/paper_ga.py) |
 | 物理表、低秩更新、直接复算 | [mom_global_pngf.py](simulation/mom_global_pngf.py) · [mom_pixel_updates.py](optimization/mom_pixel_updates.py) · [validate_model.py](simulation/validate_model.py) |
 | 固定 BV、双支路、四角 | [positioned_bv_model.py](simulation/positioned_bv_model.py) · [hybrid_search_model.py](simulation/hybrid_search_model.py) · [corner_search_model.py](simulation/corner_search_model.py) |
@@ -61,6 +61,8 @@ $py = '.\tools\python313\tools\python.exe'
 调用顺序为 `MainWindow → SearchWorker → run_task → search_mom / model.search → search → assess`。Qt 交互放在 `desktop/`。计算、评分和优化保持独立于 Qt。改变搜索模式时同时检查配置、界面联动、模型限制、结果命名和回看。
 
 ## 当前状态与限制
+
+**循环粗搜与宏观调谐**　自适应多尺度 DBS 在补入新频点、成功重启和宏观改善后重建分块队列。开启「主动探索」和「空间探索」可按平台期切换至[宏观调谐](docs/algorithms.md#宏观调谐)，从端口主体向空白区域伸出支节，或同时拆除旧金属。保留孤岛、对角、锁定、直通与对称限制。既有运行不会自动切换。下一步按相同预算和采样进行多种子对照，尚未验证整轮优化收益。
 
 **换算法续用版图**　手动优化结束并保存最佳版图后，切换到「仅贪心」等算法会选中上轮最优，保留当前目标与几何约束。若要另选起点，可在切换后重新选图。起点与约束冲突时，页面提示原因并禁用开始按钮。自适应多尺度 DBS 仍限普通平面像素。下一步在实际使用中核对旧归档和特殊结构的兼容性。
 
@@ -91,9 +93,11 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 本地 PNGF 实现思路和下一步
 
+宏观分支与短分支共用主网络的累计差异预览。单、双格阶段每 2000 次实算改善不足 0.5% 时切换，10000 次改善不足 1% 时加深重构。第 400 次先探测。候选先保护旧主体与新增支节深处，再开放局部耦合边缘，按分支自身评分调谐，仍计入全局预算。设为零退让时严格拦截差解。仅严格刷新历史最佳才提交。大尺寸远目标分段接近，单条路径最多 64 格，镜像另计。详见[专项测试](tests/test_macro_dbs.py)。
+
 切换算法时通过归档的最佳检查点重新预览掩码，清除随机或模板起点选择。自动优化打开历史轮次时按指定版图启动，不沿用原算法的起点模式。从历史结果新开普通像素或 BV 优化窗口时，若有有效目标及配置，读取直通、孤岛、对角接触设置。后续手动换图不重复导入这些开关。界面和后台共用 `desktop.session.validate_start` 校验指定掩码与 DBS 模板，随机起点仍由各自的生成流程检查。PNGF 表和求解方式不变。
 
-主动探索默认在精修累计接受 20 步、累计 40 次精修实算或最近 50 个接受步改善不足 3% 时插入。以历史最佳和多样性档案为候选来源，串行预览各分支相对当前主版的累计差异。临时版图不提交到主网络，仅在分支结束时提交严格刷新最佳的候选。默认 5% 退让可逐轮放宽到 30%。几何约束、显式保护和总预算不变。补频后清空旧网格上的分支档案。
+主动探索默认在精修累计接受 20 步、累计 40 次精修实算或最近 50 个接受步改善不足 3% 时插入。以历史最佳和多样性档案为候选来源，串行预览各分支相对当前主版的累计差异。临时版图不提交到主网络，仅在分支结束时提交严格刷新最佳的候选。短分支默认 5% 退让可逐轮放宽到 30%。几何约束、显式保护和总预算不变。补频后清空旧网格上的分支档案。
 
 多尺度扫描在原有细网格表上增加移动分块、边界增删、连续路径和双端联合候选。按两端实际试算次数调整顺序，端口已连通时探索共同边界。每个候选先检查几何，再调用原 PNGF 预览。重启可有限退让，历史最佳单独保存。可选 S22 与 S11 共用上限并参与补频。每格试算次数随轮次汇总，不奖励填满空白区域。[算法、约束与归档说明](docs/algorithms.md#空间探索)。
 
@@ -123,6 +127,8 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 验证与维护
 
+本轮宏观调谐、主动探索、多尺度、空间候选、DBS、几何约束与多尺度界面共 58 项回归通过。51×50 隔离复算使用 0c7664ea 的最佳掩码、匹配的 PNGF 指纹及归档 32 个频点。单个拆旧建新候选经过 100 次实算，左上角（行 36–50、列 0–19）金属由 23 增至 70 格，总分从 833.86 降至 317.17，仍高于主版 96.26，主版未变。调谐后复数 S 与直接求解最大绝对差约 1.06e-11。这是单分支验证，未启动生产优化或全波校准。
+
 桌面、目标导入、版图库、多尺度界面及孤岛和对角约束共 42 项回归通过。5×5 隔离测试从空白起点运行多尺度 DBS，再切到仅贪心，逐格核对首图和上轮最佳。另从已有的 51×50 普通像素和双 BV 最佳版图分别直接启动贪心，各完成 1 次 PNGF 试算。仅验证启动与交接，未做正式优化或全波验证。
 
 [主动探索测试](tests/test_active_dbs.py) 验证持续小幅改善时主动切换、临时退让后刷新最佳、停机隔离、强制镜像、锁定与端口限制。9×9、80 μm 临时模型验证试算、归档及最佳和档案中全部版图的复数 S 复算，绝对误差容限 1e-8。合成评分验证搜索机制，不能据此推断实际滤波性能。
@@ -135,7 +141,7 @@ $py = '.\tools\python313\tools\python.exe'
 $env:QT_QPA_PLATFORM = 'offscreen'
 & $py -B -m unittest tests.test_desktop_qt.DesktopQtTests.test_multiscale_to_greedy_uses_saved_best tests.test_initial_target -q
 & $py -B -m unittest tests.test_island_policy tests.test_diagonal_policy -q
-& $py -B -m unittest tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
+& $py -B -m unittest tests.test_macro_dbs tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
 & $py -B -m unittest tests.test_custom_size tests.test_experiment_profiles -q
 & $py -B -m unittest tests.test_pngf_dbs_search tests.test_library_view tests.test_run_storage -q
 & $py -B -m unittest discover -s tests -q

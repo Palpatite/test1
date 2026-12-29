@@ -18,6 +18,25 @@ class Schedule:
         self.cycles = []
         self.archive = []
         self.counts = Counter()
+        self.windows = []
+        self.last_reopen = None
+
+    def platform(self, total):
+        """Count real single/pair trials, never rejected geometry or previews."""
+        self.windows.append(total)
+        n = len(self.windows) - 1
+        if n == 400:
+            return 'probe'
+        if n < 2000 or n % 2000:
+            return None
+        before = self.windows[-2001]
+        slow = before - total < .005 * max(abs(before), 1.e-12)
+        if n == 10000:
+            start = self.windows[0]
+            self.windows = [total]
+            if start - total < .01 * max(abs(start), 1.e-12):
+                return 'stagnation'
+        return 'plateau' if slow else None
 
     @property
     def limit(self):
@@ -52,6 +71,8 @@ class Schedule:
         self.failures = 0 if improved else self.failures + 1
 
     def rebase(self, total):
+        self.windows = [total]
+        self.last_reopen = None
         self.archive.clear()
         self.recent.clear()
         self.recent.append(total)

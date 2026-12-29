@@ -366,6 +366,14 @@ def save_target_description(run, manifest, summary=None):
                      f"保留 {len(active['archive'])} 个差异版图。",
                      f"- 调度试算次数：精修 {counts.get('fine', 0)}，分块 {counts.get('blocks', 0)}，"
                      f"路径 {counts.get('paths', 0)}，重建 {counts.get('rebuild', 0)}，双格 {counts.get('pairs', 0)}。"]
+        if details and details.get('macro_cycles'):
+            cycles = details['macro_cycles']
+            branches = [b for cycle in cycles for b in cycle['branches']]
+            text.append(f"- 宏观调谐 {len(cycles)} 轮，{len(branches)} 条分支，"
+                        f"实算 {sum(b['trials'] for b in branches)} 次，"
+                        f"其中拆旧建新 {sum(b['removed'] > 0 for b in branches)} 条。")
+        if details and details.get('coarse_reentries'):
+            text.append(f"- 恢复分块粗搜 {len(details['coarse_reentries'])} 次。")
         if details and 'port_trials' in details:
             ports = details['port_trials']
             text.append(f"- 空间候选实算 P1 {ports.get('P1', 0)} 次，P2 {ports.get('P2', 0)} 次，"

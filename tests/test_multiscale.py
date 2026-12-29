@@ -144,6 +144,7 @@ class MultiscaleTests(unittest.TestCase):
             self.assertEqual(len(end['multiscale']['added_ghz']), 2)
             self.assertGreaterEqual(end['dbs_restarts'], 1)
             summary = end['multiscale']
+            self.assertEqual(len(summary['coarse_reentries']), 1 + end['dbs_restarts'])
             self.assertEqual(summary['pair_trials'], summary['stages']['双像素'])
             self.assertEqual(sum(summary['stages'].values()), end['evaluations'])
             self.assertTrue(any(e['kind']=='recheck' for e in events))
