@@ -100,6 +100,7 @@
 | [`optimization/regional_moves.py`](../optimization/regional_moves.py) | 构造共享边的成组候选，并在 5×5 区域间轮流选取。 |
 | [`optimization/restart_moves.py`](../optimization/restart_moves.py) | Qt无关的混合翻转、小步翻转、片区平移与局部重生成。 |
 
+| [`optimization/spatial_dbs.py`](../optimization/spatial_dbs.py) | 端口边界、移动分块、连续路径、双端联合候选与试算覆盖统计。 |
 ## simulation · 电磁求解与验证
 
 | 文件 | 作用 |
