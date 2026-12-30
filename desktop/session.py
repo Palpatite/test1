@@ -663,14 +663,21 @@ def run_task(grid, frequencies, config, control, emit, *, output_root=None,
                 topology = replace(_start_topology(g, model, requirement), allow_islands=config.allow_islands,
                                    forbid_diagonal=config.forbid_diagonal)
                 if config.dbs_dual_growth:
-                    from optimization.multiscale import dual_candidates
+                    tree = False
+                    if config.dbs_tree_growth:
+                        from optimization.tree_growth import supports_tree, tree_candidates as candidates
+                        tree = supports_tree(topology)
+                    else:
+                        from optimization.multiscale import dual_candidates as candidates
                     rng = np.random.default_rng(np.random.SeedSequence(config.seed, spawn_key=(0,)))
-                    mask = next(dual_candidates(topology, rng, config.dbs_symmetry, 1,
-                                                lambda: control.boundary(status)), None)
+                    mask = next(candidates(topology, rng, config.dbs_symmetry, 1,
+                                           lambda: control.boundary(status)), None)
                     if mask is None and control.boundary(status):
-                        raise ValueError('当前几何约束无法生成双端随机起点')
+                        kind = '树状' if tree else '随机'
+                        raise ValueError(f'当前几何约束无法生成双端{kind}起点')
                     if mask is not None:
-                        manifest['random_first'] = dict(mode='dual', metal_fraction=float(mask.mean()))
+                        manifest['random_first'] = dict(mode='tree' if tree else 'dual',
+                                                        metal_fraction=float(mask.mean()))
                 else:
                     mask, manifest['random_first'] = random_first(
                         config, topology, model.locked_cells(g) if model else (), lambda: control.boundary(status),

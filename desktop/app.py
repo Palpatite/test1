@@ -45,7 +45,7 @@ from geometry.mom_layout import build_layout
 
 
 TITLE = '全波逆向'
-STOPS = dict(converged='DBS 完整扫描无改善，已收敛', evaluation_budget='达到试算预算', local_minimum='贪心停滞',
+STOPS = dict(time_limit='达到运行时限', converged='DBS 完整扫描无改善，已收敛', evaluation_budget='达到试算预算', local_minimum='贪心停滞',
              no_admissible_escape='无允许的跳出步', escape_budget='达到跳出步预算',
              user_stop='用户停止', error='运行错误', genetic_budget='达到遗传搜索预算',
              genetic_no_candidates='遗传搜索没有新的可行候选',
@@ -166,7 +166,8 @@ class MainWindow(QMainWindow):
         self.preset_root = PRESET_ROOT
         self.plain_result_root = self.result_root
         self.plain_table_path = self.table_path
-        self.settings = SearchConfig() if target is None else SearchConfig(target=target)
+        self.settings = SearchConfig(target=target if target is not None else SearchConfig().target,
+                                     dbs_strategy='auto',dbs_auto_seed=True,dbs_unlimited=True,dbs_s22=True)
         if self.automatic:
             self.settings = replace(self.settings, enhancement='adaptive', genetic_population=12)
         self.settings = replace(self.settings, paper_initial_density=.4, paper_density_max=.7)
@@ -242,7 +243,7 @@ class MainWindow(QMainWindow):
         self.target_button.setToolTip('打开设计目标与算法设置')
         self.result_button = action_button('本轮结果', self._open_result)
         self.result_button.setToolTip('运行结束并保存后，点击打开本轮结果文件夹')
-        self.open_run = QPushButton('查看已保存运行')
+        self.open_run = QPushButton('历史运行')
         self.open_run.clicked.connect(self._browse_run)
         path_label = QLabel('初始版图')
         files.addWidget(path_label)
@@ -257,12 +258,14 @@ class MainWindow(QMainWindow):
         for key, label in TEMPLATES.items():
             self.dbs_start.addItem(label, key)
         self.dbs_start.addItem('双端随机生长', 'dual')
-        self.dbs_start.setToolTip('双端随机生长从两端分别延伸随机支节，仅用于多尺度 DBS。空白只留两端接触格。极简沿中心行等长延伸并留两格缝。含 BV 时补接地支线。')
+        self.dbs_start.addItem('双端树状生长', 'tree')
+        self.dbs_start.setToolTip('多尺度 DBS 可选双端随机支节或树状主干与分支。网格或馈点不支持树状时回退到双端随机生长。'
+                                  '空白只留两端接触格。极简沿中心行等长延伸并留两格缝。含 BV 时补接地支线。')
         files.addWidget(self.dbs_start)
         self.dbs_policy = QComboBox()
         self.dbs_policy.setAccessibleName('对称策略')
         for key, label in SYMMETRY_POLICIES.items():
-            self.dbs_policy.addItem('对称策略 · ' + label, key)
+            self.dbs_policy.addItem(label, key)
         self.dbs_policy.setToolTip('完全自由从第一步独立搜索。自动判断沿用算法原有规则。先对称后自由在镜像收敛后解除，'
                                    '不兼容时直接自由搜索。强制对称要求结构和起点兼容，重启也保持镜像。')
         files.addWidget(self.dbs_policy)
@@ -291,8 +294,8 @@ class MainWindow(QMainWindow):
         for key, label in (('tabu', '贪心 → 禁忌'), ('none', '仅贪心'),
                            ('anneal', '贪心 → 退火'), ('genetic', '直接遗传 + 精修'),
                            ('nsga2', 'NSGA-II 多目标 + 精修'),
-                           ('map_elites', 'MAP-Elites 多样性 + 结构重建'),
-                           ('dbs', '论文 PNGF · DBS（收敛停止）'),
+                           ('map_elites', 'MAP-Elites 结构探索'),
+                           ('dbs', 'PNGF DBS'),
                            ('dbs_two_stage', 'DBS · 先对称后单像素'),
                            ('dbs_restart', 'DBS · 重启扰动跳出'),
                            (MULTISCALE, '自适应多尺度 DBS'),
@@ -347,7 +350,8 @@ class MainWindow(QMainWindow):
         self.connection_label = QLabel('直通约束')
         method_label = QLabel('算法')
         method_label.setFixedWidth(path_label.sizeHint().width())
-        for label, field in ((method_label, self.method), (QLabel('种子'), self.seed),
+        self.seed_label = QLabel('种子')
+        for label, field in ((method_label, self.method), (self.seed_label, self.seed),
                              (self.budget_label, self.budget), (self.connection_label, self.connection)):
             controls.addWidget(label)
             controls.addWidget(field)
@@ -417,10 +421,6 @@ class MainWindow(QMainWindow):
             self.target_button.setToolTip('查看或设置设计目标和采样频率')
             sampling.insertWidget(0, QLabel('自适应多目标 · 在线学习 + NSGA-II + 精修'))
         v.addLayout(sampling)
-        cfg = self.settings
-        self.method.setToolTip(f'禁忌 {cfg.tabu_tenure} 步；跳出预算 {cfg.escape_steps} 步；'
-                               f'最大变差 {cfg.max_excursion:g}；浮置岛权重 {cfg.island_weight:g}；'
-                               f'退火温度 {cfg.temperature:g} / 冷却 {cfg.cooling:g}')
         actions = QHBoxLayout()
         v.addLayout(actions)
         self.start = QPushButton('开始')
@@ -678,7 +678,7 @@ class MainWindow(QMainWindow):
         settings = self.model.settings if self.model is not None else None
         policy = self.dbs_policy.currentData()
         if policy == 'free':
-            mode, reason = 'none', '全随机逐格独立抽样，从第一步就不绑定镜像像素。'
+            mode, reason = 'none', '从第一步起独立搜索，不绑定镜像像素。'
         else:
             mode, reason = automatic_symmetry(self.geometry, settings, mask)
         method = self._method_key()
@@ -696,7 +696,8 @@ class MainWindow(QMainWindow):
             reason += ' 多起点、分块粗搜和精修共用安全上限。'
         if method in RESTART_METHODS:
             label += ' → 扰动重启'
-            reason += f' 连续 {self.settings.dbs_restart_patience} 轮无改善停止。'
+            reason += (' 不限无改善重启次数。' if method == MULTISCALE and self.settings.dbs_unlimited
+                       else f' 连续 {self.settings.dbs_restart_patience} 轮无改善停止。')
         self.dbs_symmetry.setText(label)
         self.dbs_symmetry.setToolTip(reason)
         return mode
@@ -717,9 +718,13 @@ class MainWindow(QMainWindow):
             self.method.setCurrentIndex(self.method.findData('tabu'))
         method = self._method_key()
         paper = method == 'paper_ga'
-        dual = self.dbs_start.findData('dual')
-        self.dbs_start.model().item(dual).setEnabled(method == MULTISCALE)
-        if method != MULTISCALE and self.dbs_start.currentIndex() == dual:
+        for key in ('dual', 'tree'):
+            self.dbs_start.model().item(self.dbs_start.findData(key)).setEnabled(method == MULTISCALE)
+        self.dbs_start.setItemText(self.dbs_start.findData('empty'),
+                                   '纯空白起点' if method == MULTISCALE else TEMPLATES['empty'])
+        self.dbs_cap.setSpecialValueText('不限试算')
+        self.method.setToolTip(self.method.currentData(Qt.ItemDataRole.ToolTipRole) or '')
+        if method != MULTISCALE and self.dbs_start.currentData() in ('dual', 'tree'):
             with QSignalBlocker(self.dbs_start):
                 self.dbs_start.setCurrentIndex(1)
         if method == MULTISCALE:
@@ -728,6 +733,15 @@ class MainWindow(QMainWindow):
         if dbs:
             self._dbs_mode()
         relay = not local and not dbs and method in LOCAL_METHODS
+        restart = not self.automatic and not local and not paper and not dbs
+        self.scoring.setVisible(not self.automatic and method != MULTISCALE)
+        self.protect.setVisible(self.automatic or self.scoring.currentData() != 'all')
+        self.bounded.setVisible(not self.automatic and not dbs and self.scoring.currentData() == 'lower_stop_s21')
+        self.regional.setVisible(not self.automatic and not paper and not dbs)
+        self.genetic.setVisible(relay)
+        self.genetic_patience.setVisible(relay and self.genetic.isChecked())
+        self.restart_enabled.setVisible(restart)
+        self.restart_patience.setVisible(restart and self.restart_enabled.isChecked())
         for widget in (self.dbs_start, self.dbs_policy, self.dbs_cap, self.dbs_symmetry):
             widget.setVisible(dbs and (widget is not self.dbs_start or not self._is_lc()))
             widget.setEnabled(dbs and free)
@@ -765,8 +779,8 @@ class MainWindow(QMainWindow):
             high = self.settings.paper_density_max or low
             bv = len(bv_entries(self.model.settings)) if self.model is not None else 0
             detail = f'金属概率 {low:.2%}–{high:.2%}'
-            if self.dbs_start.currentData() == 'dual' and method == MULTISCALE:
-                detail = '双端独立生长 · 筛选同类起点'
+            if self.dbs_start.currentData() in ('dual', 'tree') and method == MULTISCALE:
+                detail = self.dbs_start.currentText() + ' · 筛选同类起点'
             if self._dbs_template():
                 arm = 1 if self._dbs_template() == 'empty' else (self.shape[1]-1)//2
                 detail = f'每侧 {arm} 格 · 中间空 {self.shape[1]-2*arm} 格'
@@ -774,6 +788,14 @@ class MainWindow(QMainWindow):
                                      f" · {bv} BV · {detail}")
             self.random_hint.setToolTip('预览包含固定 BV 接入支线。只规定初始形状，搜索时可继续修改。'
                                         if self._dbs_template() else '点击开始生成随机起点，保留尺寸、馈点及 BV 位置。')
+        auto_seed = method == MULTISCALE and self.settings.dbs_auto_seed
+        self.seed.setVisible(not auto_seed)
+        self.seed_label.setVisible(not auto_seed)
+        if auto_seed:
+            self.seed.setEnabled(False)
+            self.seed.setToolTip('每轮启动时自动更换并记录种子。在目标与算法参数中取消自动种子可手动指定。')
+        else:
+            self.seed.setToolTip('指定可复现的随机种子')
         self.budget_label.setVisible(not paper)
         self.budget.setVisible(not paper and not dbs)
         self.budget.setEnabled(free and not paper and not dbs)
@@ -787,7 +809,7 @@ class MainWindow(QMainWindow):
         self.connection.setEnabled(free and not self.structure.connected_only)
         self.regional.setEnabled(free and not paper and not dbs)
         self.genetic.setEnabled(free and relay)
-        self.restart_enabled.setEnabled(free and not local and not paper and not dbs)
+        self.restart_enabled.setEnabled(free and restart)
         self.restart_patience.setEnabled(self.restart_enabled.isEnabled() and self.restart_enabled.isChecked())
         self.genetic_patience.setEnabled(relay and self.genetic.isChecked() and
             (free or state in ('initializing', 'running', 'paused', 'pausing')))
@@ -800,6 +822,10 @@ class MainWindow(QMainWindow):
         self.resume.setEnabled(self.worker is not None and state in ('pausing', 'paused'))
         self.stop.setEnabled(self.worker is not None and state not in ('stopping', 'finished', 'error'))
         self.discard_stop.setEnabled(self.stop.isEnabled())
+        self.result_button.setVisible(self.result_button.isEnabled() or not dbs)
+        self.start.setVisible(self.worker is None)
+        for button in (self.pause, self.resume, self.stop, self.discard_stop):
+            button.setVisible(button.isEnabled())
         self._check_start_constraints()
 
     def _continue_best(self, *_):
@@ -1299,7 +1325,8 @@ class MainWindow(QMainWindow):
         if self.automatic:
             lc = self._is_lc()
             return replace(self.settings, enhancement='adaptive', seed=self.seed.value(), **geometry_rules,
-                           dbs_template='', dbs_random_start=False, dbs_dual_growth=False, dbs_symmetry='none',
+                           dbs_template='', dbs_random_start=False, dbs_dual_growth=False,
+                           dbs_tree_growth=False, dbs_symmetry='none',
                            dbs_symmetry_policy='free', paper_inherit=False, paper_random_start=False,
                            evaluation_budget=self.budget.value(), dc_path_policy=self._path_choice(),
                            scoring_mode='all', bounded_exploration=False, genetic_selection='nsga2',
@@ -1311,13 +1338,14 @@ class MainWindow(QMainWindow):
         scoring = self.scoring.currentData()
         method = self._method_key()
         preset = PAPER_PRESET if self.method.currentData() == 'paper_ga_128' else {}
+        growth = self.dbs_start.currentData() if method == MULTISCALE and not self._is_lc() else None
         if self._random_start():
             preset = dict(preset, genetic_external_seeds=False)
         return replace(self.settings, **preset, **geometry_rules, paper_inherit=self._inherit(),
                        matching_focus=method != MULTISCALE and self.settings.matching_focus,
                        paper_random_start=method == 'paper_ga' and self._random_start(),
                        dbs_template=self._dbs_template(),
-                       dbs_dual_growth=method == MULTISCALE and self.dbs_start.currentData() == 'dual' and not self._is_lc(),
+                       dbs_dual_growth=growth in ('dual', 'tree'), dbs_tree_growth=growth == 'tree',
                        dbs_random_start=method in DBS_METHODS and self._random_start() and not self._dbs_template(),
                        dbs_symmetry_policy=self.dbs_policy.currentData() if method in DBS_METHODS else 'free',
                        dbs_symmetry=self._dbs_mode(mask) if method in DBS_METHODS else 'none',
@@ -1438,6 +1466,7 @@ class MainWindow(QMainWindow):
         saved_config = dict(manifest['config'])
         if saved_config.get('enhancement') == MULTISCALE:
             saved_config.setdefault('dbs_active', False)
+            saved_config.setdefault('dbs_structural', False)
         self.settings = SearchConfig(**saved_config)
         self.allow_islands.setChecked(self.settings.allow_islands)
         self.forbid_diagonal.setChecked(self.settings.forbid_diagonal)
@@ -1451,7 +1480,8 @@ class MainWindow(QMainWindow):
         self.method.setCurrentIndex(method_index if method_index >= 0 else self.method.findData('none'))
         self.seed.setValue(self.settings.seed)
         self.dbs_policy.setCurrentIndex(self.dbs_policy.findData(self.settings.dbs_symmetry_policy))
-        self.dbs_start.setCurrentIndex(self.dbs_start.findData('dual') if self.settings.dbs_dual_growth else
+        self.dbs_start.setCurrentIndex(self.dbs_start.findData('tree') if self.settings.dbs_tree_growth else
+                                       self.dbs_start.findData('dual') if self.settings.dbs_dual_growth else
                                        self.dbs_start.findData(self.settings.dbs_template)
                                        if self.settings.dbs_template else int(self.settings.dbs_random_start))
         if self.settings.enhancement in DBS_METHODS:
@@ -1541,6 +1571,11 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self._state('error', f'无法开始：{exc}')
             return
+        if cfg.enhancement == MULTISCALE and cfg.dbs_auto_seed:
+            from secrets import randbelow
+            seed = (cfg.seed + 1 + randbelow(2**31-1)) % (2**31)
+            cfg = replace(cfg,seed=seed)
+            self.seed.setValue(seed)
         self.ghz = frequencies
         self.frequency_plan = frequencies
         self.session = Session()
@@ -1589,6 +1624,17 @@ class MainWindow(QMainWindow):
     def _stop(self, discard=False):
         if self.worker is None:
             return
+        if discard:
+            answer = QMessageBox.question(
+                self, '确认停止且不保存',
+                '确定要停止本轮优化并删除本轮结果吗？\n\n'
+                '将删除本轮已产生的初始/中间/最佳版图、曲线、CSV 和日志；\n'
+                '历史运行、源版图、目标预设和 PNGF 表仍会保留。',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         self.worker.control.stop(save=not discard)
         self._state('stopping', '正在安全停止；本轮不保存' if self.worker.control.discard_requested else '正在安全停止并保存最优')
 
@@ -1720,7 +1766,15 @@ class MainWindow(QMainWindow):
                      and event.get('genetic_selection') == 'map_elites' else
                      'NSGA-II 多目标遗传' if event['phase'] == 'genetic'
                      and event.get('genetic_selection') == 'nsga2' else PHASES[event['phase']])
-            if event['phase'] == 'dbs':
+            if screen := event.get('dbs_screen'):
+                phase = (f"起点筛选 · 第{screen['round']}轮 · {screen['index']}/{screen['count']} "
+                         f"{screen['style']} · {screen['done']}/{screen['budget']}")
+                initial, current = screen['initial'], screen['current']
+                if initial is not None and current is not None:
+                    phase += f' · {initial:.4g}→{current:.4g}'
+                    if initial:
+                        phase += f' 改善{(initial-current)/abs(initial):.0%}'
+            elif event['phase'] == 'dbs':
                 phase += ' · ' + (event.get('dbs_stage') or SYMMETRIES[event.get('dbs_active_symmetry', 'none')])
                 if event.get('dbs_active_cycle'):
                     phase += f" · 分支轮次 {event['dbs_active_cycle']}"
@@ -1729,8 +1783,9 @@ class MainWindow(QMainWindow):
                     phase += (f" · 空间 P1/P2/联合 {ports.get('P1', 0)}/{ports.get('P2', 0)}/{ports.get('both', 0)}"
                               if 'shared' not in ports else f" · 空间试算 {sum(ports.values())}")
                 if event.get('dbs_restarts'):
-                    phase += (f" · 重启 {event['dbs_restarts']}"
-                              f"（未刷新 {event.get('dbs_stale_restarts', 0)}/{self.settings.dbs_restart_patience}）")
+                    limit = ('' if self._method_key() == MULTISCALE and self.settings.dbs_unlimited
+                             else f'/{self.settings.dbs_restart_patience}')
+                    phase += f" · 重启 {event['dbs_restarts']}（未刷新 {event.get('dbs_stale_restarts', 0)}{limit}）"
                 phase += f" · 第 {event['dbs_sweep']} 轮 · 扫描 {event['dbs_scanned']}/{event['dbs_groups']} 组"
             elif event.get('genetic_selection') == 'map_elites':
                 phase += f' · 版图库 {event.get("archive_count", 0)}/{event.get("archive_capacity", 0)}'

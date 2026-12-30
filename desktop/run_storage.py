@@ -21,7 +21,7 @@ SCHEMA = 'test1.run-layout/v3'
 SHANGHAI = timezone(timedelta(hours=8))
 ALIASES = '历史路径映射.json'
 REGISTRY = '随机起点编号.json'
-FINISHED = {'converged', 'evaluation_budget', 'genetic_budget', 'restart_no_admissible',
+FINISHED = {'time_limit', 'converged', 'evaluation_budget', 'genetic_budget', 'restart_no_admissible',
             'local_minimum', 'no_admissible_escape', 'escape_budget', 'genetic_no_candidates',
             'generation_budget', 'paper_initialization_exhausted', 'paper_no_admissible_offspring'}
 RUN_ID = re.compile(r'(\d{8})-(\d{6})-([0-9a-f]{8})')
@@ -302,6 +302,8 @@ def layout_metadata(root, manifest, grid, fallback=None, records=(), directory=N
     elif grid is None and (manifest['config'].get('paper_random_start') or manifest['config'].get('dbs_random_start')):
         seed = manifest['config']['seed']
         label = '双端随机生长' if manifest['config'].get('dbs_dual_growth') else '全随机'
+        if manifest['config'].get('dbs_tree_growth'):
+            label = '双端树状生长'
         source = dict(kind='generated', label=f'{label}_种子{seed}', seed=seed)
     else:
         source=source_info(source_root or root, grid, manifest.get('geometry', {}), fallback, records)

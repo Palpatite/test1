@@ -42,6 +42,67 @@ class MultiscaleQtTests(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
         cls.app = QApplication.instance() or QApplication([])
 
+    def window(self):
+        from desktop.app import MainWindow
+        from geometry.pixel_design import load_geometry
+        root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch('desktop.app.PRESET_ROOT', root))
+        self.enterContext(patch('desktop.presets.PRESET_ROOT', root))
+        w = MainWindow(load_geometry(), random_start=True, output_root=root/'runs')
+        self.addCleanup(w.close)
+        w.method.setCurrentIndex(w.method.findData('dbs_multiscale'))
+        return w
+
+    def test_algorithm_specific_controls(self):
+        w = self.window()
+        for widget in (w.seed, w.regional, w.restart_enabled, w.genetic, w.scoring,
+                       w.protect, w.bounded, w.resume, w.stop, w.result_button):
+            self.assertTrue(widget.isHidden(), widget)
+        self.assertFalse(w.open_run.isHidden())
+        self.assertFalse(w.dbs_cap.isHidden())
+        w.method.setCurrentIndex(w.method.findData('tabu'))
+        for widget in (w.seed, w.regional, w.restart_enabled, w.genetic, w.scoring):
+            self.assertFalse(widget.isHidden(), widget)
+        self.assertTrue(w.dbs_cap.isHidden())
+
+    def test_editor_filters_advanced_options(self):
+        from desktop.target_editor import TargetEditor
+        w = self.window()
+        w.dbs_start.setCurrentIndex(w.dbs_start.findData('dual'))
+        dialog = TargetEditor(w._control_config(), preset_root=w.preset_root)
+        self.addCleanup(dialog.close)
+        dialog.show()
+        self.assertFalse(dialog.multiscale_options['dbs_active'].isVisible())
+        dialog.advanced.setChecked(True)
+        self.assertTrue(dialog.multiscale_options['dbs_active'].isVisible())
+        for key in ('paper_initial_density', 'temperature', 'dbs_restart_patience'):
+            self.assertFalse(dialog.params[key].isVisible(), key)
+        dialog.unlimited.setChecked(False)
+        self.assertTrue(dialog.params['dbs_restart_patience'].isVisible())
+        w.method.setCurrentIndex(w.method.findData('anneal'))
+        other = TargetEditor(w._control_config(), preset_root=w.preset_root)
+        self.addCleanup(other.close)
+        other.show()
+        self.assertTrue(other.params['temperature'].isVisible())
+        self.assertFalse(other.params['tabu_tenure'].isVisible())
+
+    def test_screening_progress(self):
+        w = self.window()
+        w._state('running')
+        screen = dict(index=3, count=6, style='块状', round=2, done=18, budget=30,
+                      initial=1250., current=768.)
+        event = dict(kind='progress', phase='dbs', dbs_screen=screen, dbs_sweep=0,
+                     dbs_scanned=0, dbs_groups=0)
+        w._event(event)
+        for term in ('第2轮', '3/6', '块状', '18/30', '1250→768', '改善39%'):
+            self.assertIn(term, w.state.text())
+        self.assertNotIn('扫描', w.state.text())
+        for initial in (None, 0.):
+            screen.update(initial=initial, current=None)
+            w._event(event)
+            self.assertNotIn('改善', w.state.text())
+            self.assertNotIn('None', w.state.text())
+
     def test_controls_and_editor(self):
         from desktop.app import MainWindow
         from desktop.target_editor import TargetEditor
@@ -52,6 +113,9 @@ class MultiscaleQtTests(unittest.TestCase):
             self.addCleanup(w.close)
             w.scoring.setCurrentIndex(w.scoring.findData('pass_s11'))
             w.method.setCurrentIndex(w.method.findData('dbs_multiscale'))
+            self.assertEqual(w._control_config().dbs_strategy, 'auto')
+            self.assertTrue(w._control_config().dbs_auto_seed)
+            self.assertTrue(w._control_config().dbs_unlimited)
             w.dbs_start.setCurrentIndex(w.dbs_start.findData('dual'))
             self.assertTrue(w._control_config().dbs_dual_growth)
             self.assertTrue(w._control_config().dbs_random_start)
@@ -71,6 +135,10 @@ class MultiscaleQtTests(unittest.TestCase):
             dialog = TargetEditor(cfg, preset_root=Path(tmp))
             self.addCleanup(dialog.close)
             self.assertFalse(dialog.scoring.isEnabled())
+            dialog.strategy.setCurrentIndex(dialog.strategy.findData('deep'))
+            self.assertEqual(dialog.config(cfg).dbs_strategy,'deep')
+            dialog.auto_seed.setChecked(False)
+            self.assertFalse(dialog.config(cfg).dbs_auto_seed)
             self.assertTrue(dialog.multiscale_options['dbs_active'].isChecked())
             self.assertEqual(dialog.params['dbs_interval'].value(), 20)
             dialog.params['dbs_interval'].setValue(15)

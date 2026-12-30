@@ -27,7 +27,9 @@ class FrequencyState:
     def _reset(self, ids):
         self.ids = np.asarray(ids, dtype=int).copy()
         if len(self.ids):
-            self.inverse = solve(self.table.block(self.ids, self.ids), np.eye(len(self.ids)), assume_a='sym')
+            block = self.table.block(self.ids, self.ids)
+            # Preserve reciprocity at initialization as well as after mixed updates.
+            self.inverse = solve(block, np.eye(len(self.ids)), assume_a='sym')
         else:
             self.inverse = np.empty((0, 0), complex)
         self._refresh_outputs()
@@ -152,6 +154,32 @@ class PixelNetwork:
         if not self.states:
             raise ValueError('At least one frequency is required')
 
+    def fork(self, mask):
+        """Private DBS state sharing the immutable frequency tables and worker pool."""
+        from copy import copy
+        branch = copy(self)
+        changed = np.argwhere(mask != self.mask)
+        if len(changed) <= 48:
+            branch.mask = self.mask.copy()
+            branch.states = [copy(state) for state in self.states]
+            if len(changed):
+                branch.accept(branch.propose_group(map(tuple, changed.tolist())))
+            for orig, state in zip(self.states, branch.states):
+                if state.inverse is orig.inverse:
+                    state.ids = orig.ids.copy()
+                    state.inverse = orig.inverse.copy()
+                    state.current = orig.current.copy()
+                    state.observe_inverse = orig.observe_inverse.copy()
+                    state.scattering = orig.scattering.copy()
+        else:
+            ids = self.store.ids(mask)
+            def initialize(state):
+                return type(state)(state.table, ids, state.refresh_every)
+            ordered = self.dbs_pool.map if self.dbs_pool else map
+            branch.states = list(ordered(initialize, self.states))
+            branch.mask = mask.copy()
+        return branch
+
     def propose_flip(self, row, column):
         return self.propose_group(((row, column),))
 
@@ -187,20 +215,17 @@ class PixelNetwork:
             current = solve(table.block(ids, ids), table.incident[ids], assume_a='sym')
             return table.background + table.observe[:, ids] @ current
 
-        ordered_map = self.frequency_pool.map if self.frequency_pool is not None else map
+        pool = self.frequency_pool or self.dbs_pool
+        ordered_map = pool.map if pool is not None else map
         return np.asarray(list(ordered_map(solve_one, self.states)))
 
     def reset_mask(self, mask):
-        """Atomically restore a committed mask, rebuilding its frequency states."""
-        mask = np.asarray(mask).copy()
-        ids = self.store.ids(mask)
-        states = []
-        for state in self.states:
-            state_cls = type(state)
-            restored = state_cls(state.table, ids, state.refresh_every)
-            restored.version = state.version+1
-            states.append(restored)
-        self.mask, self.states = mask, states
+        """Atomically restore a committed mask, reusing low-rank or pooled fork."""
+        versions = [state.version + 1 for state in self.states]
+        restored = self.fork(np.asarray(mask, dtype=bool))
+        for state, version in zip(restored.states, versions):
+            state.version = version
+        self.mask, self.states = restored.mask, restored.states
 
     def accept(self, proposal):
         mask, trials = proposal

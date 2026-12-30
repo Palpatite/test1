@@ -239,9 +239,13 @@ def save_target_description(run, manifest, summary=None):
         'restart_enabled': '停滞后回退', 'restart_patience': '回退前停滞试算数',
         'restart_candidates': '每批回退候选数', 'restart_batches': '回退最大重试批数',
         'genetic_selection': '接力遗传选择', 'map_bins': 'MAP-Elites每轴分箱数',
-        'dbs_dual_growth': '双端随机生长', 'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 全随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
+        'dbs_dual_growth': '双端生长', 'dbs_tree_growth': '双端树状生长',
+        'dbs_structural': '支路与耦合区粗搜（原有手动策略忽略）',
+        'dbs_template': 'DBS 预设起点', 'dbs_random_start': 'DBS 随机起点', 'dbs_symmetry': 'DBS 初始翻转方式',
         'dbs_symmetry_policy': 'DBS 对称策略',
         'dbs_workers': 'DBS 频点线程数',
+        'dbs_strategy': '搜索策略', 'dbs_auto_seed': '自动种子', 'dbs_unlimited': '不限重启',
+        'dbs_time_limit': '搜索时限（秒，0 不限）',
         'dbs_active': '主动探索',
         'dbs_interval': '主动探索间隔（精修接受步）',
         'dbs_strict_start': '严格使用指定或模板起点',
@@ -352,13 +356,19 @@ def save_target_description(run, manifest, summary=None):
                  '- 稳态 NSGA-II、结构变异、交叉与精修。种群可保留非最佳候选。',
                  '- 保存前沿与已接受步骤，不能恢复随机数和求解器状态。', '']
     if multiscale:
+        structural = config.get('dbs_structural') and config.get('dbs_strategy', 'legacy') != 'legacy'
+        coarse = '支路与耦合区粗搜' if structural else '分块粗搜'
         text += ['', '## 自适应多尺度 DBS', '',
-                 '按起点设置进入分块粗搜，按所选对称策略精修和联合翻转。'
+                 f'按起点设置进入{coarse}，按所选对称策略精修和联合翻转。'
                  '补频后以新频点集合重新排名。连续扰动重启无改善或达到安全上限时停止。',
                  '准静态 PEEC 筛选，未经 ADS 全波校准。']
+        if config.get('dbs_tree_growth') and manifest.get('random_first', {}).get('mode') == 'dual':
+            text.append('- 当前网格或馈点不支持树状生长，首张版图已回退到双端随机生长。')
         if config.get('dbs_s22'):
             text.append('- 通带 S22 按 S11 上限参与评分、达标判断与补频。')
         details = summary.get('multiscale')
+        if details and details.get('score_version'):
+            text.append(f"- 评分版本 {details['score_version']}，按频带积分并保留最差点。达标以真实 S 参数判定。")
         if details and 'active' in details:
             active = details['active']
             counts = active['trials']
@@ -366,6 +376,15 @@ def save_target_description(run, manifest, summary=None):
                      f"保留 {len(active['archive'])} 个差异版图。",
                      f"- 调度试算次数：精修 {counts.get('fine', 0)}，分块 {counts.get('blocks', 0)}，"
                      f"路径 {counts.get('paths', 0)}，重建 {counts.get('rebuild', 0)}，双格 {counts.get('pairs', 0)}。"]
+        if details and details.get('strategy'):
+            text.append(f"- 引导阶段变更 {details.get('phases', [])}。固定排名用于保存最佳版图。")
+            for scan in details.get('dense_checks', []):
+                worst = scan['worst']
+                if worst:
+                    state = '完整' if scan['complete'] else '未完成'
+                    text.append(f"- 第 {scan['evaluation']} 次试算的独立检查（{state}）"
+                                f"共 {scan['points']} 点，最大超标余量 {worst[0]:.3f} dB，"
+                                f"频率 {worst[1]:g} GHz。正值表示超标。")
         if details and details.get('macro_cycles'):
             cycles = details['macro_cycles']
             branches = [b for cycle in cycles for b in cycle['branches']]
@@ -373,7 +392,7 @@ def save_target_description(run, manifest, summary=None):
                         f"实算 {sum(b['trials'] for b in branches)} 次，"
                         f"其中拆旧建新 {sum(b['removed'] > 0 for b in branches)} 条。")
         if details and details.get('coarse_reentries'):
-            text.append(f"- 恢复分块粗搜 {len(details['coarse_reentries'])} 次。")
+            text.append(f"- 恢复{coarse} {len(details['coarse_reentries'])} 次。")
         if details and 'port_trials' in details:
             ports = details['port_trials']
             text.append(f"- 空间候选实算 P1 {ports.get('P1', 0)} 次，P2 {ports.get('P2', 0)} 次，"

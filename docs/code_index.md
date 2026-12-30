@@ -72,7 +72,15 @@
 
 | 文件 | 作用 |
 |---|---|
-| [`optimization/macro_dbs.py`](../optimization/macro_dbs.py) | 全图空白区定位、端口支节生长、拆旧建新与独立局部 DBS 调谐。 |
+| [`optimization/physics_maps.py`](../optimization/physics_maps.py) | 双端支路电流、像素导体损耗、耦合距离与空白探索图。 |
+| [`optimization/physics_moves.py`](../optimization/physics_moves.py) | 瓶颈加宽与长度补偿、单缝挖槽插指咬合（`interdigitate`）、近中距耦合补格、远端并行耦合臂（`parallel`）与尖端相对生长、绕线截短及随机重构候选。 |
+| [`optimization/auto_dbs.py`](../optimization/auto_dbs.py) | 分频带积分、有效反射、真实回峰和波纹评分、阶段引导与独立采样。 |
+| [`optimization/branch_moves.py`](../optimization/branch_moves.py) | 基于 Zhang-Suen 中心骨架与短毛刺过滤识别末端支路，映射回金属宽度生成整支伸缩、折返、分叉与沿主干换接候选。 |
+| [`optimization/growth.py`](../optimization/growth.py) | 六种风格双端二维基元随机生长（短支节、宽带、块状、折叠、团块、混合）、双端面积均衡及全行列连续长条软抑制。 |
+| [`optimization/structure_coarse.py`](../optimization/structure_coarse.py) | 组合支路级与耦合区级粗搜候选，保留分块补位及 ≤48 格低秩优先排序，并计算局部邻域调谐范围。 |
+| [`optimization/tree_growth.py`](../optimization/tree_growth.py) | 耦合优先双端树状起点生成（长短混合、叉指交错、折返嵌套与自由生长六种风格），满足镜像、直通、禁孤岛与禁对角约束。 |
+| [`optimization/macro_dbs.py`](../optimization/macro_dbs.py) | 全图空白区定位、端口支节生长、拆旧建新、基于独立 PNGF 网络状态的分支分级竞争晋级与局部邻域调谐。 |
+| [`optimization/start_competition.py`](../optimization/start_competition.py) | 独立 PNGF 私有网络封装 `LocalNetwork`、多风格起点三轮减半筛选、兼顾改善速度与结构差异的晋级选优及进度透传。 |
 | [`optimization/active_dbs.py`](../optimization/active_dbs.py) | 精修平台判断、短分支调度、局部拆除重建、退让控制与差异档案。 |
 | [`optimization/adaptive.py`](../optimization/adaptive.py) | 带通协同调度、统一约束、分阶段择优、群体及专项版管理、NSGA-II 选择、补频复评和提交。 |
 | [`optimization/bv_disconnected_seeds.py`](../optimization/bv_disconnected_seeds.py) | 沿用已建表的分散BV位置，补充各尺寸不直通随机图；检查真实接触区拓扑、复用缓存并导出完整几何与索引。 |
@@ -85,7 +93,7 @@
 | [`optimization/genetic.py`](../optimization/genetic.py) | 检测关键频点停滞，保留多样性种群，提供片区交叉、平移和连通支路变异。 |
 | [`optimization/lc_moves.py`](../optimization/lc_moves.py) | 在像素搜索中安排单臂、单齿和成组齿的可逆变化。 |
 | [`optimization/map_elites.py`](../optimization/map_elites.py) | 金属密度/上下跨度分箱、类别精英保留、均匀抽亲本及多尺度重画/槽线/支路/平移/交换。 |
-| [`optimization/mom_pixel_updates.py`](../optimization/mom_pixel_updates.py) | 缓存观测矩阵与逆矩阵的乘积、共享混合增删预览、DBS 可选频点并行，全图试算按频点有序并行，多频点低秩预览和接受，自适应与重启扰动流程保持原状态类型原子恢复掩码并使旧预览失效。 |
+| [`optimization/mom_pixel_updates.py`](../optimization/mom_pixel_updates.py) | 缓存观测矩阵与逆矩阵的乘积、共享混合增删预览、`fork` 共享只读频率表与线程池派生隔离私有网络状态、DBS 可选频点并行，全图试算按频点有序并行，多频点低秩预览和接受，自适应与重启扰动流程保持原状态类型原子恢复掩码并使旧预览失效。 |
 | [`optimization/mom_search.py`](../optimization/mom_search.py) | 校验 DBS 起点并分派四种 DBS（原版、两阶段、重启扰动、多尺度）、自适应多目标和旧版搜索、遗传/NSGA-II/MAP-Elites、回退和实时阈值，校验种群继承配置、分派独立论文式GA并为普通像素选择候选进程池或频点线程池，共享评分、单项指标保护、可选 4 GHz 保护与通带优先、历史最佳。 |
 | [`optimization/multiscale.py`](../optimization/multiscale.py) | 双端随机生长、多起点、分块调度、混合评分、频点探测与扩展、阶段统计。 |
 | [`optimization/multiscale_moves.py`](../optimization/multiscale_moves.py) | 对称分块、联合候选、灵敏度更新与自适应扰动。 |
@@ -97,7 +105,7 @@
 | [`optimization/pixel_topology.py`](../optimization/pixel_topology.py) | 按滤波器类型和 BV 结构解析本轮直通选项；检查端口接触，统计或禁止单格和多格浮置岛，识别两种对角接触，清理自动生成图案中的对角接触和浮置分量。 |
 | [`optimization/pngf_core.py`](../optimization/pngf_core.py) | 通用 PNGF 投影、响应和低秩更新代数。 |
 | [`optimization/pngf_dbs.py`](../optimization/pngf_dbs.py) | 通用分组二值搜索代数原型。 |
-| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、重启恢复与多尺度调度、四种对称策略与解除判断、无放回扫描、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
+| [`optimization/pngf_dbs_search.py`](../optimization/pngf_dbs_search.py) | 空白与极简掩码生成（含自定义偶数行）、全图 MoM 四种 DBS 的共用扫描、多风格起点分级筛选与 `dbs_screen` 进度、私有网络独立重启、重启恢复与多尺度调度、四种对称策略与解除判断、无放回扫描、批内择优、定期补频、镜像分组、严格最佳保护与局部极小跳出、收敛与频点线程管理。 |
 | [`optimization/random_seed.py`](../optimization/random_seed.py) | 生成指定连通、指定不连通或不限直通的全图随机起点，保留浮置金属并导出拓扑摘要。 |
 | [`optimization/regional_moves.py`](../optimization/regional_moves.py) | 构造共享边的成组候选，并在 5×5 区域间轮流选取。 |
 | [`optimization/restart_moves.py`](../optimization/restart_moves.py) | Qt无关的混合翻转、小步翻转、片区平移与局部重生成。 |
@@ -157,7 +165,18 @@
 | [`tests/benchmark_mom_pngf.py`](../tests/benchmark_mom_pngf.py) | 在实际 50×51 版图上运行多频翻转基准，比对完整求解与低秩试算。 |
 | [`tests/benchmark_paper_processes.py`](../tests/benchmark_paper_processes.py) | 独立测量论文式 GA 的 24 张初始候选，首代繁殖前主动停止，记录多进程吞吐量、内存和数值一致性。 |
 | [`tests/pngf_fixture.py`](../tests/pngf_fixture.py) | 供通用 PNGF/DBS 单元测试使用的独立标量算例。 |
+| [`tests/test_score_v2.py`](../tests/test_score_v2.py) | 分带积分、正反向有效反射、真实峰值和达标排名。 |
+| [`tests/test_macro_ladder.py`](../tests/test_macro_ladder.py) | 评分版本、五级调谐、差异保留和隔离网络复算。 |
+| [`tests/test_physics_maps.py`](../tests/test_physics_maps.py) | 电流投影、功率闭合和几何引导。 |
+| [`tests/test_physics_moves.py`](../tests/test_physics_moves.py) | 验证物理引导联合动作、单格缝挖槽插指、远端并行耦合臂与尖端共存、家族配额与硬约束。 |
+| [`tests/test_auto_dbs.py`](../tests/test_auto_dbs.py) | 自动评分、窗口调度、分支续调、时限、起点预调、重启以及隔离 PNGF 密扫和归档。 |
+| [`tests/test_branch_moves.py`](../tests/test_branch_moves.py) | 验证中心骨架短毛刺过滤、宽支路截面操作、沿主干换接、对称/锁定与长度上限。 |
+| [`tests/test_growth.py`](../tests/test_growth.py) | 验证双端随机生长六种风格轮换、掩码唯一性、端口与对称约束、非均匀线宽块比例及直通防整行填满。 |
+| [`tests/test_structure_coarse.py`](../tests/test_structure_coarse.py) | 验证支路/耦合两级粗搜开关、空间探索衔接及树状起点分级筛选配额。 |
+| [`tests/test_tree_growth.py`](../tests/test_tree_growth.py) | 验证树状起点六种风格、跨中线耦合臂、端口宽度、直通与对称约束及小尺寸回退。 |
+| [`tests/test_tree_ui.py`](../tests/test_tree_ui.py) | 验证树状起点与结构粗搜控件配置、首图生成、切换、不支持回退记录及归档说明。 |
 | [`tests/test_macro_dbs.py`](../tests/test_macro_dbs.py) | 粗搜恢复、平台触发、宏观生长和局部调谐、预算停止与 PNGF 复算。 |
+| [`tests/test_start_competition.py`](../tests/test_start_competition.py) | 验证 `PixelNetwork.fork` 私有状态隔离与直接复算一致性、三轮筛选步数分配及进度事件。 |
 | [`tests/test_active_dbs.py`](../tests/test_active_dbs.py) | 主动切换、分支隔离、形状生成、预算、停止和档案复算。 |
 | [`tests/test_adaptive_library.py`](../tests/test_adaptive_library.py) | 保护优先级、谐振器合法取值、真实小型试算、归档回溯、自动入口检查。 |
 | [`tests/test_ads_runtime_client.py`](../tests/test_ads_runtime_client.py) | 验证ADS原生任务失败及pending不能被外层成功响应误报为完成。 |

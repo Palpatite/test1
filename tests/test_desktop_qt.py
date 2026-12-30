@@ -48,8 +48,12 @@ class DesktopQtTests(unittest.TestCase):
                 w.forbid_diagonal.setChecked(True)
                 w.dbs_cap.setValue(3)
                 w._set_frequencies(target.endpoints)
+                before_seed = w.seed.value()
                 w.start.click()
                 self.wait_for(lambda: w.worker is None, timeout=30)
+                self.assertNotEqual(w.seed.value(),before_seed)
+                self.assertEqual(json.loads((w.run_directory/'manifest.json').read_text('utf8'))['config']['seed'],
+                                 w.seed.value())
                 self.assertEqual(w.run_state, 'finished', w.state.text())
                 best = best_checkpoint(w.run_directory)
                 original = w.session.best.mask.copy()
@@ -420,6 +424,8 @@ class DesktopQtTests(unittest.TestCase):
                 window.close()
 
     def test_discard_stop_button_and_close_delete_only_current_run(self):
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QMessageBox
         from desktop.app import MainWindow
         from desktop.worker import SearchWorker
         from tests.test_desktop_session import tiny_setup
@@ -442,7 +448,15 @@ class DesktopQtTests(unittest.TestCase):
                 directory = window.run_directory
                 self.assertTrue(window.discard_stop.isEnabled())
                 self.assertFalse(window.protect.isEnabled())
-                window.discard_stop.click()
+                with patch('desktop.app.QMessageBox.question', return_value=QMessageBox.StandardButton.No) as ask:
+                    window.discard_stop.click()
+                    ask.assert_called_once()
+                self.assertEqual(window.run_state, 'paused')
+                self.assertFalse(window.worker.control.discard_requested)
+                self.assertTrue(directory.exists())
+                with patch('desktop.app.QMessageBox.question', return_value=QMessageBox.StandardButton.Yes) as ask:
+                    window.discard_stop.click()
+                    ask.assert_called_once()
                 window.close()  # The implicit save-stop must not override explicit discard.
                 self.wait_for(lambda: window.worker is None, timeout=20)
                 self.assertFalse(directory.exists())

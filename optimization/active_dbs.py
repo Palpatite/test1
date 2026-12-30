@@ -17,21 +17,26 @@ class Schedule:
         self.recent = deque(maxlen=51)
         self.cycles = []
         self.archive = []
+        self.contenders = []
         self.counts = Counter()
         self.windows = []
+        self.window = {'deep':500,'auto':1000,'balanced':1500,'quick':2000,
+                       'fine':3000,'legacy':2000}[config.dbs_strategy]
+        self.slow = False
         self.last_reopen = None
 
     def platform(self, total):
         """Count real single/pair trials, never rejected geometry or previews."""
         self.windows.append(total)
         n = len(self.windows) - 1
-        if n == 400:
+        if n == min(400,self.window//4):
             return 'probe'
-        if n < 2000 or n % 2000:
+        if n < self.window or n % self.window:
             return None
-        before = self.windows[-2001]
+        before = self.windows[-self.window-1]
         slow = before - total < .005 * max(abs(before), 1.e-12)
-        if n == 10000:
+        self.slow = slow
+        if n == 5*self.window:
             start = self.windows[0]
             self.windows = [total]
             if start - total < .01 * max(abs(start), 1.e-12):
@@ -64,6 +69,14 @@ class Schedule:
         # Charge only real fine trials; round up small batches to include a pair.
         quotas = {name: max(1 if name == 'pairs' else 2, round(self.trials*w/self.weights[0]))
                   for name,w in zip(self.branches, self.weights[1:])}
+        # At a plateau, spend more of each short cycle away from the incumbent.
+        if self.config.dbs_strategy != 'legacy':
+            factor = 1.75 if self.slow else .75
+            if self.config.dbs_strategy == 'deep':
+                factor *= 1.5
+            elif self.config.dbs_strategy in ('fine','quick'):
+                factor *= .5
+            quotas = {name:max(1,round(n*factor)) for name,n in quotas.items()}
         self.trials = 0
         return quotas
 
@@ -72,7 +85,9 @@ class Schedule:
 
     def rebase(self, total):
         self.windows = [total]
+        self.slow = False
         self.last_reopen = None
+        self.contenders.clear()
         self.archive.clear()
         self.recent.clear()
         self.recent.append(total)

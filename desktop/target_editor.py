@@ -38,6 +38,7 @@ PARAMETER_HELP = {
     'dbs_active': ('主动探索', '精修时定期开辟短分支。与空间探索同时开启可向空白区生长并局部调谐。', '宏观调谐允许新结构单独优化，只有刷新最佳才提交。退让设为 0 时仍严格限制。'),
     'dbs_interval': ('主动探索间隔 / 接受步', '精修累计接受指定步数后探索。连续 40 次精修试算或 50 步改善不足 3% 也会触发。', '调小可更频繁地切换到分块、路径、重建和联合翻转。'),
     'dbs_strict_start': ('严格使用起点', '指定版图、空白和极简起点直接进入搜索。', '关闭后按起点数筛选。全随机始终允许筛选。'),
+    'dbs_structural': ('支路与耦合区粗搜', '按支路和耦合区调整版图。', '取消勾选后使用原有 4×4、2×2 分块粗搜。'),
     'dbs_spatial': ('空间探索', '从两端金属边界生成滑动区块、连续路径和联合候选。', '优先试算较少访问的区域，不改变评分或放宽拓扑限制。'),
     'dbs_s22': ('通带 S22', '输出端反射使用与 S11 相同的通带上限。', '同时加入超标评分、达标判断和补频筛选。'),
     'dbs_loss_pct': ('重启最大退让 / %', '按历史最佳总分绝对值计算，基数最小为 1。', '0 严格限制，-1 不限。正值约束重启及短分支初始退让，宏观调谐使用独立起点分数，仍遵守指标保护。'),
@@ -268,7 +269,27 @@ class TargetEditor(QDialog):
                       ('dbs_restart_candidates', 1, 32)]
             if config.enhancement == MULTISCALE:
                 self.scoring.setEnabled(False)
-                for key in ('dbs_strict_start', 'dbs_spatial', 'dbs_s22', 'dbs_active'):
+                self.strategy = QComboBox()
+                for key,label in [('auto','全自动'),('quick','快速验证'),('balanced','均衡优化'),
+                                  ('deep','深度探索'),('fine','精细收敛'),('legacy','原有手动策略')]:
+                    self.strategy.addItem(label,key)
+                self.strategy.setCurrentIndex(self.strategy.findData(config.dbs_strategy))
+                fields.addRow('优化策略',self.strategy)
+                self.auto_seed = QCheckBox('每次启动自动更换种子')
+                self.auto_seed.setChecked(config.dbs_auto_seed)
+                fields.addRow(self.auto_seed)
+                self.unlimited = QCheckBox('不限无改善重启次数')
+                self.unlimited.setChecked(config.dbs_unlimited)
+                fields.addRow(self.unlimited)
+                self.seconds = QSpinBox()
+                self.seconds.setRange(0,31536000)
+                self.seconds.setSpecialValueText('不限')
+                self.seconds.setValue(config.dbs_time_limit)
+                fields.addRow('搜索时限 / 秒',self.seconds)
+                self.advanced = QCheckBox('展开高级参数')
+                self.advanced.setChecked(config.dbs_strategy == 'legacy')
+                fields.addRow(self.advanced)
+                for key in ('dbs_strict_start', 'dbs_structural', 'dbs_spatial', 'dbs_s22', 'dbs_active'):
                     option = QCheckBox(PARAMETER_HELP[key][0])
                     option.setChecked(getattr(config, key))
                     self.multiscale_options[key] = option
@@ -386,6 +407,31 @@ class TargetEditor(QDialog):
             self.sampling.setEnabled(False)
             self.preset_status.setText(f'{structure.label}使用固定带通目标和 {len(self._frequencies)} 个采样点。'
                                        '灰色选项不适用于当前结构或算法。')
+        if method == MULTISCALE:
+            def refresh_multiscale():
+                visible = self.advanced.isChecked()
+                for key, option in self.multiscale_options.items():
+                    fields.setRowVisible(option, visible and (key != 'dbs_structural' or self.strategy.currentData() != 'legacy'))
+                for key, field in self.params.items():
+                    applicable = (key.startswith('dbs_')
+                                  or (key == 'island_weight' and config.allow_islands)
+                                  or (key in ('paper_initial_density', 'paper_density_max') and field.isEnabled()))
+                    if key == 'dbs_restart_patience' and self.unlimited.isChecked():
+                        applicable = False
+                    fields.setRowVisible(field, visible and applicable)
+                for field in (self.selection, self.restarts, self.external_seeds,
+                              self.scoring, self.protect, self.bounded):
+                    fields.setRowVisible(field, False)
+            self.advanced.toggled.connect(lambda _: refresh_multiscale())
+            self.strategy.currentIndexChanged.connect(lambda _: refresh_multiscale())
+            self.unlimited.toggled.connect(lambda _: refresh_multiscale())
+            refresh_multiscale()
+        else:
+            for key in ('tabu_tenure', 'escape_steps', 'max_excursion', 'temperature', 'cooling'):
+                fields.setRowVisible(self.params[key], self.params[key].isEnabled())
+            for key, field in self.params.items():
+                if key.startswith('paper_'):
+                    fields.setRowVisible(field, field.isEnabled())
         note = QLabel('支持贪心、禁忌、退火和固定支路 DBS。' if local else
                       '论文式 GA 单独使用专属参数，按繁殖代数结束，试算次数不限。')
         if self.dbs:
@@ -395,8 +441,8 @@ class TargetEditor(QDialog):
         if method == 'dbs_restart':
             note.setText('单像素 DBS 收敛后不立即停止：从历史最佳版做多像素成块/平移扰动跳出死胡同并再次运行单像素 DBS，连续指定轮数未刷新最佳或达到安全上限才停止。')
         if method == MULTISCALE:
-            note.setText('仅用综合指标，未达标时按均方超标 60% 和最差点超标平方 40% 评分。'
-                         '空间探索、粗搜、精修、补频和重启共用安全上限。通带 S22 可选，使用 S11 上限。')
+            note.setText('全自动按传输、匹配和达标程度切换评分与批量，历史最佳固定评分。深度探索会延长分支调谐。'
+                         '不限重启且无时限和预算时需手动停止。原有手动策略保留单次补频与首次改善。')
         if self.dbs:
             if config.dbs_symmetry_policy == 'force':
                 note.setText('全程上下对称。镜像组触及锁定区时整组跳过，联合搜索和重启也保持对称。')
@@ -559,6 +605,9 @@ class TargetEditor(QDialog):
     def config(self, original):
         base = original
         params = {key: box.value() for key, box in self.params.items()}
+        if original.enhancement == MULTISCALE:
+            params.update(dbs_strategy=self.strategy.currentData(), dbs_auto_seed=self.auto_seed.isChecked(),
+                          dbs_unlimited=self.unlimited.isChecked(), dbs_time_limit=self.seconds.value())
         params.update({key: box.isChecked() for key, box in self.multiscale_options.items()})
         if original.paper_density_max is None and params['paper_density_max'] == params['paper_initial_density']:
             params['paper_density_max'] = None

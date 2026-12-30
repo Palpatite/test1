@@ -105,7 +105,7 @@ def seeds(mask, space, mode, cycle):
             break
 
 
-def relax(base, seed, space, mode, evaluate, stopped, budget):
+def relax(base, seed, space, mode, evaluate, stopped, budget, radii=(2,4)):
     """Cold-start a private local search. No mutation of the incumbent or seed."""
     if stopped() or budget < 1:
         return None
@@ -117,8 +117,8 @@ def relax(base, seed, space, mode, evaluate, stopped, budget):
     protected = added & (distance_transform_edt(~base) >= 2)
     seen = {np.packbits(seed).tobytes(), np.packbits(base).tobytes()}
     used = 1
-    for radius in (2, 4):
-        zone = binary_dilation(seed ^ base, iterations=radius)
+    for radius in radii:
+        zone = binary_dilation(seed ^ base, iterations=radius) if radius else np.ones_like(base)
         if radius == 2:
             zone &= ~protected & ~base
         cells = [p for p in map(tuple, np.argwhere(zone).tolist()) if p in space.allowed]
@@ -153,8 +153,59 @@ def relax(base, seed, space, mode, evaluate, stopped, budget):
     return local
 
 
-def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped):
+def guided_seeds(policy, mode, base, best, oracle, index):
+    """Use the live fields, then fill vacant slots with survivors and sector growth."""
+    from optimization.physics_maps import maps
+    from optimization.physics_moves import proposals
+    from itertools import chain
+
+    space = policy.spatial
+    fields = maps(oracle, best.get('sample_ghz', ()), policy.config.target,
+                  space.visits, base=base, topology=space.topology)
+    candidates = chain(proposals(base, space, mode, fields),
+                       (('survivor', m) for m in policy.active.contenders),
+                       (('sector', m) for m in seeds(base, space, mode, index)))
+    seen = {np.packbits(base).tobytes()}
+    for source, mask in candidates:
+        key = np.packbits(mask).tobytes()
+        if key in seen or not space.topology.inspect(mask).valid:
+            continue
+        if mode == 'ud' and not np.array_equal(mask, mask[::-1]):
+            continue
+        if any(cell not in space.allowed for cell in map(tuple, np.argwhere(mask != base))):
+            continue
+        seen.add(key)
+        yield source, mask
+
+
+def _promote(pool, count, size):
+    """Keep the leader and reserve one slot for a distinct alternative through L3."""
+    pool.sort(key=lambda item: item[0])
+    finalists = pool[:count]
+    if len(pool) > count:
+        leader = pool[0][1]
+        def distance(item):
+            return int(np.count_nonzero(item[1] != leader))
+        diverse = [item for item in pool[1:] if distance(item) >= max(2, size//200)]
+        if diverse:
+            alternative = max(diverse, key=lambda item: (item[2]['gain'] > 0, distance(item)))
+            if not any(item is alternative for item in finalists):
+                finalists[-1] = alternative
+    return finalists
+
+
+def _progress(before, after):
+    """A smaller guide score alone does not justify another long private run."""
+    return (after['total'] < before['total'] and any(
+        key in before and key in after and after[key] < before[key] - 1.e-6
+        for key in ('max_loss', 'worst_violation_cost')) or
+        (after['total'] < before['total'] and
+         after.get('worst_pass_s21_db', -np.inf) > before.get('worst_pass_s21_db', -np.inf) + .001))
+
+
+def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, oracle=None):
     """Give each seed its own score baseline while keeping the main network frozen."""
+    from optimization.start_competition import LocalNetwork
     schedule = policy.active
     reports = policy.summary.setdefault('macro_cycles', [])
     index = len(reports)
@@ -163,34 +214,94 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped):
     # Zero is an explicit strict setting. Positive limits still apply to ordinary
     # restart/short branches, not to the private starting score of a new topology.
     limit = 0 if policy.config.dbs_loss_pct == 0 else -1
-    count = {'probe': 2, 'plateau': 4, 'stagnation': 6}[cause]
-    for seed in seeds(base, policy.spatial, mode, index):
-        if stopped() or len(cycle['branches']) >= count:
-            break
+    from itertools import islice
+    legacy = policy.config.dbs_strategy == 'legacy'
+    if legacy:
+        count = {'probe': 2, 'plateau': 4, 'stagnation': 6, 'escape': 8}[cause]
+        fresh = (('sector', m) for m in islice(seeds(base,policy.spatial,mode,index), count))
+        first_budget = 250 if cause == 'stagnation' else 100
+    else:
+        fresh = islice(guided_seeds(policy, mode, base, best, oracle, index), 8)
+        first_budget = 80
+
+    def run(seed, budget, radii, source, level, previous=None):
+        if np.array_equal(seed,base):
+            return None
         summary = dict(trials=0, removed=int((base & ~seed).sum()), added=int((seed & ~base).sum()))
+        summary.update(resumed=level > 1 or source == 'survivor', budget=budget,
+                       radius=radii[-1], source=source, level=level)
+        first = last = None
         cycle['branches'].append(summary)
         local = base
         local_rank = None
+        network = LocalNetwork(oracle, seed) if oracle is not None else None
 
         def preview(mask, op, step):
-            nonlocal local, local_rank
+            nonlocal local, local_rank, first, last
             change = tuple(map(tuple, np.argwhere(mask != local).tolist()))
-            result = evaluate(mask, 'macro', None, op, limit, step, change)
+            if network is not None:
+                response = network.preview(mask)
+                result = evaluate(mask, 'macro', None, op, limit, step, change, response)
+            else:
+                result = evaluate(mask, 'macro', None, op, limit, step, change)
             if result is None:
                 return None
             metrics, blocked, _ = result
             summary['trials'] += 1
             schedule.counts['macro'] += 1
             if step == 0:
+                first = metrics
                 summary['seed_total'] = metrics['total']
             if blocked:
                 return None
-            rank = metrics['rank']
+            rank = metrics.get('guide_rank',metrics['rank'])
             if local_rank is None or rank < local_rank:
+                last = metrics
                 local, local_rank = mask, rank
+                if network is not None:
+                    network.advance()
                 summary['tuned_total'] = metrics['total']
-                summary['beats_best'] = bool(rank < best['rank'])
+                summary['beats_best'] = bool(metrics['rank'] < best['rank'])
             return rank
 
-        relax(base, seed, policy.spatial, mode, preview, stopped,
-              250 if cause == 'stagnation' else 100)
+        relax(base, seed, policy.spatial, mode, preview, stopped, budget, radii)
+        if local_rank is None:
+            return None
+        gain = (summary['seed_total']-summary['tuned_total'])/max(1.,abs(summary['seed_total']))
+        summary['gain'] = gain
+        summary['streak'] = (previous['streak'] if previous else 0) + 1 if _progress(first,last) else 0
+        return (summary['tuned_total']-max(0.,gain)*abs(best['total']),local,summary)
+
+    pool = []
+    for source, seed in fresh:
+        if stopped():
+            return
+        item = run(seed, first_budget, (2,4), source, 1)
+        if item:
+            pool.append(item)
+    if legacy:
+        return
+    for level, count, budget, radius in ((2,4,240,10), (3,2,600,14)):
+        if not pool or stopped():
+            return
+        finalists = _promote(pool, count, base.size)
+        pool = []
+        for _, mask, previous in finalists:
+            if stopped():
+                return
+            item = run(mask, budget, (radius,), previous['source'], level, previous)
+            if item:
+                pool.append(item)
+
+    pool.sort(key=lambda item: item[0])
+    for level, budget in ((4,1200),(5,3000)):
+        if not pool or stopped() or (level == 5 and cause not in ('stagnation','escape')):
+            break
+        _, mask, previous = pool[0]
+        if previous['streak'] < 2 or np.count_nonzero(mask != base) < max(2,base.size//200):
+            break
+        item = run(mask, budget, (16,), previous['source'], level, previous)
+        if not item:
+            break
+        pool[0] = item
+    schedule.contenders = [mask.copy() for _,mask,_ in pool]

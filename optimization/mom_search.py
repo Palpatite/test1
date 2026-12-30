@@ -91,6 +91,10 @@ class SearchConfig:
     dbs_spatial: bool = True
     dbs_s22: bool = False
     dbs_loss_pct: int = 5
+    dbs_strategy: str = 'legacy'
+    dbs_auto_seed: bool = False
+    dbs_unlimited: bool = False
+    dbs_time_limit: int = 0
     dbs_active: bool = True
     dbs_interval: int = 20
     dbs_pairs: int = 2000
@@ -98,6 +102,8 @@ class SearchConfig:
     allow_islands: bool = True
     forbid_diagonal: bool = False
     dbs_symmetry_policy: str = 'free'
+    dbs_tree_growth: bool = False
+    dbs_structural: bool = True
 
     @property
     def network_mode(self):
@@ -107,6 +113,11 @@ class SearchConfig:
 
     def __post_init__(self):
         object.__setattr__(self, 'target', target_from(self.target))
+        if type(self.dbs_tree_growth) is not bool or type(self.dbs_structural) is not bool:
+            raise ValueError('树状生长与结构粗搜开关必须是布尔值')
+        if self.dbs_tree_growth and (self.enhancement != MULTISCALE or
+                                     self.dbs_dual_growth is not True or self.dbs_random_start is not True):
+            raise ValueError('双端树状生长仅用于自适应多尺度 DBS 双端随机起点')
         if type(self.forbid_diagonal) is not bool:
             raise ValueError('禁止对角接触必须是布尔值')
         if type(self.allow_islands) is not bool:
@@ -124,6 +135,12 @@ class SearchConfig:
             if self.dbs_symmetry_policy == 'free' and self.dbs_symmetry != 'none':
                 object.__setattr__(self, 'dbs_symmetry_policy', 'auto')
             if self.enhancement == MULTISCALE:
+                if self.dbs_strategy not in ('auto','quick','balanced','fine','deep','legacy'):
+                    raise ValueError('未知多尺度策略')
+                if type(self.dbs_time_limit) is not int or self.dbs_time_limit < 0:
+                    raise ValueError('运行时限必须为非负整数秒')
+                if any(type(v) is not bool for v in (self.dbs_auto_seed, self.dbs_unlimited)):
+                    raise ValueError('随机种子与重启开关必须是布尔值')
                 if self.scoring_mode != 'all' or self.matching_focus or self.lc_pass_priority:
                     raise ValueError('自适应多尺度 DBS 需要综合指标')
                 if self.dbs_symmetry not in ('none', 'ud'):
@@ -918,7 +935,8 @@ def search_mom(store, frequencies_ghz, initial_mask, config, cells=None, checkpo
     """Explicit entry point for a future real run; there is intentionally no CLI."""
     frequencies_ghz = tuple(frequencies_ghz)
     topology = PixelTopology.from_layout(store.layout, connection_requirement(config.target, config.dc_path_policy))
-    replace(topology, allow_islands=config.allow_islands, forbid_diagonal=config.forbid_diagonal).validate(initial_mask)
+    if initial_mask is not None:
+        replace(topology, allow_islands=config.allow_islands, forbid_diagonal=config.forbid_diagonal).validate(initial_mask)
     if config.enhancement == 'paper_ga' and config.paper_workers > 1:
         from optimization.paper_processes import population_network
         with population_network(store, np.asarray(frequencies_ghz)*1e9, initial_mask,

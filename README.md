@@ -50,7 +50,7 @@ $py = '.\tools\python313\tools\python.exe'
 | 模型识别、后台任务、暂停和停止 | [model_selection.py](desktop/model_selection.py) · [worker.py](desktop/worker.py) · [session.py](desktop/session.py) |
 | 几何、馈点、基线绘图 | [pixel_design.py](geometry/pixel_design.py) · [mom_layout.py](geometry/mom_layout.py) · [plot_actual_copper.py](picture/plot_actual_copper.py) |
 | 频带、评分、连通约束 | [filter_target.py](optimization/filter_target.py) · [objective.py](optimization/objective.py) · [pixel_topology.py](optimization/pixel_topology.py) |
-| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [multiscale_moves.py](optimization/multiscale_moves.py) · [spatial_dbs.py](optimization/spatial_dbs.py) · [active_dbs.py](optimization/active_dbs.py) · [macro_dbs.py](optimization/macro_dbs.py) |
+| 多尺度策略与翻转 | [multiscale.py](optimization/multiscale.py) · [growth.py](optimization/growth.py) · [tree_growth.py](optimization/tree_growth.py) · [branch_moves.py](optimization/branch_moves.py) · [structure_coarse.py](optimization/structure_coarse.py) · [start_competition.py](optimization/start_competition.py) · [multiscale_moves.py](optimization/multiscale_moves.py) · [spatial_dbs.py](optimization/spatial_dbs.py) · [active_dbs.py](optimization/active_dbs.py) · [macro_dbs.py](optimization/macro_dbs.py) · [auto_dbs.py](optimization/auto_dbs.py) · [physics_maps.py](optimization/physics_maps.py) · [physics_moves.py](optimization/physics_moves.py) |
 | 搜索分派与引擎 | [mom_search.py](optimization/mom_search.py) · [pngf_dbs_search.py](optimization/pngf_dbs_search.py) · [paper_ga.py](optimization/paper_ga.py) |
 | 物理表、低秩更新、直接复算 | [mom_global_pngf.py](simulation/mom_global_pngf.py) · [mom_pixel_updates.py](optimization/mom_pixel_updates.py) · [validate_model.py](simulation/validate_model.py) |
 | 固定 BV、双支路、四角 | [positioned_bv_model.py](simulation/positioned_bv_model.py) · [hybrid_search_model.py](simulation/hybrid_search_model.py) · [corner_search_model.py](simulation/corner_search_model.py) |
@@ -62,9 +62,17 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 当前状态与限制
 
-**双端随机生长**　在手动优化的「自适应多尺度 DBS」起点菜单中选择。首图和筛选候选均从两端分别生长，普通「全随机」仍按原方式逐格抽样。起点数为 1 可直接使用首图。尚未比较完整优化后的达标率，下一步按相同预算对比全随机与双端随机。
+**协作讨论**　见 [Codex 与 Antigravity 记录](Codex_Antigravity.md)。60 张普通纯像素双端起点均有竖直空带，其中 13 张没有相隔 1～3 个空格的双端正对像素。已在 `physics_moves.py` 接入跨 1～3 格缝隙同时挖槽插指（`interdigitate`）及远端并排平行耦合段（`parallel`，与尖端相对 `remote` 并存互补）。对上述 60 张双端起点实测几何合法命中率分别为 `interdigitate` 47/60（即凡存在 1～3 格正对缝的 47 张均命中，正对边增量中位数 +4）、`parallel` 60/60（正对边增量中位数 +12）。生产规模等预算整轮优化收益与起点形式优劣仍待对照验证。
 
-**循环粗搜与宏观调谐**　自适应多尺度 DBS 在补入新频点、成功重启和宏观改善后重建分块队列。开启「主动探索」和「空间探索」可按平台期切换至[宏观调谐](docs/algorithms.md#宏观调谐)，从端口主体向空白区域伸出支节，或同时拆除旧金属。保留孤岛、对角、锁定、直通与对称限制。既有运行不会自动切换。下一步按相同预算和采样进行多种子对照，尚未验证整轮优化收益。
+**自适应 DBS 评分与结构探索**　非 legacy 策略使用 `dbs-v2`。通带、阻带分段积分，保留最差点。超额耗散计入有效反射，真实 S 参数负责达标与回峰检测。各阶段考虑 S21 波动。已有归档保留原分数，旧版与新版分数不可直接比较。打开主动和空间探索可启用电流引导的五级调谐，详见[算法说明](docs/algorithms.md#全自动与预设)。
+
+**验证范围**　普通纯像素与树状/支路/耦合粗搜相关 **95 项测试全部通过**（其中新增专项 43 项、其余多尺度/DBS/界面回归 52 项），覆盖 `tree_growth`、`branch_moves`、`structure_coarse`、`tree_ui`、评分、起点筛选、物理引导、五级调谐、低秩更新和归档。已在 `51×50 · 50 μm` 的 `2026.12.17_SiC`（3 μm 厚金）与原版 `SiC`（0.4 μm 薄金属）真实 PNGF 表上完成 12–13 GHz 带通（13 频点、160 次总预算、禁直通/禁孤岛/禁对角、种子 42/77）三组隔离等预算对照：接回 `耦合粗搜` 后的双端空间探索后，`tree+struct` 在 4 组中有 3 组取得最低总分和最高通带最差 `S21`（3 μm：`seed=42` `total=149.98 / S21=-21.00 dB` 优于 `dual+block` 的 `196.45 / -25.20 dB`，`seed=77` `179.86 / -22.33 dB` 优于 `193.86 / -24.13 dB`；0.4 μm：`seed=42` `75.35 / -8.73 dB` 优于 `108.85 / -14.28 dB`，`seed=77` `tree+block` 以 `95.43 / -13.24 dB` 略优）；同时观察到树状起点在短预算下的通带最大耗散 `max_loss` 普遍偏高（`0.71–0.96` vs `dual` 的 `0.54–0.83`），且 `dual+block` 在 160 步内几乎全耗在 `空间探索`、`tree+struct` 则完整走完 `支路20 → 耦合20 → 空间69–120 → 单像素0–51`。尚未进行长预算生产级优化或 ADS 全波校准。下一步加大预算验证 `tree+struct` 在后续单像素与宏观阶段的收敛与耗散变化，再决定是否启用新传输峰晋级规则。
+
+**全自动多尺度 DBS**　新开手动优化窗口，选择「自适应多尺度 DBS → 空白 · 双端随机生长」。在「目标与算法参数」选择全自动、快速验证、均衡优化、深度探索、精细收敛或原有手动策略。新窗口默认全自动、自动种子、通带 S22 和不限无改善重启次数。要复现时关闭自动种子，填入归档种子。要控制成本，设置安全上限或搜索时限；二者都为 0 且不限重启时可能持续运行到手动停止。历史配置缺少策略字段时沿用旧算法。详见[策略与预算](docs/algorithms.md#全自动与预设)。
+
+**双端随机生长与分级筛选**　在手动优化的「自适应多尺度 DBS」起点菜单中选择。首图和筛选候选按 `稀疏短支节 / 宽带 / 块状 / 折叠 / 不规则团块 / 混合` 六种结构风格混合二维基元双端均衡生长，并施加连续长条软抑制；全自动及预设策略下采用三轮减半分级筛选（如 `auto` 为 `6×30 → 3×150 → 2×500` 步），界面实时显示轮次、候选序号、结构风格、本轮步数与改善百分比。普通「全随机」仍按原方式逐格抽样。起点数为 1 可直接使用首图。尚未比较完整优化后的达标率，下一步按相同预算对比全随机与多风格双端随机。
+
+**循环粗搜与宏观调谐**　自适应多尺度 DBS 在补入新频点、成功重启和宏观改善后重建分块队列。开启「主动探索」和「空间探索」可按平台期切换至[宏观调谐](docs/algorithms.md#全自动与预设)，从端口主体向空白区域伸出支节，或同时拆除旧金属。保留孤岛、对角、锁定、直通与对称限制。既有运行不会自动切换。下一步按相同预算和采样进行多种子对照，尚未验证整轮优化收益。
 
 **换算法续用版图**　手动优化结束并保存最佳版图后，切换到「仅贪心」等算法会选中上轮最优，保留当前目标与几何约束。若要另选起点，可在切换后重新选图。起点与约束冲突时，页面提示原因并禁用开始按钮。自适应多尺度 DBS 仍限普通平面像素。下一步在实际使用中核对旧归档和特殊结构的兼容性。
 
@@ -95,9 +103,13 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 本地 PNGF 实现思路和下一步
 
-双端随机生长只生成掩码，复用相同尺寸和馈电的 PNGF 表。首图使用独立种子流，后续候选按当前对称策略、锁定和几何约束过滤，额外候选计入总试算。通过初筛后不再约束两侧面积，沿用多尺度优化流程。
+自动策略沿用匹配的 PNGF 表。以当前频率网格对每段超标平方作归一化梯形积分，积分均值占 60%，最大值占 40%。非达标最佳使用固定综合权重，搜索引导按阶段调权。端口反射功率加上超过门限余量的耗散，再转 dB 评分。实际达标和达标后排名不变。宏观阶段按通带频率间隔加权投影两端激励下的活动支路电流和欧姆损耗，不为绘制热图求逆。只标记不同端口分量间的耦合缝；近中距耦合同时安排缝隙补格与跨 1～3 格缝隙原子挖槽插指（要求保持断开并严格增加单格正对边数），远端探索先排除不可达区域，再按深度和访问次数同时生成尖端相对与 6～12 格并排平行耦合臂。当前版图偏离历史最佳时，共有支路电流仅作为选点参考。验证功率时另计固定金属和介质损耗，排除参考负载。
 
-宏观分支与短分支共用主网络的累计差异预览。单、双格阶段每 2000 次实算改善不足 0.5% 时切换，10000 次改善不足 1% 时加深重构。第 400 次先探测。候选先保护旧主体与新增支节深处，再开放局部耦合边缘，按分支自身评分调谐，仍计入全局预算。设为零退让时严格拦截差解。仅严格刷新历史最佳才提交。大尺寸远目标分段接近，单条路径最多 64 格，镜像另计。详见[专项测试](tests/test_macro_dbs.py)。
+根据历史最佳的电气表现调整当前批次的搜索方向，临时分支逐级扩大范围，只有刷新固定排名才能更新最佳。补频前回到历史最佳，直接解额外频点，四分点单独报告，中点择优入表，重置跨轮分支。仅在同一采样网格比较分值。独立检查针对检查时的版图，不能保证最终版图连续频带达标。下一步在同一 51×50 模型做多种子、等预算与等耗时对照，另查损耗及全波一致性。
+
+双端随机生长只生成掩码，复用相同尺寸和馈电的 PNGF 表。首图与多起点候选按六种几何风格混合短支节、2～4 格宽带、矩形块、L/U 折叠、邻域团块和分叉生长，并对新增像素触及的全部行列施加长直条软抑制。起点分级筛选、宏观分支局部调谐与独立重启统一通过 `PixelNetwork.fork` / `LocalNetwork` 建立共享只读 `FrequencyTable` 与频点线程池的独立网络状态（差异 ≤48 格走低秩派生并复制底层数组防止别名，差异 >48 格并行求逆一次，基准矩阵使用复对称求解以控制混合更新误差），后续局部翻转均在私有状态上做单步低秩预览与提交，避免相对于主版图反复求解上千条累计支路差异；轮次间仅保留布尔掩码，同一时刻最多驻留一个临时求解器。通过初筛后不再约束两侧面积，沿用多尺度优化流程。
+
+原有手动策略下，宏观调谐使用独立网络，短分支使用主网络预览。单、双格阶段每 2000 次实算改善不足 0.5% 时切换，10000 次改善不足 1% 时加深重构。第 400 次先探测。候选先保护旧主体与新增支节深处，再开放局部耦合边缘，按分支自身评分调谐，仍计入全局预算。设为零退让时严格拦截差解。仅严格刷新历史最佳才提交。大尺寸远目标分段接近，单条路径最多 64 格，镜像另计。详见[专项测试](tests/test_macro_dbs.py)。
 
 切换算法时通过归档的最佳检查点重新预览掩码，清除随机或模板起点选择。自动优化打开历史轮次时按指定版图启动，不沿用原算法的起点模式。从历史结果新开普通像素或 BV 优化窗口时，若有有效目标及配置，读取直通、孤岛、对角接触设置。后续手动换图不重复导入这些开关。界面和后台共用 `desktop.session.validate_start` 校验指定掩码与 DBS 模板，随机起点仍由各自的生成流程检查。PNGF 表和求解方式不变。
 
@@ -131,6 +143,8 @@ $py = '.\tools\python313\tools\python.exe'
 
 ## 验证与维护
 
+全自动策略、多风格双端生长、三轮起点分级筛选、私有网络隔离、宏观调谐、旧 DBS、多尺度、几何约束、运行存储、桌面与会话等回归测试均已通过（其中多尺度/生长/筛选/自动与宏观调谐及桌面界面相关专项与回归共 79 项全部通过）。在 51×50、100 μm SiC 网格上连续抽样 120 张六风格双端起点均通过端口断开、无孤岛及无对角接触校验，水平/垂直最长连续金属由原版的 45～48 格压降至常规 12～29 格（个别宽带高密样本最高 34 格）；在 51×50、29 频点、2 线程下（后台存在并发满载任务竞争时）实测跨 693 格差异候选的 `PixelNetwork.fork` + 80 次单像素局部调谐（含 12 次接受）总耗时约 83.4 秒，调谐后复数 S 参数与独立重建 `PixelNetwork` 直接求解的最大绝对差为 `3.60e-13`，基准矩阵 `np.linalg.inv` 较原 `scipy.linalg.solve(..., assume_a='sym')` 单次求逆提速约 2.5 倍（矩阵差 `2.1e-17`）。5×5 临时 PNGF 验证双端预调、三轮减半筛选、连续重启、分轮补频、独立检查和归档回读。未发起新的正式生产优化，正在运行的既有进程未受干预，尚未验证生产尺寸整轮优化后的达标率及 ADS 全波一致性。
+
 双端随机生长在 51×50、100 μm SiC 网格上抽查种子 42–61，均通过两端断开、禁止孤岛及禁止对角检查。较小侧占总金属的 44.94%～49.92%。种子 42 两侧为 486 和 482 格，匹配原有 PNGF 表指纹。5×5 隔离建表验证四起点筛选与五次试算的预算和归档。运行专项检查可用 `& $py -B -m unittest tests.test_multiscale.DualGrowthTests tests.test_multiscale_ui -q`。
 
 本轮宏观调谐、主动探索、多尺度、空间候选、DBS、几何约束与多尺度界面共 58 项回归通过。51×50 隔离复算使用 0c7664ea 的最佳掩码、匹配的 PNGF 指纹及归档 32 个频点。单个拆旧建新候选经过 100 次实算，左上角（行 36–50、列 0–19）金属由 23 增至 70 格，总分从 833.86 降至 317.17，仍高于主版 96.26，主版未变。调谐后复数 S 与直接求解最大绝对差约 1.06e-11。这是单分支验证，未启动生产优化或全波校准。
@@ -147,7 +161,9 @@ $py = '.\tools\python313\tools\python.exe'
 $env:QT_QPA_PLATFORM = 'offscreen'
 & $py -B -m unittest tests.test_desktop_qt.DesktopQtTests.test_multiscale_to_greedy_uses_saved_best tests.test_initial_target -q
 & $py -B -m unittest tests.test_island_policy tests.test_diagonal_policy -q
-& $py -B -m unittest tests.test_macro_dbs tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
+# 普通纯像素 DBS 专项
+& $py -B -m unittest tests.test_score_v2 tests.test_physics_maps tests.test_physics_moves tests.test_macro_ladder tests.test_growth tests.test_start_competition tests.test_auto_dbs tests.test_macro_dbs tests.test_multiscale tests.test_multiscale_moves tests.test_spatial_dbs tests.test_active_dbs tests.test_pngf_dbs_search.DBSTests.test_complex_previews_and_repeated_refresh -q
+& $py -B -m unittest tests.test_growth tests.test_start_competition tests.test_auto_dbs tests.test_macro_dbs tests.test_multiscale tests.test_multiscale_moves tests.test_multiscale_ui tests.test_spatial_dbs tests.test_active_dbs -q
 & $py -B -m unittest tests.test_custom_size tests.test_experiment_profiles -q
 & $py -B -m unittest tests.test_pngf_dbs_search tests.test_library_view tests.test_run_storage -q
 & $py -B -m unittest discover -s tests -q
