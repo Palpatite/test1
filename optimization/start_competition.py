@@ -32,6 +32,7 @@ class Entry:
     style: str
     metrics: dict = None
     initial: float = None
+    slot: int = 1
 
     def gain(self):
         return (self.initial-self.metrics['total']) / max(abs(self.initial),1.)
@@ -157,7 +158,7 @@ def compete(oracle, current, groups, mode, topology, config, rng, report, stoppe
             report['tree_fallback'] = True
     first_style = GROWTH_STYLES[0] if config.dbs_random_start else '当前起点'
     start_style = 1 if config.dbs_random_start else 0
-    entries = [Entry(oracle.mask.copy(),first_style,current,current['total'])]
+    entries = [Entry(oracle.mask.copy(),first_style,current,current['total'],1)]
     seen = {np.packbits(oracle.mask).tobytes()}
     editable = {cell for group in groups for cell in group}
     candidates = dual_candidates(topology,rng,mode,config.dbs_starts,lambda: not stopped(),start_style=start_style)
@@ -166,7 +167,7 @@ def compete(oracle, current, groups, mode, topology, config, rng, report, stoppe
         if key in seen or any(tuple(p) not in editable for p in np.argwhere(mask != oracle.mask)):
             continue
         seen.add(key)
-        entries.append(Entry(mask,GROWTH_STYLES[(start_style+i)%len(GROWTH_STYLES)]))
+        entries.append(Entry(mask,GROWTH_STYLES[(start_style+i)%len(GROWTH_STYLES)],slot=len(entries)+1))
         if len(entries) >= config.dbs_starts:
             break
     report['starts'] = 1
@@ -188,9 +189,12 @@ def compete(oracle, current, groups, mode, topology, config, rng, report, stoppe
                 return None
 
             def progress(done):
+                score = entry.metrics['total'] if entry.metrics is not None else None
                 info = dict(index=index,count=len(entries),style=entry.style,round=number,
-                            done=done,budget=budget,initial=entry.initial,
-                            current=entry.metrics['total'] if entry.metrics is not None else None)
+                            done=done,budget=budget,initial=entry.initial,current=score,
+                            candidate=dict(key=f'screen:{entry.slot}', stage=f'起点第{number}轮',
+                                           index=entry.slot, action=entry.style, score=score,
+                                           mask=entry.mask.copy()))
                 emit(info,done==0)
 
             if number==1 and index>1:

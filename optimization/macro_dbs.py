@@ -121,12 +121,31 @@ def relax(base, seed, space, mode, evaluate, stopped, budget, radii=(2,4)):
         zone = binary_dilation(seed ^ base, iterations=radius) if radius else np.ones_like(base)
         if radius == 2:
             zone &= ~protected & ~base
+        elif radius >= 8:
+            # Open distant old-layout boundaries so stagnant old branches can be eroded too.
+            zone = zone | (base & binary_dilation(~local)) | (binary_dilation(base) & ~local)
         cells = [p for p in map(tuple, np.argwhere(zone).tolist()) if p in space.allowed]
         space.rng.shuffle(cells)
         # Limit the first pass; then unlock the coupling edges and old metal locally.
         cap = min(budget, 50) if radius == 2 else budget
         while used < cap and not stopped():
             improved = False
+            if radius >= 8 and not space.topology.has_bv and used < cap:
+                from itertools import islice
+                from optimization.branch_moves import branch_candidates
+                branch_cap = min(12, max(2, (cap - used) // 3))
+                for b_op, trial in islice(branch_candidates(local, space, mode), branch_cap):
+                    if used >= cap or stopped():
+                        break
+                    key = np.packbits(trial).tobytes()
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    result = evaluate(trial, b_op, used)
+                    used += 1
+                    if result is not None and result < rank:
+                        local, rank = trial, result
+                        improved = True
             for y,x in cells:
                 if used >= cap or stopped():
                     break
@@ -154,44 +173,91 @@ def relax(base, seed, space, mode, evaluate, stopped, budget, radii=(2,4)):
 
 
 def guided_seeds(policy, mode, base, best, oracle, index):
-    """Use the live fields, then fill vacant slots with survivors and sector growth."""
-    from optimization.physics_maps import maps
-    from optimization.physics_moves import proposals
+    """Prioritize distinct survivors, then macro-scale paired coupling/rebuild moves."""
     from itertools import chain
+    from optimization.physics_maps import maps
+    from optimization.physics_moves import macro_proposals, proposals
 
     space = policy.spatial
+    min_pixels = max(6, base.size // 300)
     fields = maps(oracle, best.get('sample_ghz', ()), policy.config.target,
                   space.visits, base=base, topology=space.topology)
-    candidates = chain(proposals(base, space, mode, fields),
-                       (('survivor', m) for m in policy.active.contenders),
-                       (('sector', m) for m in seeds(base, space, mode, index)))
     seen = {np.packbits(base).tobytes()}
-    for source, mask in candidates:
-        key = np.packbits(mask).tobytes()
-        if key in seen or not space.topology.inspect(mask).valid:
-            continue
+
+    def admissible(mask):
+        if not space.topology.inspect(mask).valid:
+            return False
         if mode == 'ud' and not np.array_equal(mask, mask[::-1]):
+            return False
+        return all(cell in space.allowed for cell in map(tuple, np.argwhere(mask != base)))
+
+    kept_survivors = []
+    for mask in policy.active.contenders:
+        key = np.packbits(mask).tobytes()
+        if key in seen or np.count_nonzero(mask != base) < min_pixels or not admissible(mask):
             continue
-        if any(cell not in space.allowed for cell in map(tuple, np.argwhere(mask != base))):
+        if any(np.count_nonzero(mask != other) < min_pixels for other in kept_survivors):
             continue
         seen.add(key)
+        kept_survivors.append(mask)
+        yield 'survivor', mask
+        if len(kept_survivors) == 2:
+            break
+
+    emitted = len(kept_survivors)
+    fallback = []
+    candidates = chain(macro_proposals(base, space, mode, fields),
+                       (('sector', m) for m in seeds(base, space, mode, index)),
+                       proposals(base, space, mode, fields))
+    for source, mask in candidates:
+        key = np.packbits(mask).tobytes()
+        if key in seen or not admissible(mask):
+            continue
+        seen.add(key)
+        if np.count_nonzero(mask != base) < min_pixels:
+            fallback.append((source, mask))
+            continue
         yield source, mask
+        emitted += 1
+        if emitted >= 8:
+            return
+    if emitted < 4:
+        for item in fallback[:4 - emitted]:
+            yield item
 
 
-def _promote(pool, count, size):
-    """Keep the leader and reserve one slot for a distinct alternative through L3."""
+def _promote(pool, count, base):
+    """Keep the leader and reserve structural diversity slots through L2 and L3."""
+    size = base if isinstance(base, int) else base.size
+    base_mask = None if isinstance(base, int) else base
     pool.sort(key=lambda item: item[0])
     finalists = pool[:count]
-    if len(pool) > count:
-        leader = pool[0][1]
-        def distance(item):
-            return int(np.count_nonzero(item[1] != leader))
-        diverse = [item for item in pool[1:] if distance(item) >= max(2, size//200)]
-        if diverse:
-            alternative = max(diverse, key=lambda item: (item[2]['gain'] > 0, distance(item)))
-            if not any(item is alternative for item in finalists):
-                finalists[-1] = alternative
-    return finalists
+    if len(pool) <= count:
+        return finalists
+    leader = pool[0][1]
+    min_sep = max(2, size // 200)
+    min_struct = max(6, size // 160)
+
+    def distance(item):
+        return int(np.count_nonzero(item[1] != leader))
+
+    diverse = [item for item in pool[1:] if distance(item) >= min_sep]
+    if not diverse:
+        return finalists
+    far_choice = max(diverse, key=lambda item: (item[2]['gain'] > 0, distance(item)))
+    reserved = [far_choice]
+    if count >= 4:
+        structural = [
+            item for item in diverse
+            if item is not far_choice
+            and (base_mask is None or int(np.count_nonzero(item[1] != base_mask)) >= min_struct)
+            and int(np.count_nonzero(item[1] != far_choice[1])) >= min_sep
+        ]
+        if structural:
+            second = max(structural, key=lambda item: (item[2]['gain'] > 0, -item[0]))
+            reserved.insert(0, second)
+    kept = [item for item in finalists if not any(item is r for r in reserved)]
+    return (kept[:count - len(reserved)] + reserved)[:count]
 
 
 def _progress(before, after):
@@ -228,22 +294,30 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
     def run(seed, budget, radii, source, level, previous=None, *, branch_index=1, branch_count=1):
         if np.array_equal(seed,base):
             return None
-        summary = dict(trials=0, removed=int((base & ~seed).sum()), added=int((seed & ~base).sum()))
+        slot = previous.get('branch_id', branch_index) if previous else branch_index
+        summary = dict(trials=0, removed=int((base & ~seed).sum()), added=int((seed & ~base).sum()),
+                       branch_id=slot)
         summary.update(resumed=level > 1 or source == 'survivor', budget=budget,
                        radius=radii[-1], source=source, level=level)
-        first = last = None
+        first = last = last_response = None
         cycle['branches'].append(summary)
         local = base
         local_rank = None
         network = LocalNetwork(oracle, seed) if oracle is not None else None
 
         def preview(mask, op, step):
-            nonlocal local, local_rank, first, last
+            nonlocal local, local_rank, first, last, last_response
             change = tuple(map(tuple, np.argwhere(mask != local).tolist()))
             if progress is not None:
+                stage_tag = f'宏观{index+1}轮' + ('' if legacy else f' L{level}')
+                shown = mask if local_rank is None else local
                 progress(dict(kind='macro', round=index+1, level=None if legacy else level,
                               index=branch_index, count=branch_count, source=source,
-                              done=summary['trials']+1, budget=budget),
+                              done=summary['trials']+1, budget=budget,
+                              candidate=dict(key=f'macro:{index+1}:{slot}', stage=stage_tag,
+                                             index=slot, action=source,
+                                             score=summary.get('tuned_total', summary.get('seed_total')),
+                                             mask=shown.copy())),
                          changed=summary['trials'] == 0)
             if network is not None:
                 response = network.preview(mask)
@@ -252,7 +326,7 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
                 result = evaluate(mask, 'macro', None, op, limit, step, change)
             if result is None:
                 return None
-            metrics, blocked, _ = result
+            metrics, blocked, trial_response = result
             summary['trials'] += 1
             schedule.counts['macro'] += 1
             if step == 0:
@@ -262,7 +336,7 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
                 return None
             rank = metrics.get('guide_rank',metrics['rank'])
             if local_rank is None or rank < local_rank:
-                last = metrics
+                last, last_response = metrics, trial_response
                 local, local_rank = mask, rank
                 if network is not None:
                     network.advance()
@@ -274,38 +348,46 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
         if local_rank is None:
             return None
         gain = (summary['seed_total']-summary['tuned_total'])/max(1.,abs(summary['seed_total']))
-        summary['gain'] = gain
+        origin_total = previous.get('origin_total', previous['seed_total']) if previous else summary['seed_total']
+        total_gain = (origin_total - summary['tuned_total']) / max(1., abs(origin_total))
+        summary.update(gain=gain, origin_total=origin_total, total_gain=total_gain)
         summary['streak'] = (previous['streak'] if previous else 0) + 1 if _progress(first,last) else 0
-        return (summary['tuned_total']-max(0.,gain)*abs(best['total']),local,summary)
+        bonus = max(0., gain) * abs(best['total']) if gain > 1.e-3 else 0.
+        return (summary['tuned_total'] - bonus, local, summary, last, last_response)
 
+    prior_contenders = list(schedule.contenders)
     pool = []
     for branch_index, (source, seed) in enumerate(fresh, 1):
         if stopped():
-            return
+            break
         item = run(seed, first_budget, (2,4), source, 1,
                    branch_index=branch_index, branch_count=max_branches)
         if item:
             pool.append(item)
     if legacy:
-        return
+        return None
     for level, count, budget, radius in ((2,4,240,10), (3,2,600,14)):
         if not pool or stopped():
-            return
-        finalists = _promote(pool, count, base.size)
-        pool = []
-        for branch_index, (_, mask, previous) in enumerate(finalists, 1):
+            break
+        finalists = _promote(pool, count, base)
+        next_pool = []
+        done_count = 0
+        for branch_index, (_, mask, previous, _, _) in enumerate(finalists, 1):
             if stopped():
-                return
+                break
+            done_count = branch_index
             item = run(mask, budget, (radius,), previous['source'], level, previous,
                        branch_index=branch_index, branch_count=len(finalists))
             if item:
-                pool.append(item)
+                next_pool.append(item)
+        if next_pool or done_count < len(finalists):
+            pool = next_pool + finalists[done_count:]
 
     pool.sort(key=lambda item: item[0])
     for level, budget in ((4,1200),(5,3000)):
         if not pool or stopped() or (level == 5 and cause not in ('stagnation','escape')):
             break
-        _, mask, previous = pool[0]
+        _, mask, previous, _, _ = pool[0]
         if previous['streak'] < 2 or np.count_nonzero(mask != base) < max(2,base.size//200):
             break
         item = run(mask, budget, (16,), previous['source'], level, previous,
@@ -313,4 +395,25 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
         if not item:
             break
         pool[0] = item
-    schedule.contenders = [mask.copy() for _,mask,_ in pool]
+
+    pool.sort(key=lambda item: item[0])
+    min_sep = max(6, base.size // 300)
+    merged = []
+    for candidate_mask in [item[1] for item in pool] + prior_contenders:
+        if np.count_nonzero(candidate_mask != base) < min_sep:
+            continue
+        if all(np.count_nonzero(candidate_mask != m) >= min_sep for m in merged):
+            merged.append(candidate_mask.copy())
+        if len(merged) == 6:
+            break
+    schedule.contenders = merged
+
+    min_hop = max(6, base.size // 300)
+    for _, mask, summary, last_metrics, last_response in pool:
+        if last_metrics is None or last_response is None:
+            continue
+        if int(np.count_nonzero(mask != base)) < min_hop:
+            continue
+        if max(summary.get('gain', 0.), summary.get('total_gain', 0.)) >= .015 or summary.get('streak', 0) >= 1:
+            return mask.copy(), last_metrics, last_response, summary
+    return None

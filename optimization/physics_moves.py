@@ -321,3 +321,164 @@ def proposals(base, space, mode, maps, *, coupling_only=False):
         if (base & ~trial).any() and np.packbits(trial).tobytes() not in seen:
             yield 'random', trial
             break
+
+
+def _old_branch_cuts(base, editable, space, fields):
+    """Find old terminal branch sections away from active coupling seams."""
+    from optimization.branch_moves import _terminal_paths, _thin
+    skeleton = _thin(base)
+    paths = list(_terminal_paths(skeleton))
+    if not paths:
+        return []
+    owners = tuple(distance_transform_edt(~skeleton, return_distances=False, return_indices=True))
+    seam = binary_dilation(fields['coupling'] == 1, iterations=2)
+    joint = np.minimum(fields['p1'], fields['p2'])
+    section = np.zeros_like(base)
+    single_cuts = []
+    for path in paths:
+        for length in dict.fromkeys((len(path), 8, 5)):
+            section[tuple(zip(*path[:length]))] = True
+            cells = [tuple(p) for p in np.argwhere(base & editable & section[owners]).tolist()]
+            section.fill(False)
+            if 4 <= len(cells) <= 32:
+                seam_overlap = sum(bool(seam[p]) for p in cells)
+                activity = float(sum(joint[p] for p in cells)) / len(cells)
+                single_cuts.append(((seam_overlap, activity, -len(cells)), cells))
+                break
+    single_cuts.sort(key=lambda item: item[0])
+    ordered = [cells for _, cells in single_cuts[:16]]
+    combined = list(ordered)
+    for i, first in enumerate(ordered[:6]):
+        if len(first) >= 12:
+            continue
+        first_set = set(first)
+        for second in ordered[i+1:10]:
+            if first_set.isdisjoint(second) and 6 <= len(first) + len(second) <= 36:
+                combined.append(first + second)
+                break
+    return [cut for cut in combined if len(cut) >= 6] or ordered
+
+
+def macro_proposals(base, space, mode, maps):
+    """Macro-scale proposals: pair new coupling arms with old-branch dismantling and skip micro-tweaks."""
+    if not space.allowed or not base.any() or (mode == 'ud' and not np.array_equal(base, base[::-1])):
+        return
+    editable = np.zeros_like(base)
+    editable[tuple(zip(*space.allowed))] = True
+    if mode == 'ud':
+        editable &= editable[::-1]
+    free = editable & ~base
+    if not free.any():
+        return
+    min_pixels = max(6, base.size // 300)
+    labs, _ = label(base)
+    degree = convolve(base.astype(int), [[0,1,0],[1,0,1],[0,1,0]], mode='constant')
+    loss = maps['loss']
+    hot = _ranked(base & (loss > 0) & binary_dilation(free), loss/(1+degree), space.rng, 48)
+    cuts = _old_branch_cuts(base, editable, space, maps)
+    h, w = base.shape
+    seen = {np.packbits(base).tobytes()}
+    initial_edges = _facing(base, space.topology)
+
+    def inside(y, x):
+        return 0 <= y < h and 0 <= x < w
+
+    def legal(name, choices, *, require_facing=False, require_cut=0):
+        for attempt, (added, removed) in enumerate(choices):
+            if attempt >= 256:
+                break
+            if not added and not removed:
+                continue
+            diff = np.zeros_like(base)
+            diff[tuple(zip(*(added + removed)))] = True
+            delta = _mirror(diff, mode)
+            if np.count_nonzero(delta) < min_pixels:
+                continue
+            trial = base ^ delta
+            if require_cut and np.count_nonzero(base & ~trial) < require_cut:
+                continue
+            key = np.packbits(trial).tobytes()
+            if key in seen:
+                continue
+            seen.add(key)
+            topology = space.topology.inspect(trial)
+            if not topology.valid:
+                continue
+            if require_facing and (topology.connected or _facing(trial, space.topology) <= initial_edges):
+                continue
+            yield name, trial
+
+    def with_cuts(options):
+        for added, removed in islice(options, 24):
+            added_zone = set(added)
+            for cut in cuts[:8]:
+                extra = [p for p in cut if p not in added_zone and p not in removed]
+                if len(extra) >= 6:
+                    yield added, list(removed) + extra
+
+    def macro_widen():
+        for y, x in hot:
+            for dy, dx in _DIRECTIONS:
+                strip = [(y+dy+i*dx, x+dx+i*dy) for i in range(-2, 3)
+                         if inside(y+dy+i*dx, x+dx+i*dy) and free[y+dy+i*dx, x+dx+i*dy]
+                         and base[y+i*dx, x+i*dy]]
+                if len(strip) < 3:
+                    continue
+                comp = labs[y, x]
+                for cut in cuts[:10]:
+                    same = [p for p in cut if labs[p] == comp]
+                    if len(same) >= 4:
+                        yield strip, same
+
+    def macro_shortcut():
+        for y, x in hot:
+            for dy, dx in _DIRECTIONS:
+                bridge = []
+                for k in range(1, 12):
+                    r, c = y+k*dy, x+k*dx
+                    if not inside(r, c):
+                        break
+                    if free[r, c]:
+                        bridge.append((r, c))
+                        continue
+                    if bridge and labs[r, c] == labs[y, x]:
+                        path = _detour(base, (y, x), (r, c))
+                        trim = [p for p in path if editable[p] and degree[p] == 2]
+                        if len(bridge) + len(trim) >= min_pixels:
+                            yield bridge, trim
+                    break
+
+    tip_a, tip_b, arm_a, arm_b = tee(_remote_routes(base, free, space, labs, maps), 4)
+    parallel_raw = (opt for left, right, centre, axis in arm_a if centre is not None
+                    for opt in _parallel(free, left, right, centre, axis))
+    parallel_plain = (opt for left, right, centre, axis in arm_b if centre is not None
+                      for opt in _parallel(free, left, right, centre, axis))
+    remote_raw = ((left + right, []) for left, right, _, _ in tip_a)
+    remote_plain = ((left + right, []) for left, right, _, _ in tip_b)
+    finger_a, finger_b = tee(_fingers(base, editable, labs, space, maps), 2)
+
+    streams = (
+        islice(legal('parallel_trim', with_cuts(parallel_raw), require_facing=True, require_cut=6), 2),
+        islice(legal('interdigitate_trim', with_cuts(finger_a), require_facing=True, require_cut=6), 1),
+        islice(legal('remote_trim', with_cuts(remote_raw), require_cut=6), 1),
+        islice(legal('parallel', parallel_plain, require_facing=True), 1),
+        islice(legal('interdigitate', finger_b, require_facing=True), 1),
+        islice(legal('remote', remote_plain), 1),
+        islice(legal('widen', macro_widen(), require_cut=4), 1),
+        islice(legal('shortcut', macro_shortcut()), 1),
+    )
+    emitted = 0
+    for group in streams:
+        for item in group:
+            yield item
+            emitted += 1
+            if emitted >= 8:
+                return
+    for trial in seeds(base, space, mode, 1):
+        key = np.packbits(trial).tobytes()
+        if np.count_nonzero(trial != base) >= min_pixels and (base & ~trial).any() and key not in seen:
+            seen.add(key)
+            yield 'random', trial
+            emitted += 1
+            if emitted >= 8:
+                return

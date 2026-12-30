@@ -140,3 +140,31 @@ class PhysicsMovesTests(unittest.TestCase):
                     edges = np.flatnonzero(np.diff(np.r_[False,row,False]))
                     longest = max(longest, int((edges[1::2]-edges[::2]).max(initial=0)))
             self.assertGreaterEqual(longest,6)
+
+    def test_macro_proposals_pair_new_coupling_with_old_branch_cuts(self):
+        from optimization.physics_moves import _facing, macro_proposals
+        base = self.base.copy()
+        # Add two dead-end parasitic stubs on P1 and P2 away from the coupling gap.
+        base[6:14, 4] = True
+        base[12:20, 26] = True
+        base |= base[::-1]
+        self.topo.validate(base)
+        space = SpatialExplorer(self.topo, self.allowed, np.random.default_rng(17))
+        batch = list(macro_proposals(base, space, 'none', self.maps))
+        self.assertGreaterEqual(len(batch), 4)
+        before_facing = _facing(base, self.topo)
+        for name, mask in batch:
+            self.topo.validate(mask)
+            self.assertGreaterEqual(int(np.count_nonzero(mask != base)), 6, name)
+        coupled_rebuilds = [
+            (name, mask) for name, mask in batch
+            if name in ('parallel_trim', 'remote_trim', 'interdigitate_trim')
+        ]
+        self.assertTrue(coupled_rebuilds)
+        for name, mask in coupled_rebuilds:
+            removed = int(np.count_nonzero(base & ~mask))
+            added = int(np.count_nonzero(mask & ~base))
+            self.assertGreaterEqual(removed, 6, name)
+            self.assertGreaterEqual(added, 6, name)
+            if name.startswith(('parallel', 'interdigitate')):
+                self.assertGreater(_facing(mask, self.topo), before_facing)

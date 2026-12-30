@@ -80,3 +80,25 @@ Codex 中断前已完成 `optimization/tree_growth.py`、`optimization/branch_mo
 3. **关键观察与下一步**
    - 接回空间探索后，`tree+struct` 在 4 组中 3 组取得最低总分和最佳通带 `S21`；阶段统计显示 `dual+block` 在 160 步内几乎全部耗在 `空间探索`，`tree+struct` 完整走完 `支路20 → 耦合20 → 空间69–120 → 单像素0–51`。
    - **风险提示**：树状起点短预算下 `max_loss` 普遍高于 `dual` 起点（`0.71–0.96` vs `0.54–0.83`），可能与 1～2 格枝节及较高谐振驻波电流有关。下一步应在更大预算下观察耗散变化，再决定是否接入“新传输峰优先晋级”。
+
+---
+
+## 2026-12-30 20:35 · Antigravity · 后期平台死锁诊断、新耦合+拆旧成对重构与潜力版图实时面板
+
+### 实测问题诊断（`c46f771e` 14,496 步 / `bf3313c2` 12,651 步）
+用户反馈后期版图几乎不变、新耦合不拓展且旧结构不拆改。复盘两轮各 >2.2 小时运行日志定位到 4 个具体原因：
+1. **1～3 格微修霸占宏观席位并触发假破局**：`widen (+2/-1)`、`couple (+1~2)` 占走 L2 4 个席位中的 3 个（L2/L3 零增益空转），且 0.01% 的微弱刷分即触发 `next_scale(reopen=True)`，配合补频 `rebase()` 清空窗口与候选，使两轮 6 次宏观全部重置为 `cause=probe`（`restarts=0`、`stagnation=0`）。
+2. **`survivor` 排在 `proposals()` 之后被 `islice(..., 8)` 截断**：两轮 88 个宏观分支中 `survivor` 实测出现 0 次，上轮已养到 `61.35`（+411 格）的新平行耦合臂在下一轮被丢弃重来。
+3. **新耦合动作只加不拆（`+60/-0`）且 `relax` 仅做单像素贪心**：旧通路原封不动与新通路失配竞争，单像素翻转无法整根切除旧寄生支路（`c46f771e` 后 9,053 步仅删 18 格旧金属）。
+4. **工作版图要求 0% 退让才更新**：未严格击败历史最佳的新拓扑无法成为主工作版图接受后续粗细搜索。
+
+### 实施变更
+1. **宏观席位去微修化与 `survivor` 优先**（`optimization/macro_dbs.py`、`optimization/physics_moves.py`）：`guided_seeds` 优先排入最多 2 个异构 `survivor`，宏观候选强制要求改动 `≥ max(6, N/300)` 格；新增 `_old_branch_cuts` 与 `macro_proposals`，提供 `parallel_trim`、`interdigitate_trim`、`remote_trim`（新建耦合同时切除远离活跃耦合缝的 6～36 格旧末端支路）及多格 `widen`+同侧截短；`_promote` 在 L2 保底最多 2 个异构结构席位、L3 保底 1 个，并记录跨级累计改善率 `total_gain`。
+2. **L2+ 支路级调谐与防重置**（`optimization/macro_dbs.py`、`optimization/active_dbs.py`）：`relax` 在 `radius ≥ 8`（L2～L5）开放全图旧金属边界并穿插 `branch_candidates`（`trim/extend/fold/fork/reattach`）；`Schedule` 仅首次触发 `probe`，补频 `rebase(keep_contenders=True)` 保留跨轮异构 `contenders` 掩码。
+3. **平台期工作版图积极迁入（`macro_hop`）**（`optimization/pngf_dbs_search.py`）：平台/停滞轮次若无分支直接刷新 `best`，允许当前工作版图在 25%（平台）～30%（停滞/逃逸）退让限度内迁入调谐有实质正向收益的异构新拓扑（旧盆地记入 `seen_basins`，「历史最佳」严格保底不动），同时 `train_start` 改为相对当前工作版图择优推进、仅严格破纪录时更新 `best`。
+4. **右上角「潜力 / 探索版图」实时面板**（`desktop/app.py`、`optimization/start_competition.py`、`optimization/pngf_dbs_search.py`）：按用户要求将原右上角「上一接受版」改为带下拉切换条的「潜力 / 探索版图」，默认自动跟随当前筛选/粗搜/宏观/主动探索分支并在标题显示阶段、动作与总分，支持运行中无损切换查看其他存活分支及历史回看 `diversity_archive.npz`。
+
+### 验证结论与限制
+- **回归测试**：**107 项**单元、多尺度算法与桌面交互测试全部通过（`OK`）。
+- **`c46f771e` 卡死版图真实 PNGF 对照**：13 频点 920 步实验中 8 条 L1 分支全部为 `≥ 9` 格结构动作（含 `parallel_trim +70/-7`、`remote_trim +67/-7`），L2 在 24 步内通过支路动作切除 21 格旧像素（`+10/-21`），复数 S 与直接求解偏差 `0.0`；7 频点 240 步完整宏观轮次实验在 180 步内直接刷新最佳并重塑 `+27/-15` 格（复数 S 最大偏差 `3.20e-10`）。
+- **限制与下一步**：尚未完成 30+ 全频点长预算整轮生产对照及 ADS 全波校准；开局在禁止孤岛+禁止直通下仍应选择「双端树状生长」或「双端随机生长」而非普通「全随机」。

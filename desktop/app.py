@@ -55,7 +55,9 @@ STOPS = dict(time_limit='达到运行时限', converged='DBS 完整扫描无改�
 PHASES = dict(dbs='DBS', adaptive='约束 NSGA-II', greedy='贪心', tabu='禁忌搜索', anneal='模拟退火', genetic='遗传变异', refine='局部精修',
               restart='回到最佳 · 随机扰动', paper_initial='论文GA · 初始种群', paper_generation='论文GA · 整代繁殖')
 DBS_MOVE_LABELS = dict(widen='拓宽降损', couple='近距耦合', interdigitate='挖槽插指', remote='远端生长',
-                       parallel='平行耦合', shortcut='绕线截短', random='随机重构', survivor='延续优胜',
+                       parallel='平行耦合', parallel_trim='平行耦合+拆旧',
+                       interdigitate_trim='挖槽插指+拆旧', remote_trim='远端生长+拆旧',
+                       shortcut='绕线截短', random='随机重构', survivor='延续优胜',
                        sector='空白生长', trim='截短支路', extend='延长支路', fold='末端折返',
                        fork='末端分叉', reattach='支路平移', block='分块翻转', blocks='分块试探',
                        paths='路径延伸', rebuild='局部重构', pairs='双点组合')
@@ -199,6 +201,8 @@ class MainWindow(QMainWindow):
         self._carry_best = None
         self._preview_path = None
         self.zoom_views = {}
+        self.candidate_pool = {}
+        self.latest_candidate_key = None
         self.ghz = self.target.sample_plan(DEFAULT_FREQS)
         self.frequency_plan = self.ghz
         self.started = None
@@ -501,7 +505,7 @@ class MainWindow(QMainWindow):
         panels.addWidget(self.metrics)
 
         self.boards = [LayoutPlot(self.geometry, name, i == 3, clickable=True) for i, name in enumerate(
-            ('上一接受版', '当前接受版', '历史最佳 / 所选记录', '变化：当前相对上一版'))]
+            ('潜力 / 探索版图', '当前接受版', '历史最佳 / 所选记录', '变化：当前相对上一版'))]
         for index, plot in enumerate(self.boards):
             plot.enlarge_requested.connect(lambda index=index: self._enlarge(index))
 
@@ -518,7 +522,20 @@ class MainWindow(QMainWindow):
         side = QWidget()
         sv = QVBoxLayout(side)
         sv.setContentsMargins(4, 0, 0, 0)
-        sv.addWidget(QLabel('像素版图 · 点击放大'))
+        board_header = QHBoxLayout()
+        board_header.setContentsMargins(0, 0, 0, 0)
+        board_header.addWidget(QLabel('像素版图 · 点击放大'))
+        board_header.addStretch(1)
+        cand_hint = QLabel('潜力视图')
+        cand_hint.setStyleSheet('color: #465d75; font-size: 12px')
+        board_header.addWidget(cand_hint)
+        self.candidate_box = QComboBox()
+        self.candidate_box.setMaximumWidth(240)
+        self.candidate_box.addItem('自动跟随当前探索', 'follow')
+        self.candidate_box.setToolTip('默认自动跟随后台正在调谐/筛选的潜力版图；也可下拉手动切换查看其他存活分支或多样性候选，不打断后台运行。')
+        self.candidate_box.currentIndexChanged.connect(self._refresh_candidate_board)
+        board_header.addWidget(self.candidate_box)
+        sv.addLayout(board_header)
         pair = QSplitter(Qt.Orientation.Horizontal)
         pair.addWidget(self.boards[1])
         pair.addWidget(self.boards[0])
@@ -1073,6 +1090,7 @@ class MainWindow(QMainWindow):
         self.selected = self.run_directory = self._preview_path = None
         self.started = self.final_elapsed = None
         self.history.clear()
+        self._reset_candidates()
         self.path.clear()
         self.location.clear()
         self._display_ports(geometry)
@@ -1519,6 +1537,21 @@ class MainWindow(QMainWindow):
         self._preview_path = self.path.text().strip()
         self.selected = None
         self.history.clear()
+        self._reset_candidates()
+        archive_file = directory/'中间过程'/'diversity_archive.npz'
+        if archive_file.is_file():
+            try:
+                with np.load(archive_file, allow_pickle=False) as arc:
+                    arc_masks = arc['masks']
+                    arc_metrics = json.loads(str(arc['metrics']))
+                for idx, (arc_mask, arc_m) in enumerate(zip(arc_masks, arc_metrics), 1):
+                    if arc_mask.shape == (manifest['geometry']['rows_y'], manifest['geometry']['columns_x']):
+                        self._record_candidate(dict(
+                            key=f'archive:{idx}', stage='多样性档案', index=idx,
+                            action=f'候选{idx}', score=arc_m.get('total'), mask=arc_mask.astype(bool),
+                        ), refresh=False)
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
         for snap in self.session.history:
             self._add_history(snap)
         self.history.scrollToBottom()
@@ -1597,6 +1630,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(self.window_label)
         self.selected = None
         self.history.clear()
+        self._reset_candidates()
         self.run_directory = None
         self.location.clear()
         self.started, self.final_elapsed = monotonic(), None
@@ -1854,6 +1888,8 @@ class MainWindow(QMainWindow):
             if self.run_state == 'initializing':
                 self._state('running')
         elif kind == 'progress' and self.run_state == 'running':
+            if cand := event.get('dbs_candidate'):
+                self._record_candidate(cand)
             self._state('running', self._progress_text(event))
         elif kind == 'warning':
             self.location.setText(event['message'])
@@ -1887,6 +1923,8 @@ class MainWindow(QMainWindow):
             start += ' · 补频后重新择优'
         if snap.action == 'active_exploration':
             start += ' · 主动探索刷新最佳'
+        if snap.action == 'macro_hop':
+            start += ' · 迁入潜力新结构'
         if snap.action == 'screen_start':
             start += ' · 多起点筛选'
         if snap.action in ('resonator', 'lc', 'lc_pixel'):
@@ -1955,9 +1993,78 @@ class MainWindow(QMainWindow):
         self._set_board_masks()
         dialog.show()
 
+    def _reset_candidates(self):
+        self.candidate_pool.clear()
+        self.latest_candidate_key = None
+        if hasattr(self, 'candidate_box'):
+            with QSignalBlocker(self.candidate_box):
+                self.candidate_box.clear()
+                self.candidate_box.addItem('自动跟随当前探索', 'follow')
+
+    def _record_candidate(self, cand, *, refresh=True):
+        mask = cand.get('mask')
+        key = cand.get('key')
+        if mask is None or not key:
+            return
+        move = DBS_MOVE_LABELS.get(cand.get('action'), cand.get('action') or '')
+        score = cand.get('score')
+        score_str = f' · {score:.4g}' if score is not None else ''
+        idx_str = f" #{cand['index']}" if cand.get('index') is not None else ''
+        stage = cand.get('stage') or '探索'
+        label = f'{stage}{idx_str} {move}{score_str}'.strip()
+        summary = f'{stage} · {move}{score_str}' if move else f'{stage}{score_str}'
+        self.candidate_pool[key] = dict(key=key, mask=np.asarray(mask, dtype=bool).copy(),
+                                        label=label, summary=summary, score=score)
+        self.latest_candidate_key = key
+        with QSignalBlocker(self.candidate_box):
+            pos = self.candidate_box.findData(key)
+            if pos >= 0:
+                self.candidate_box.setItemText(pos, label)
+            else:
+                if len(self.candidate_pool) > 18:
+                    pinned = self.candidate_box.currentData()
+                    victim = next((k for k in self.candidate_pool if k != pinned and k != key), None)
+                    if victim is not None:
+                        self.candidate_pool.pop(victim, None)
+                        old_pos = self.candidate_box.findData(victim)
+                        if old_pos >= 0:
+                            self.candidate_box.removeItem(old_pos)
+                self.candidate_box.addItem(label, key)
+        if refresh:
+            self._refresh_candidate_board()
+
+    def _active_candidate_view(self, previous=None):
+        if previous is None:
+            previous = self.session.previous
+        choice = self.candidate_box.currentData() if hasattr(self, 'candidate_box') else 'follow'
+        if choice != 'follow' and choice in self.candidate_pool:
+            entry = self.candidate_pool[choice]
+            return entry['mask'], f"潜力查看 · {entry['summary']}"
+        if self.latest_candidate_key in self.candidate_pool:
+            entry = self.candidate_pool[self.latest_candidate_key]
+            return entry['mask'], f"潜力探索 · {entry['summary']}"
+        if previous is not None:
+            tot = previous.metrics.get('total')
+            score_str = f' · {tot:.4g}' if tot is not None else ''
+            return previous.mask, f'探索记录 · 接受 {previous.step}{score_str}'
+        return None, '潜力 / 探索版图'
+
+    def _refresh_candidate_board(self, *_):
+        mask, title = self._active_candidate_view()
+        targets = [self.boards[0]]
+        if 0 in self.zoom_views:
+            targets.append(self.zoom_views[0][1])
+        for plot in targets:
+            plot.layout_title = title
+            plot.getPlotItem().setTitle(title, color='#253850', size='9.5pt')
+            plot.set_mask(mask)
+        if 0 in self.zoom_views:
+            self.zoom_views[0][0].setWindowTitle(f'{title} · 像素大图')
+
     def _set_board_masks(self):
         previous, current, best = self.session.previous, self.session.current, self.selected or self.session.best
         masks = tuple(None if snap is None else snap.mask for snap in (previous, current, best))
+        cand_mask, cand_title = self._active_candidate_view(previous)
         views = [(i, plot) for i, plot in enumerate(self.boards)]
         views.extend((i, plot) for i, (_, plot) in self.zoom_views.items())
         for i, plot in views:
@@ -1974,6 +2081,10 @@ class MainWindow(QMainWindow):
                 after = None if current is None else current.metrics.get('lc_elements')
                 plot.set_lc_difference(None if self.model is None else self.model.settings, before, after)
                 plot.set_mask(masks[1], masks[0])
+            elif i == 0:
+                plot.layout_title = cand_title
+                plot.getPlotItem().setTitle(cand_title, color='#253850', size='9.5pt')
+                plot.set_mask(cand_mask)
             elif i == 1:
                 if self._dbs_template() and current is None:
                     plot.getPlotItem().setTitle('初始版图预览', color='#253850', size='10pt')

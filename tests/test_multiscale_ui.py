@@ -159,6 +159,76 @@ class MultiscaleQtTests(unittest.TestCase):
         macro_items = [item for item in activities if item['kind'] == 'macro' and item.get('done')]
         self.assertTrue(any(item['round'] == 1 and item['level'] == 1 for item in macro_items))
 
+    def test_candidate_panel_follow_and_switch(self):
+        import numpy as np
+        from optimization.active_dbs import Schedule
+        from optimization.mom_search import SearchConfig, search
+        from optimization.pixel_topology import PixelTopology
+        from tests.test_active_dbs import FREQS, SlowGain
+
+        w = self.window()
+        w._state('running')
+        self.assertEqual(w.candidate_box.currentData(), 'follow')
+        self.assertNotIn('上一接受版', w.boards[0].getPlotItem().titleLabel.text)
+
+        m1 = np.zeros(w.shape, bool)
+        m1[5:12, 10] = True
+        m2 = np.zeros(w.shape, bool)
+        m2[20:28, 30] = True
+        m1_l2 = m1.copy()
+        m1_l2[5:15, 10] = True
+
+        w._event(dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9,
+                      dbs_candidate=dict(key='macro:1:1', stage='宏观1轮 L1', index=1,
+                                         action='interdigitate_trim', score=63.4, mask=m1)))
+        self.assertIn('挖槽插指+拆旧', w.boards[0].getPlotItem().titleLabel.text)
+        self.assertIn('63.4', w.boards[0].getPlotItem().titleLabel.text)
+
+        w._event(dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9,
+                      dbs_candidate=dict(key='macro:1:2', stage='宏观1轮 L1', index=2,
+                                         action='parallel_trim', score=71.2, mask=m2)))
+        self.assertIn('平行耦合+拆旧', w.boards[0].getPlotItem().titleLabel.text)
+
+        # Pinning branch 1 keeps branch 1 displayed while background events arrive,
+        # and refreshes branch 1 in place when branch 1 advances to L2.
+        idx1 = w.candidate_box.findData('macro:1:1')
+        self.assertGreater(idx1, 0)
+        w.candidate_box.setCurrentIndex(idx1)
+        self.assertIn('挖槽插指+拆旧', w.boards[0].getPlotItem().titleLabel.text)
+        w._event(dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9,
+                      dbs_candidate=dict(key='macro:1:2', stage='宏观1轮 L1', index=2,
+                                         action='parallel_trim', score=69.0, mask=m2)))
+        self.assertIn('挖槽插指+拆旧', w.boards[0].getPlotItem().titleLabel.text)
+        w._event(dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9,
+                      dbs_candidate=dict(key='macro:1:1', stage='宏观1轮 L2', index=1,
+                                         action='interdigitate_trim', score=59.8, mask=m1_l2)))
+        self.assertIn('L2', w.boards[0].getPlotItem().titleLabel.text)
+        self.assertIn('59.8', w.boards[0].getPlotItem().titleLabel.text)
+
+        # Switching back to follow shows the latest candidate (macro:1:1 @ 59.8, then macro:1:2).
+        w.candidate_box.setCurrentIndex(0)
+        w._event(dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9,
+                      dbs_candidate=dict(key='macro:1:2', stage='宏观1轮 L2', index=2,
+                                         action='parallel_trim', score=64.5, mask=m2)))
+        self.assertIn('平行耦合+拆旧', w.boards[0].getPlotItem().titleLabel.text)
+        self.assertIn('64.5', w.boards[0].getPlotItem().titleLabel.text)
+
+        base = np.zeros((31, 32), bool)
+        base[15, :15] = base[15, 17:] = True
+        base[5:24, 7] = base[9:26, 24] = True
+        top = PixelTopology(base.shape, (480,), (511,), False,
+                            allow_islands=False, forbid_diagonal=True)
+        cfg = SearchConfig(enhancement='dbs_multiscale', dbs_strategy='auto', allow_islands=False,
+                           forbid_diagonal=True, dc_path_policy='disconnected', dbs_refine_points=0,
+                           dbs_starts=1, evaluation_budget=75)
+        emitted_candidates = []
+        with patch.object(Schedule, 'platform', return_value='plateau'), \
+                patch('optimization.multiscale.block_groups', return_value=[]):
+            search(SlowGain(base), top, FREQS, cfg,
+                   observe=lambda e: emitted_candidates.append(e['dbs_candidate']) if e.get('dbs_candidate') else None)
+        self.assertTrue(emitted_candidates)
+        self.assertEqual(emitted_candidates[-1]['mask'].shape, base.shape)
+
     def test_controls_and_editor(self):
         from desktop.app import MainWindow
         from desktop.target_editor import TargetEditor

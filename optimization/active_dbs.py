@@ -23,13 +23,15 @@ class Schedule:
         self.window = {'deep':500,'auto':1000,'balanced':1500,'quick':2000,
                        'fine':3000,'legacy':2000}[config.dbs_strategy]
         self.slow = False
+        self.probed = False
         self.last_reopen = None
 
     def platform(self, total):
         """Count real single/pair trials, never rejected geometry or previews."""
         self.windows.append(total)
         n = len(self.windows) - 1
-        if n == min(400,self.window//4):
+        if not self.probed and n == min(400,self.window//4):
+            self.probed = True
             return 'probe'
         if n < self.window or n % self.window:
             return None
@@ -83,11 +85,13 @@ class Schedule:
     def finish(self, improved):
         self.failures = 0 if improved else self.failures + 1
 
-    def rebase(self, total):
+    def rebase(self, total, *, keep_contenders=False):
         self.windows = [total]
-        self.slow = False
+        if not keep_contenders:
+            self.slow = False
+            self.probed = False
+            self.contenders.clear()
         self.last_reopen = None
-        self.contenders.clear()
         self.archive.clear()
         self.recent.clear()
         self.recent.append(total)
@@ -203,6 +207,7 @@ def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate
             if seeds:
                 base = seeds[(len(schedule.cycles)-1) % len(seeds)]
         local = base
+        branch_score = None
         trials = depth = 0
         for _ in range(quota+1):
             if trials >= quota or stopped():
@@ -224,7 +229,11 @@ def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate
                 seen.add(key)
                 if progress is not None:
                     progress(dict(kind='active', round=len(schedule.cycles), branch=kind,
-                                  done=total_done+1, budget=total_budget))
+                                  done=total_done+1, budget=total_budget,
+                                  candidate=dict(key=f'active:{kind}',
+                                                 stage=f'探索{len(schedule.cycles)}轮',
+                                                 index=None, action=kind, score=branch_score,
+                                                 mask=(mask if branch_score is None else local).copy())))
                 outcome = evaluate(mask, kind, side, op, limit, depth, tuple(sorted(move)))
                 if outcome is None:
                     continue
@@ -234,6 +243,7 @@ def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate
                 metrics, blocked, response = outcome
                 if blocked:
                     continue
+                branch_score = metrics['total']
                 schedule.remember(mask, metrics, response)
                 if metrics['rank'] < best['rank']:
                     cycle['improved'] = True
