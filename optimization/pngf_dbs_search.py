@@ -178,6 +178,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             focus(metrics, ghz, s, reference)
         return metrics
 
+    activity = None
+
     def notify(kind, **extra):
         if observe is not None:
             if policy:
@@ -188,6 +190,8 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                     extra['dbs_active_cycle'] = len(policy.active.cycles) + int(extra.get('dbs_stage_changed', False))
                 if policy.spatial:
                     extra['dbs_port_trials'] = dict(policy.spatial.counts)
+            if activity is not None:
+                extra.setdefault('dbs_activity', dict(activity))
             observe(dict(kind=kind, phase='dbs', evaluations=len(history), accepted_moves=moves,
                          topology_rejections=rejected, restart_count=restarts,
                          archive_count=len(policy.active.archive) if policy and policy.active else 0,
@@ -219,10 +223,10 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     publish('initial')
     reason = None
 
-    def train_start(mask, budget, action, local_groups=None):
+    def train_start(mask, budget, action, local_groups=None, activity_meta=None):
         # A private seed uses its own network and rank. Only expose an improved fixed checkpoint.
         from optimization.start_competition import LocalNetwork
-        nonlocal current,best,best_mask,scattering,best_scattering,moves,reason,rejected,guarded
+        nonlocal current,best,best_mask,scattering,best_scattering,moves,reason,rejected,guarded,activity
         local = mask.copy()
         network = LocalNetwork(oracle, local)
         incumbent = None
@@ -267,7 +271,9 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 policy.record(row)
                 history.append(row)
                 used += 1
-                notify('progress')
+                if activity_meta is not None:
+                    activity = dict(activity_meta, done=used, budget=budget)
+                notify('progress', dbs_stage_changed=bool(activity_meta and used == 1))
                 if blocked:
                     if incumbent is None:
                         break
@@ -297,7 +303,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     def screen_starts():
         from optimization.multiscale import dual_candidates, start_masks
         from optimization.pixel_topology import clean_generated
-        nonlocal reason, current, best, best_mask, scattering, best_scattering, moves, rejected, guarded
+        nonlocal reason, current, best, best_mask, scattering, best_scattering, moves, rejected, guarded, activity
         if config.dbs_starts == 1 or (config.dbs_strict_start and not config.dbs_random_start):
             return
         if config.dbs_tree_growth:
@@ -397,7 +403,9 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 scattering = best_scattering = trial
                 moves += 1
                 publish('accepted', action='screen_start')
+            activity = dict(kind='starts', done=policy.summary['starts'], budget=config.dbs_starts)
             notify('progress')
+            activity = None
             if budget_exhausted():
                 reason = 'evaluation_budget'
                 return
@@ -407,46 +415,53 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     def refine_grid():
         from optimization.multiscale import expand_grid, midpoints, probe_margin
         nonlocal ghz, reason, current, scattering, best, best_scattering
-        nonlocal moves, phase
+        nonlocal moves, phase, activity
         policy.refined = True
         if auto and current is not best:
             restore_oracle(best_mask)
             current, scattering = best, best_scattering
             moves += 1
             publish('accepted', best_update=True, action='restore_best')
-        policy.stage = '补频检查'
-        notify('progress', dbs_stage_changed=True)
-        probes = []
         grid = list(check_grid(ghz,config.target) if auto else midpoints(ghz,config.target))
-        for f in grid:
-            if can_continue and not can_continue():
-                reason = 'user_stop'
+        policy.stage = '补频检查'
+        probes = []
+        try:
+            activity = dict(kind='probe', done=0, budget=len(grid))
+            notify('progress', dbs_stage_changed=True)
+            for idx, f in enumerate(grid, 1):
+                if can_continue and not can_continue():
+                    reason = 'user_stop'
+                    return
+                margin = probe_margin(oracle, f, config.target, config.dbs_s22)
+                probes.append((margin, f))
+                row = dict(evaluation=len(history)+1, move=moves, phase='dbs', operator='frequency_probe',
+                           frequency_ghz=f, margin_db=margin, accepted=False, new_best=False)
+                policy.record(row)
+                history.append(row)
+                policy.summary['probes'] += 1
+                activity = dict(kind='probe', done=idx, budget=len(grid))
+                notify('progress')
+                if budget_exhausted():
+                    reason = 'evaluation_budget'
+                    break
+            if auto:
+                checks = policy.summary['dense_checks']
+                eligible = set(midpoints(ghz,config.target))
+                held_out = [(margin,f) for margin,f in probes if f not in eligible]
+                checks.append(dict(evaluation=len(history), complete=len(grid)==len(probes),
+                                   points=len(held_out), worst=max(held_out,default=None),
+                                   margins=held_out, best_total=best['total']))
+                probes = [(margin,f) for margin,f in probes if f in eligible]
+                if reason:
+                    return
+            added = sorted(f for _, f in sorted(probes, reverse=True)[:config.dbs_refine_points])
+            if not added:
                 return
-            margin = probe_margin(oracle, f, config.target, config.dbs_s22)
-            probes.append((margin, f))
-            row = dict(evaluation=len(history)+1, move=moves, phase='dbs', operator='frequency_probe',
-                       frequency_ghz=f, margin_db=margin, accepted=False, new_best=False)
-            policy.record(row)
-            history.append(row)
-            policy.summary['probes'] += 1
-            notify('progress')
-            if budget_exhausted():
-                reason = 'evaluation_budget'
-                break
-        if auto:
-            checks = policy.summary['dense_checks']
-            eligible = set(midpoints(ghz,config.target))
-            held_out = [(margin,f) for margin,f in probes if f not in eligible]
-            checks.append(dict(evaluation=len(history), complete=len(grid)==len(probes),
-                               points=len(held_out), worst=max(held_out,default=None),
-                               margins=held_out, best_total=best['total']))
-            probes = [(margin,f) for margin,f in probes if f in eligible]
-            if reason:
-                return
-        added = sorted(f for _, f in sorted(probes, reverse=True)[:config.dbs_refine_points])
-        if not added:
-            return
-        updated = expand_grid(oracle, ghz, added, can_continue)
+            activity = dict(kind='probe_add', count=len(added))
+            notify('progress', dbs_stage_changed=True)
+            updated = expand_grid(oracle, ghz, added, can_continue)
+        finally:
+            activity = None
         if updated is None:
             reason = 'user_stop'
             return
@@ -463,13 +478,14 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
         publish('recheck')
 
     def independent_restart():
-        nonlocal restarts,reason,basin_improved_best,stale_restarts,restart_evals
+        nonlocal restarts,reason,basin_improved_best,stale_restarts,restart_evals,activity
         from optimization.multiscale import dual_candidates
         if config.dbs_tree_growth:
             from optimization.tree_growth import tree_candidates as dual_candidates
         allowed = set(cells)
         before = best['rank']
         policy.stage = '独立起点'
+        ind_budget = 1200 if config.dbs_strategy == 'deep' else 400
         def proposals():
             if len(allowed)==best_mask.size and topology.shape[1]>=3:
                 yield from dual_candidates(topology,rng,mode,1,can_continue)
@@ -477,35 +493,39 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 mask = best_mask.copy()
                 mask[tuple(zip(*fine_groups[i]))] ^= True
                 yield mask
-        for mask in proposals():
-            if can_continue and not can_continue():
-                reason = 'user_stop'
-                return False
-            if np.array_equal(mask,best_mask) or not topology.inspect(mask).valid:
-                continue
-            attempts = train_start(mask, 1200 if config.dbs_strategy=='deep' else 400,'independent')
-            if reason:
-                return False
-            if attempts:
-                restart_evals += attempts
-                restarts += 1
-                basin_improved_best = best['rank'] < before
-                if basin_improved_best:
-                    stale_restarts = 0
-                restart_events.append(dict(restart=restarts,evaluation=len(history),operator='independent',
-                                           level=4,flipped_pixels=int(np.count_nonzero(mask!=best_mask)),
-                                           trials=list(range(len(history)-attempts+1,len(history)+1)),
-                                           new_best=basin_improved_best))
-                if budget_exhausted():
-                    reason = 'evaluation_budget'
+        try:
+            for mask in proposals():
+                if can_continue and not can_continue():
+                    reason = 'user_stop'
                     return False
-                return True
+                if np.array_equal(mask,best_mask) or not topology.inspect(mask).valid:
+                    continue
+                attempts = train_start(mask, ind_budget, 'independent',
+                                       activity_meta=dict(kind='independent', restart=restarts+1))
+                if reason:
+                    return False
+                if attempts:
+                    restart_evals += attempts
+                    restarts += 1
+                    basin_improved_best = best['rank'] < before
+                    if basin_improved_best:
+                        stale_restarts = 0
+                    restart_events.append(dict(restart=restarts,evaluation=len(history),operator='independent',
+                                               level=4,flipped_pixels=int(np.count_nonzero(mask!=best_mask)),
+                                               trials=list(range(len(history)-attempts+1,len(history)+1)),
+                                               new_best=basin_improved_best))
+                    if budget_exhausted():
+                        reason = 'evaluation_budget'
+                        return False
+                    return True
+        finally:
+            activity = None
         reason = 'restart_no_admissible'
         return False
 
     def try_restart_perturbation():
         nonlocal reason, current, scattering, best, best_mask, best_scattering
-        nonlocal moves, rejected, guarded, restarts, stale_restarts, restart_evals, basin_improved_best
+        nonlocal moves, rejected, guarded, restarts, stale_restarts, restart_evals, basin_improved_best, activity
         if unlimited and stale_restarts % 16 == 15:
             return independent_restart()
         before_jump = oracle.mask.copy()
@@ -578,7 +598,10 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
                 history.append(row)
                 restart_evals += 1
                 trials.append(row['evaluation'])
+                activity = dict(kind='perturb', restart=restarts+1, stale=stale_restarts,
+                                done=len(trials), budget=config.dbs_restart_candidates)
                 notify('progress')
+                activity = None
                 if not blocked and (selected is None or candidate['rank'] < selected[2]['rank']):
                     selected = (proposal, trial, candidate, row, style, move, batch_level)
             if selected is not None or budget_exhausted():
@@ -617,7 +640,7 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
 
     def active_step(accepted, count=1, escape=False):
         nonlocal reason, current, scattering, best, best_mask, best_scattering
-        nonlocal moves, stale_restarts, basin_improved_best
+        nonlocal moves, stale_restarts, basin_improved_best, activity
         if not policy or not policy.active or policy.scale not in (1, None):
             return False
         schedule = policy.active
@@ -639,9 +662,16 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             return reason is not None or budget_exhausted()
 
         winner = None
+        activity_changed = False
+
+        def set_activity(info, changed=False):
+            nonlocal activity, activity_changed
+            activity = info
+            if changed:
+                activity_changed = True
 
         def evaluate(mask, kind, side, operator, limit, depth, change, precomputed=None):
-            nonlocal winner, rejected, guarded
+            nonlocal winner, rejected, guarded, activity_changed
             if np.array_equal(mask, oracle.mask):
                 return None
             topo = topology.inspect(mask)
@@ -671,18 +701,30 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
             policy.record(row)
             if not blocked and metrics['rank'] < (winner[3] if winner else best)['rank']:
                 winner = proposal, mask.copy(), trial.copy(), metrics, row
-            notify('progress')
+            changed, activity_changed = activity_changed and kind == 'macro', False
+            notify('progress', dbs_stage_changed=changed)
             return metrics, blocked, trial
 
         previous_stage = policy.stage
         policy.stage = '宏观调谐' if macro else '主动探索'
-        notify('progress', dbs_stage_changed=True)
         if macro:
-            from optimization.macro_dbs import tune
-            tune(policy, mode, best_mask, best, trigger, len(history), evaluate, stopped, oracle=oracle)
+            macro_round = len(policy.summary.get('macro_cycles', ())) + 1
+            activity = dict(kind='macro', round=macro_round,
+                            level=None if config.dbs_strategy == 'legacy' else 1)
         else:
-            explore(schedule, policy, mode, best_mask, best, cause, len(history), evaluate, stopped)
-        policy.stage = previous_stage
+            activity = dict(kind='active', round=len(schedule.cycles) + 1)
+        try:
+            notify('progress', dbs_stage_changed=True)
+            if macro:
+                from optimization.macro_dbs import tune
+                tune(policy, mode, best_mask, best, trigger, len(history), evaluate, stopped,
+                     oracle=oracle, progress=set_activity)
+            else:
+                explore(schedule, policy, mode, best_mask, best, cause, len(history), evaluate, stopped,
+                        progress=set_activity)
+        finally:
+            activity = None
+            policy.stage = previous_stage
         notify('progress', dbs_stage_changed=True)
         if budget_exhausted() and reason is None:
             reason = 'evaluation_budget'
@@ -718,30 +760,38 @@ def _scan(oracle, topology, ghz, config, cells, checkpoint, observe, can_continu
     def structural_pass():
         from optimization.structure_coarse import candidates, neighbourhood
         from optimization.spatial_dbs import SpatialExplorer
-        nonlocal reason, stale_restarts, basin_improved_best
+        nonlocal reason, stale_restarts, basin_improved_best, activity
         base = oracle.mask.copy()
         space = policy.spatial or SpatialExplorer(topology,cells,rng)
         batch = candidates(base,space,mode,policy.scale,groups,oracle,ghz,config.target)
         if not batch:
             return False
-        policy.stage = '支路粗搜' if policy.scale == 4 else '耦合粗搜'
-        notify('progress', dbs_stage_changed=True)
+        stage_name = '支路粗搜' if policy.scale == 4 else '耦合粗搜'
+        policy.stage = stage_name
         limit = config.evaluation_budget
         budget = 90
         if limit is not None:
             budget = min(budget,limit//(24 if policy.summary.get('screening') else 8))
         before = best['rank']
-        for i,(action,trial) in enumerate(batch):
-            if budget <= 0 or budget_exhausted() or reason:
-                break
-            if can_continue and not can_continue():
-                reason = 'user_stop'
-                break
-            if np.array_equal(trial,oracle.mask):
-                continue
-            local = neighbourhood(base,trial,fine_groups)
-            quota = max(1,budget//(len(batch)-i))
-            budget -= train_start(trial,quota,action,local)
+        try:
+            activity = dict(kind='coarse', stage=stage_name, index=1, count=len(batch),
+                            action=batch[0][0], done=0, budget=max(1, budget//len(batch)))
+            notify('progress', dbs_stage_changed=True)
+            for i,(action,trial) in enumerate(batch):
+                if budget <= 0 or budget_exhausted() or reason:
+                    break
+                if can_continue and not can_continue():
+                    reason = 'user_stop'
+                    break
+                if np.array_equal(trial,oracle.mask):
+                    continue
+                local = neighbourhood(base,trial,fine_groups)
+                quota = max(1,budget//(len(batch)-i))
+                budget -= train_start(trial, quota, action, local,
+                                      dict(kind='coarse', stage=stage_name,
+                                           index=i+1, count=len(batch), action=action))
+        finally:
+            activity = None
         if best['rank'] < before:
             stale_restarts = 0
             basin_improved_best = True

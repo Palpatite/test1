@@ -103,6 +103,62 @@ class MultiscaleQtTests(unittest.TestCase):
             self.assertNotIn('改善', w.state.text())
             self.assertNotIn('None', w.state.text())
 
+    def test_concise_stage_progress(self):
+        import numpy as np
+        from optimization.active_dbs import Schedule
+        from optimization.mom_search import SearchConfig, search
+        from optimization.pixel_topology import PixelTopology
+        from tests.test_active_dbs import FREQS, SlowGain
+        w = self.window()
+        w._state('running')
+        cases = (
+            (dict(dbs_activity=dict(kind='macro', round=2, level=3, index=1, count=2,
+                                    source='interdigitate', done=180, budget=600)),
+             ('宏观调谐', '第2轮 第3阶段', '分支 1/2（挖槽插指）', '180/600步'), ('扫描', '空间 P1')),
+            (dict(dbs_activity=dict(kind='macro', round=1, level=5, index=1, count=1,
+                                    source='remote', done=900, budget=3000)),
+             ('宏观调谐', '第1轮 第5阶段', '破局深挖（远端生长）', '900/3000步'), ('分支', '扫描')),
+            (dict(dbs_activity=dict(kind='coarse', stage='支路粗搜', index=3, count=7,
+                                    action='fold', done=8, budget=13)),
+             ('支路粗搜', '候选 3/7（末端折返）', '8/13步'), ('扫描',)),
+            (dict(dbs_activity=dict(kind='active', round=4, branch='paths', done=5, budget=12)),
+             ('主动探索', '第4轮（路径延伸）', '5/12步'), ('扫描',)),
+            (dict(dbs_activity=dict(kind='probe', done=12, budget=28)),
+             ('补频检查', '频点 12/28'), ('扫描',)),
+            (dict(dbs_activity=dict(kind='perturb', restart=2, stale=1, done=5, budget=12)),
+             ('扰动重启', '第2次', '选点 5/12'), ('扫描',)),
+            (dict(dbs_stage='单像素 · 传输', dbs_sweep=3, dbs_scanned=840, dbs_groups=2448,
+                  dbs_port_trials={'P1': 100, 'P2': 90, 'both': 40}),
+             ('单像素微调（传输优先）', '第3轮 840/2448'), ('空间 P1', '扫描')),
+        )
+        for extra, expected, excluded in cases:
+            w._event({**dict(kind='progress', phase='dbs', dbs_sweep=1, dbs_scanned=0, dbs_groups=9), **extra})
+            text = w.state.text()
+            for term in expected:
+                self.assertIn(term, text)
+            for term in excluded:
+                self.assertNotIn(term, text)
+        base = np.zeros((31, 32), bool)
+        base[15, :15] = base[15, 17:] = True
+        base[5:24, 7] = base[9:26, 24] = True
+        top = PixelTopology(base.shape, (480,), (511,), False,
+                            allow_islands=False, forbid_diagonal=True)
+        cfg = SearchConfig(enhancement='dbs_multiscale', dbs_strategy='auto', allow_islands=False,
+                           forbid_diagonal=True, dc_path_policy='disconnected', dbs_refine_points=0,
+                           dbs_starts=1, evaluation_budget=75)
+        activities = []
+        search(SlowGain(base), top, FREQS, cfg,
+               observe=lambda e: activities.append(e['dbs_activity']) if e.get('dbs_activity') else None)
+        with patch.object(Schedule, 'platform', return_value='plateau'), \
+                patch('optimization.multiscale.block_groups', return_value=[]):
+            search(SlowGain(base), top, FREQS, cfg,
+                   observe=lambda e: activities.append(e['dbs_activity']) if e.get('dbs_activity') else None)
+        kinds = {item['kind'] for item in activities}
+        self.assertIn('coarse', kinds)
+        self.assertIn('macro', kinds)
+        macro_items = [item for item in activities if item['kind'] == 'macro' and item.get('done')]
+        self.assertTrue(any(item['round'] == 1 and item['level'] == 1 for item in macro_items))
+
     def test_controls_and_editor(self):
         from desktop.app import MainWindow
         from desktop.target_editor import TargetEditor

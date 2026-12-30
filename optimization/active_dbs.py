@@ -183,9 +183,11 @@ def candidates(kind, mask, mode, policy, quota):
                     yield tiles.pop(), None, 'tile'+str(n)
 
 
-def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate, stopped):
+def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate, stopped, *, progress=None):
     """Branch masks are private. evaluate previews a full delta against the main state."""
     quotas = schedule.plan()
+    total_budget = sum(quotas.values())
+    total_done = 0
     limit = schedule.limit
     cycle = dict(after_evaluation=evaluation, cause=cause, limit_pct=limit, trials={}, improved=False)
     schedule.cycles.append(cycle)
@@ -220,10 +222,14 @@ def explore(schedule, policy, mode, best_mask, best, cause, evaluation, evaluate
                 if key in seen:
                     continue
                 seen.add(key)
+                if progress is not None:
+                    progress(dict(kind='active', round=len(schedule.cycles), branch=kind,
+                                  done=total_done+1, budget=total_budget))
                 outcome = evaluate(mask, kind, side, op, limit, depth, tuple(sorted(move)))
                 if outcome is None:
                     continue
                 trials += 1
+                total_done += 1
                 schedule.counts[kind] += 1
                 metrics, blocked, response = outcome
                 if blocked:

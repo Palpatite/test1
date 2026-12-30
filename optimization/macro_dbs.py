@@ -203,7 +203,7 @@ def _progress(before, after):
          after.get('worst_pass_s21_db', -np.inf) > before.get('worst_pass_s21_db', -np.inf) + .001))
 
 
-def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, oracle=None):
+def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, oracle=None, progress=None):
     """Give each seed its own score baseline while keeping the main network frozen."""
     from optimization.start_competition import LocalNetwork
     schedule = policy.active
@@ -217,14 +217,15 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
     from itertools import islice
     legacy = policy.config.dbs_strategy == 'legacy'
     if legacy:
-        count = {'probe': 2, 'plateau': 4, 'stagnation': 6, 'escape': 8}[cause]
-        fresh = (('sector', m) for m in islice(seeds(base,policy.spatial,mode,index), count))
+        max_branches = {'probe': 2, 'plateau': 4, 'stagnation': 6, 'escape': 8}[cause]
+        fresh = (('sector', m) for m in islice(seeds(base,policy.spatial,mode,index), max_branches))
         first_budget = 250 if cause == 'stagnation' else 100
     else:
-        fresh = islice(guided_seeds(policy, mode, base, best, oracle, index), 8)
+        max_branches = 8
+        fresh = islice(guided_seeds(policy, mode, base, best, oracle, index), max_branches)
         first_budget = 80
 
-    def run(seed, budget, radii, source, level, previous=None):
+    def run(seed, budget, radii, source, level, previous=None, *, branch_index=1, branch_count=1):
         if np.array_equal(seed,base):
             return None
         summary = dict(trials=0, removed=int((base & ~seed).sum()), added=int((seed & ~base).sum()))
@@ -239,6 +240,11 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
         def preview(mask, op, step):
             nonlocal local, local_rank, first, last
             change = tuple(map(tuple, np.argwhere(mask != local).tolist()))
+            if progress is not None:
+                progress(dict(kind='macro', round=index+1, level=None if legacy else level,
+                              index=branch_index, count=branch_count, source=source,
+                              done=summary['trials']+1, budget=budget),
+                         changed=summary['trials'] == 0)
             if network is not None:
                 response = network.preview(mask)
                 result = evaluate(mask, 'macro', None, op, limit, step, change, response)
@@ -273,10 +279,11 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
         return (summary['tuned_total']-max(0.,gain)*abs(best['total']),local,summary)
 
     pool = []
-    for source, seed in fresh:
+    for branch_index, (source, seed) in enumerate(fresh, 1):
         if stopped():
             return
-        item = run(seed, first_budget, (2,4), source, 1)
+        item = run(seed, first_budget, (2,4), source, 1,
+                   branch_index=branch_index, branch_count=max_branches)
         if item:
             pool.append(item)
     if legacy:
@@ -286,10 +293,11 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
             return
         finalists = _promote(pool, count, base.size)
         pool = []
-        for _, mask, previous in finalists:
+        for branch_index, (_, mask, previous) in enumerate(finalists, 1):
             if stopped():
                 return
-            item = run(mask, budget, (radius,), previous['source'], level, previous)
+            item = run(mask, budget, (radius,), previous['source'], level, previous,
+                       branch_index=branch_index, branch_count=len(finalists))
             if item:
                 pool.append(item)
 
@@ -300,7 +308,8 @@ def tune(policy, mode, base, best, cause, evaluation, evaluate, stopped, *, orac
         _, mask, previous = pool[0]
         if previous['streak'] < 2 or np.count_nonzero(mask != base) < max(2,base.size//200):
             break
-        item = run(mask, budget, (16,), previous['source'], level, previous)
+        item = run(mask, budget, (16,), previous['source'], level, previous,
+                   branch_index=1, branch_count=1)
         if not item:
             break
         pool[0] = item

@@ -54,6 +54,15 @@ STOPS = dict(time_limit='达到运行时限', converged='DBS 完整扫描无改�
              restart_no_admissible='回退扰动未找到符合保护条件的新起点')
 PHASES = dict(dbs='DBS', adaptive='约束 NSGA-II', greedy='贪心', tabu='禁忌搜索', anneal='模拟退火', genetic='遗传变异', refine='局部精修',
               restart='回到最佳 · 随机扰动', paper_initial='论文GA · 初始种群', paper_generation='论文GA · 整代繁殖')
+DBS_MOVE_LABELS = dict(widen='拓宽降损', couple='近距耦合', interdigitate='挖槽插指', remote='远端生长',
+                       parallel='平行耦合', shortcut='绕线截短', random='随机重构', survivor='延续优胜',
+                       sector='空白生长', trim='截短支路', extend='延长支路', fold='末端折返',
+                       fork='末端分叉', reattach='支路平移', block='分块翻转', blocks='分块试探',
+                       paths='路径延伸', rebuild='局部重构', pairs='双点组合')
+DBS_STAGE_LABELS = {'单像素': '单像素微调', '双像素': '双像素微调', '对称双组': '对称双像素',
+                    '上下对称': '对称微调', '对称精修': '对称微调', '空间探索': '空白区探索',
+                    '4×4 粗搜': '4×4分块粗搜', '2×2 粗搜': '2×2分块粗搜'}
+DBS_FOCUS_LABELS = {'传输': '传输优先', '匹配': '匹配优先', '综合': '综合均衡', '精修': '达标精修'}
 ROWS = (('总分 ↓', 'total', -1), ('电气分 ↓', 'score', -1),
         ('超标代价 ↓', 'violation_cost', -1), ('浮置岛罚分 ↓', 'island_penalty', -1),
         ('通带最差 S11 ↓', 0, -1), ('通带最低 S21 ↑', 1, 1),
@@ -1718,6 +1727,89 @@ class MainWindow(QMainWindow):
         self.learning_detail.setText('\n'.join(lines))
         self.learning_dialog.adjustSize()
 
+    def _progress_text(self, event):
+        if event.get('learning'):
+            return f"在线学习 · {event['learning']['phase']}"
+        if screen := event.get('dbs_screen'):
+            text = (f"起点筛选 · 第{screen['round']}轮 {screen['index']}/{screen['count']} "
+                    f"{screen['style']} · {screen['done']}/{screen['budget']}步")
+            initial, current = screen['initial'], screen['current']
+            if initial is not None and current is not None:
+                text += f' · {initial:.4g}→{current:.4g}'
+                if initial:
+                    text += f' 改善{(initial-current)/abs(initial):.0%}'
+            return text
+        if act := event.get('dbs_activity'):
+            kind = act['kind']
+            if kind == 'macro':
+                text = f"宏观调谐 · 第{act['round']}轮"
+                if act.get('level'):
+                    text += f" 第{act['level']}阶段"
+                move = DBS_MOVE_LABELS.get(act.get('source'), act.get('source', ''))
+                tag = f'（{move}）' if move else ''
+                if act.get('count'):
+                    if act['count'] > 1:
+                        text += f" · 分支 {act['index']}/{act['count']}{tag}"
+                    else:
+                        label = '破局深挖' if act.get('level') == 5 else '优胜深挖'
+                        text += f' · {label}{tag}'
+                if act.get('budget'):
+                    text += f" · {act.get('done', 0)}/{act['budget']}步"
+                return text
+            if kind == 'active':
+                text = f"主动探索 · 第{act['round']}轮"
+                if move := DBS_MOVE_LABELS.get(act.get('branch'), ''):
+                    text += f'（{move}）'
+                if act.get('budget'):
+                    text += f" · {act.get('done', 0)}/{act['budget']}步"
+                return text
+            if kind == 'coarse':
+                move = DBS_MOVE_LABELS.get(act.get('action'), act.get('action', ''))
+                tag = f'（{move}）' if move else ''
+                return (f"{act['stage']} · 候选 {act['index']}/{act['count']}{tag}"
+                        f" · {act.get('done', 0)}/{act['budget']}步")
+            if kind == 'probe':
+                return f"补频检查 · 频点 {act.get('done', 0)}/{act['budget']}" if act.get('budget') else '补频检查'
+            if kind == 'probe_add':
+                return f"补频检查 · 载入新增 {act['count']} 个频点"
+            if kind == 'perturb':
+                return f"扰动重启 · 第{act['restart']}次 · 选点 {act.get('done', 0)}/{act['budget']}"
+            if kind == 'independent':
+                return f"独立起点重启 · 第{act['restart']}次 · {act.get('done', 0)}/{act['budget']}步"
+            if kind == 'starts':
+                return f"起点筛选 · 候选 {act.get('done', 0)}/{act['budget']}"
+        if event['phase'] == 'dbs':
+            raw = event.get('dbs_stage') or SYMMETRIES[event.get('dbs_active_symmetry', 'none')]
+            base, _, focus = raw.partition(' · ')
+            text = DBS_STAGE_LABELS.get(base, base)
+            if focus:
+                text += f"（{DBS_FOCUS_LABELS.get(focus, focus)}）"
+            if base == '主动探索' and event.get('dbs_active_cycle'):
+                text += f" · 第{event['dbs_active_cycle']}轮"
+            elif event.get('dbs_groups'):
+                if event.get('dbs_sweep'):
+                    text += f" · 第{event['dbs_sweep']}轮 {event['dbs_scanned']}/{event['dbs_groups']}"
+                else:
+                    text += f" · {event['dbs_scanned']}/{event['dbs_groups']}"
+            if restarts := event.get('dbs_restarts'):
+                unlimited = self._method_key() == MULTISCALE and self.settings.dbs_unlimited
+                stale = event.get('dbs_stale_restarts', 0)
+                text += f' · 重启{restarts}' + ('' if unlimited or not stale
+                                               else f'（未刷{stale}/{self.settings.dbs_restart_patience}）')
+            return text
+        if event['phase'] == 'genetic' and event.get('genetic_selection') == 'map_elites':
+            return f"MAP-Elites · 版图库 {event.get('archive_count', 0)}/{event.get('archive_capacity', 0)}"
+        if event['phase'] == 'genetic' and event.get('genetic_selection') == 'nsga2':
+            return 'NSGA-II 多目标遗传'
+        if event.get('genetic_selection') == 'paper_ga':
+            if event['phase'] == 'paper_initial':
+                return '论文GA · 生成初始种群'
+            text = f"论文GA · 第{event.get('paper_generation', 0)}/{event.get('paper_generations', 0)}代"
+            if (rate := event.get('paper_mutation_probability')) is not None:
+                text += f' · 变异率 {rate:.3g}'
+            return text
+        return PHASES[event['phase']]
+
     def _event(self, event):
         if event.get('learning'):
             self._update_learning(event['learning'])
@@ -1762,41 +1854,7 @@ class MainWindow(QMainWindow):
             if self.run_state == 'initializing':
                 self._state('running')
         elif kind == 'progress' and self.run_state == 'running':
-            phase = ('MAP-Elites 结构探索' if event['phase'] == 'genetic'
-                     and event.get('genetic_selection') == 'map_elites' else
-                     'NSGA-II 多目标遗传' if event['phase'] == 'genetic'
-                     and event.get('genetic_selection') == 'nsga2' else PHASES[event['phase']])
-            if screen := event.get('dbs_screen'):
-                phase = (f"起点筛选 · 第{screen['round']}轮 · {screen['index']}/{screen['count']} "
-                         f"{screen['style']} · {screen['done']}/{screen['budget']}")
-                initial, current = screen['initial'], screen['current']
-                if initial is not None and current is not None:
-                    phase += f' · {initial:.4g}→{current:.4g}'
-                    if initial:
-                        phase += f' 改善{(initial-current)/abs(initial):.0%}'
-            elif event['phase'] == 'dbs':
-                phase += ' · ' + (event.get('dbs_stage') or SYMMETRIES[event.get('dbs_active_symmetry', 'none')])
-                if event.get('dbs_active_cycle'):
-                    phase += f" · 分支轮次 {event['dbs_active_cycle']}"
-                ports = event.get('dbs_port_trials', {})
-                if ports:
-                    phase += (f" · 空间 P1/P2/联合 {ports.get('P1', 0)}/{ports.get('P2', 0)}/{ports.get('both', 0)}"
-                              if 'shared' not in ports else f" · 空间试算 {sum(ports.values())}")
-                if event.get('dbs_restarts'):
-                    limit = ('' if self._method_key() == MULTISCALE and self.settings.dbs_unlimited
-                             else f'/{self.settings.dbs_restart_patience}')
-                    phase += f" · 重启 {event['dbs_restarts']}（未刷新 {event.get('dbs_stale_restarts', 0)}{limit}）"
-                phase += f" · 第 {event['dbs_sweep']} 轮 · 扫描 {event['dbs_scanned']}/{event['dbs_groups']} 组"
-            elif event.get('genetic_selection') == 'map_elites':
-                phase += f' · 版图库 {event.get("archive_count", 0)}/{event.get("archive_capacity", 0)}'
-            elif event.get('genetic_selection') == 'paper_ga':
-                phase += f' · 第{event.get("paper_generation", 0)}/{event.get("paper_generations", 0)}代'
-                rate = event.get('paper_mutation_probability')
-                if rate is not None:
-                    phase += f' · 变异率 {rate:.3g}'
-            if event.get('learning'):
-                phase = '在线学习 · '+event['learning']['phase']
-            self._state('running', f'运行中 · {phase}')
+            self._state('running', self._progress_text(event))
         elif kind == 'warning':
             self.location.setText(event['message'])
         elif kind == 'parameter_change':
